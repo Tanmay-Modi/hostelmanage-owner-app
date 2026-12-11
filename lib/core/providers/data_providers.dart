@@ -26,6 +26,7 @@ import '../repositories/review_repository.dart';
 import '../repositories/room_repository.dart';
 import '../repositories/room_transfer_repository.dart';
 import '../repositories/staff_repository.dart';
+import '../repositories/subscription_repository.dart';
 import '../repositories/support_ticket_repository.dart';
 import '../repositories/tenant_repository.dart';
 import '../repositories/visit_booking_repository.dart';
@@ -187,3 +188,7 @@ final reviewsProvider = FutureProvider.autoDispose((ref) => ref.watch(reviewRepo
 final staffRepositoryProvider = Provider<StaffRepository>((ref) => StaffRepository(ref.watch(apiClientProvider)));
 
 final staffProvider = FutureProvider.autoDispose((ref) => ref.watch(staffRepositoryProvider).list());
+
+final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) => SubscriptionRepository(ref.watch(apiClientProvider)));
+
+final subscriptionStatusProvider = FutureProvider.autoDispose((ref) => ref.watch(subscriptionRepositoryProvider).status());

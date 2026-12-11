@@ -27,6 +27,7 @@ import '../../reviews/screens/reviews_screen.dart';
 import '../../room_transfer/screens/room_transfer_requests_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
 import '../../staff/screens/staff_screen.dart';
+import '../../subscription/screens/subscription_screen.dart';
 import '../../support_tickets/screens/support_tickets_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
 import '../../visitor_requests/screens/visitor_requests_screen.dart';
@@ -75,6 +76,7 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.campaign_outlined, label: 'Notices', builder: _notices),
       _QuickAction(icon: Icons.support_agent_outlined, label: 'Support Tickets', builder: _supportTickets),
       _QuickAction(icon: Icons.badge_outlined, label: 'Staff', builder: _staff),
+      _QuickAction(icon: Icons.workspace_premium_outlined, label: 'Subscription', builder: _subscription),
     ],
   };
 
@@ -102,6 +104,7 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _notices() => const NoticesScreen();
   static Widget _supportTickets() => const SupportTicketsScreen();
   static Widget _staff() => const StaffScreen();
+  static Widget _subscription() => const SubscriptionScreen();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
