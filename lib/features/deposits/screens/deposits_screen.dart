@@ -1,0 +1,48 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/providers/data_providers.dart';
+import '../../../data/models/deposit.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/status_chip.dart';
+import 'record_deposit_screen.dart';
+
+class DepositsScreen extends ConsumerWidget {
+  const DepositsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final depositsAsync = ref.watch(depositsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Deposits')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const RecordDepositScreen()))
+            .then((_) => ref.invalidate(depositsProvider)),
+        child: const Icon(Icons.add),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(depositsProvider.future),
+        child: AsyncListView<Deposit>(
+          asyncValue: depositsAsync,
+          emptyIcon: Icons.savings_outlined,
+          emptyMessage: 'No deposits recorded yet. Tap + to add one.',
+          itemBuilder: (context, deposit) => ListTile(
+            title: Text(deposit.tenantName),
+            subtitle: Text('Collected ${deposit.collectedOn} via ${deposit.paymentMethod}'),
+            trailing: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('₹${deposit.amount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                StatusChip(label: deposit.status, color: statusColor(deposit.status)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

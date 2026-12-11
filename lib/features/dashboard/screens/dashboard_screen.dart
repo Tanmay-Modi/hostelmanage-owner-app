@@ -6,12 +6,14 @@ import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../bookings/screens/booking_requests_screen.dart';
 import '../../complaints/screens/complaints_screen.dart';
+import '../../deposits/screens/deposits_screen.dart';
 import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../hostel_rules/screens/hostel_rules_screen.dart';
 import '../../invoices/screens/invoices_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
 import '../../move_out/screens/move_outs_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
+import '../../payment_verification/screens/payment_verifications_screen.dart';
 import '../../payments/screens/payments_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../reports/screens/reports_screen.dart';
@@ -41,6 +43,8 @@ class DashboardScreen extends ConsumerWidget {
     'Finance': [
       _QuickAction(icon: Icons.payments_outlined, label: 'Payments', builder: _payments),
       _QuickAction(icon: Icons.receipt_long_outlined, label: 'Invoices', builder: _invoices),
+      _QuickAction(icon: Icons.verified_outlined, label: 'Verify Payments', builder: _paymentVerifications),
+      _QuickAction(icon: Icons.savings_outlined, label: 'Deposits', builder: _deposits),
     ],
     'Requests & Approvals': [
       _QuickAction(icon: Icons.qr_code_outlined, label: 'Gate Pass', builder: _gatePass),
@@ -61,6 +65,8 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _kyc() => const KycScreen();
   static Widget _payments() => const PaymentsScreen();
   static Widget _invoices() => const InvoicesScreen();
+  static Widget _paymentVerifications() => const PaymentVerificationsScreen();
+  static Widget _deposits() => const DepositsScreen();
   static Widget _gatePass() => const GatePassesScreen();
   static Widget _complaints() => const ComplaintsScreen();
   static Widget _moveOut() => const MoveOutsScreen();

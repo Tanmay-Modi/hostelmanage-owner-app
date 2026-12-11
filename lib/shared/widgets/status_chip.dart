@@ -31,7 +31,11 @@ Color statusColor(String status) {
     case 'available':
     case 'resolved':
     case 'completed':
+    case 'refunded':
       return AppColors.success;
+    case 'held':
+    case 'partially_refunded':
+      return AppColors.info;
     case 'pending':
     case 'awaiting_verification':
     case 'reserved':

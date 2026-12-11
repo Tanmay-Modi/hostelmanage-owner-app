@@ -7,6 +7,7 @@ import '../../data/models/room_transfer_request.dart';
 import '../repositories/bed_repository.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/complaint_repository.dart';
+import '../repositories/deposit_repository.dart';
 import '../repositories/gate_pass_repository.dart';
 import '../repositories/hostel_rule_repository.dart';
 import '../repositories/invoice_repository.dart';
@@ -14,6 +15,7 @@ import '../repositories/kyc_repository.dart';
 import '../repositories/move_out_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/payment_repository.dart';
+import '../repositories/payment_verification_repository.dart';
 import '../repositories/profile_repository.dart';
 import '../repositories/report_repository.dart';
 import '../repositories/room_repository.dart';
@@ -127,3 +129,12 @@ final propertyReportProvider = FutureProvider.autoDispose((ref) async {
   if (propertyId == null) return null;
   return ref.watch(reportRepositoryProvider).summary(propertyId);
 });
+
+final paymentVerificationRepositoryProvider =
+    Provider<PaymentVerificationRepository>((ref) => PaymentVerificationRepository(ref.watch(apiClientProvider)));
+
+final depositRepositoryProvider = Provider<DepositRepository>((ref) => DepositRepository(ref.watch(apiClientProvider)));
+
+final paymentVerificationsProvider = FutureProvider.autoDispose((ref) => ref.watch(paymentVerificationRepositoryProvider).list());
+
+final depositsProvider = FutureProvider.autoDispose((ref) => ref.watch(depositRepositoryProvider).list());
