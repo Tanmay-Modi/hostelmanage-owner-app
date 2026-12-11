@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/providers/auth_providers.dart';
+import '../../../core/theme/app_theme.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -29,20 +30,43 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final state = ref.watch(sessionControllerProvider);
 
     return Scaffold(
-      body: Center(
-        child: state.status == AuthStatus.offline
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Could not reach the server.'),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: () => ref.read(sessionControllerProvider.notifier).retryBootstrap(),
-                    child: const Text('Retry'),
-                  ),
-                ],
-              )
-            : const CircularProgressIndicator(),
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF1E3A8A), AppColors.primary, Color(0xFF3B82F6)],
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.lg)),
+                alignment: Alignment.center,
+                child: const Text('H', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 28)),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              const Text('Hostel Manage', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
+              const SizedBox(height: AppSpacing.xl),
+              if (state.status == AuthStatus.offline) ...[
+                const Text('Could not reach the server.', style: TextStyle(color: Colors.white70)),
+                const SizedBox(height: AppSpacing.md),
+                ElevatedButton(
+                  onPressed: () => ref.read(sessionControllerProvider.notifier).retryBootstrap(),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.primary),
+                  child: const Text('Retry'),
+                ),
+              ] else
+                const CircularProgressIndicator(color: Colors.white),
+            ],
+          ),
+        ),
       ),
     );
   }

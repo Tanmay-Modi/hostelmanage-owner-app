@@ -7,6 +7,7 @@ import '../../../core/providers/auth_providers.dart';
 import '../../../core/repositories/otp_auth_repository.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../shared/widgets/auth_hero_header.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -96,22 +97,33 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AppFormScaffold(
-      title: 'Register Your Hostel',
-      saveLabel: 'Create Account',
-      isSaving: _saving || _loadingCategories,
-      onSave: _submit,
-      children: [
-        Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                "We'll send a verification code to your mobile number — no password needed.",
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-              const FormSectionLabel('Your Details'),
+    return Scaffold(
+      backgroundColor: AppColors.primary,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const AuthHeroHeader(title: 'Register Your Hostel', compact: true, showBack: true),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.only(topLeft: Radius.circular(AppRadius.xl), topRight: Radius.circular(AppRadius.xl)),
+                ),
+                child: ListView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  children: [
+                    Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "We'll send a verification code to your mobile number — no password needed.",
+                            style: TextStyle(color: AppColors.textSecondary),
+                          ),
+                          const FormSectionLabel('Your Details'),
               TextFormField(
                 controller: _firstName,
                 decoration: const InputDecoration(labelText: 'First name'),
@@ -181,17 +193,32 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                 ],
               ),
-              formFieldGap,
-              TextFormField(
-                controller: _pincode,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Pincode'),
-                validator: (v) => (v ?? '').trim().length < 4 ? 'Enter a valid pincode' : null,
+                          formFieldGap,
+                          TextFormField(
+                            controller: _pincode,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(labelText: 'Pincode'),
+                            validator: (v) => (v ?? '').trim().length < 4 ? 'Enter a valid pincode' : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.all(AppSpacing.md),
+        child: ElevatedButton(
+          onPressed: (_saving || _loadingCategories) ? null : _submit,
+          child: _saving
+              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+              : const Text('Create Account'),
+        ),
+      ),
     );
   }
 }
