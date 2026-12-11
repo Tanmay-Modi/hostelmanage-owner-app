@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import 'fade_in_item.dart';
 
 /// Standard "nothing here" state for every list screen — icon + message +
 /// optional action, instead of a bare "No data" text.
@@ -75,11 +76,11 @@ class AsyncListView<T> extends StatelessWidget {
             ? ListView.separated(
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, index) => itemBuilder(context, items[index]),
+                itemBuilder: (context, index) => FadeInItem(index: index, child: itemBuilder(context, items[index])),
               )
             : ListView.builder(
                 itemCount: items.length,
-                itemBuilder: (context, index) => itemBuilder(context, items[index]),
+                itemBuilder: (context, index) => FadeInItem(index: index, child: itemBuilder(context, items[index])),
               );
       },
       loading: () => const Center(child: CircularProgressIndicator()),

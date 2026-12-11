@@ -36,6 +36,7 @@ import '../../subscription/screens/subscription_screen.dart';
 import '../../support_tickets/screens/support_tickets_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
 import '../../visitor_requests/screens/visitor_requests_screen.dart';
+import '../../../shared/widgets/fade_in_item.dart';
 import '../../../shared/widgets/stat_tile.dart';
 import '../widgets/quick_action_card.dart';
 
@@ -207,28 +208,40 @@ class DashboardScreen extends ConsumerWidget {
                       mainAxisSpacing: AppSpacing.sm,
                       childAspectRatio: 1.7,
                       children: [
-                        StatTile(
-                          icon: Icons.meeting_room_outlined,
-                          label: 'Occupancy Rate',
-                          value: '${occupancy['occupancy_rate'] ?? 0}%',
+                        FadeInItem(
+                          index: 0,
+                          child: StatTile(
+                            icon: Icons.meeting_room_outlined,
+                            label: 'Occupancy Rate',
+                            value: '${occupancy['occupancy_rate'] ?? 0}%',
+                          ),
                         ),
-                        StatTile(
-                          icon: Icons.payments_outlined,
-                          label: 'Rent Collected',
-                          value: '₹${revenue['rent_collected'] ?? 0}',
-                          valueColor: AppColors.success,
+                        FadeInItem(
+                          index: 1,
+                          child: StatTile(
+                            icon: Icons.payments_outlined,
+                            label: 'Rent Collected',
+                            value: '₹${revenue['rent_collected'] ?? 0}',
+                            valueColor: AppColors.success,
+                          ),
                         ),
-                        StatTile(
-                          icon: Icons.schedule_outlined,
-                          label: 'Pending Rent',
-                          value: '₹${revenue['pending_rent'] ?? 0}',
-                          valueColor: AppColors.warning,
+                        FadeInItem(
+                          index: 2,
+                          child: StatTile(
+                            icon: Icons.schedule_outlined,
+                            label: 'Pending Rent',
+                            value: '₹${revenue['pending_rent'] ?? 0}',
+                            valueColor: AppColors.warning,
+                          ),
                         ),
-                        StatTile(
-                          icon: Icons.report_problem_outlined,
-                          label: 'Open Complaints',
-                          value: '${complaints['pending'] ?? 0}',
-                          valueColor: AppColors.danger,
+                        FadeInItem(
+                          index: 3,
+                          child: StatTile(
+                            icon: Icons.report_problem_outlined,
+                            label: 'Open Complaints',
+                            value: '${complaints['pending'] ?? 0}',
+                            valueColor: AppColors.danger,
+                          ),
                         ),
                       ],
                     ),
@@ -248,14 +261,18 @@ class DashboardScreen extends ConsumerWidget {
                 crossAxisSpacing: AppSpacing.sm,
                 mainAxisSpacing: AppSpacing.sm,
                 childAspectRatio: 1,
-                children: entry.value.actions
-                    .map((action) => QuickActionCard(
-                          icon: action.icon,
-                          label: action.label,
-                          accent: entry.value.accent,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => action.builder())),
-                        ))
-                    .toList(),
+                children: [
+                  for (final (i, action) in entry.value.actions.indexed)
+                    FadeInItem(
+                      index: i,
+                      child: QuickActionCard(
+                        icon: action.icon,
+                        label: action.label,
+                        accent: entry.value.accent,
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => action.builder())),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: AppSpacing.lg),
             ],
@@ -275,49 +292,61 @@ class _PropertyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final occupancyFraction = property.totalRooms > 0 ? 1 - (property.availableRooms / property.totalRooms) : 0.0;
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadius.md)),
-              child: const Icon(Icons.apartment_outlined, color: AppColors.primary),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(property.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text('${property.city}, ${property.state}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                  const SizedBox(height: AppSpacing.sm),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: occupancyFraction.clamp(0.0, 1.0),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1E3A8A), AppColors.primary, Color(0xFF3B82F6)],
+        ),
+        boxShadow: AppShadows.raised,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(AppRadius.md)),
+            child: const Icon(Icons.apartment_outlined, color: Colors.white),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(property.name, style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
+                const SizedBox(height: 2),
+                Text('${property.city}, ${property.state}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                const SizedBox(height: AppSpacing.sm),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: occupancyFraction.clamp(0.0, 1.0)),
+                    duration: const Duration(milliseconds: 700),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) => LinearProgressIndicator(
+                      value: value,
                       minHeight: 6,
-                      backgroundColor: AppColors.background,
-                      valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+                      backgroundColor: Colors.white.withValues(alpha: 0.2),
+                      valueColor: const AlwaysStoppedAnimation(Colors.white),
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('${property.availableRooms}/${property.totalRooms}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                const Text('available', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                ),
               ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('${property.availableRooms}/${property.totalRooms}', style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
+              const Text('available', style: TextStyle(color: Colors.white70, fontSize: 12)),
+            ],
+          ),
+        ],
       ),
     );
   }
