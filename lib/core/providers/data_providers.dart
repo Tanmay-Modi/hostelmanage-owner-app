@@ -13,6 +13,7 @@ import '../repositories/hostel_rule_repository.dart';
 import '../repositories/invoice_repository.dart';
 import '../repositories/kyc_repository.dart';
 import '../repositories/move_out_repository.dart';
+import '../repositories/notice_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/payment_repository.dart';
 import '../repositories/payment_verification_repository.dart';
@@ -138,3 +139,7 @@ final depositRepositoryProvider = Provider<DepositRepository>((ref) => DepositRe
 final paymentVerificationsProvider = FutureProvider.autoDispose((ref) => ref.watch(paymentVerificationRepositoryProvider).list());
 
 final depositsProvider = FutureProvider.autoDispose((ref) => ref.watch(depositRepositoryProvider).list());
+
+final noticeRepositoryProvider = Provider<NoticeRepository>((ref) => NoticeRepository(ref.watch(apiClientProvider)));
+
+final noticesProvider = FutureProvider.autoDispose((ref) => ref.watch(noticeRepositoryProvider).list());

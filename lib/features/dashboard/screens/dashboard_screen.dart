@@ -12,6 +12,7 @@ import '../../hostel_rules/screens/hostel_rules_screen.dart';
 import '../../invoices/screens/invoices_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
 import '../../move_out/screens/move_outs_screen.dart';
+import '../../notices/screens/notices_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../payment_verification/screens/payment_verifications_screen.dart';
 import '../../payments/screens/payments_screen.dart';
@@ -57,6 +58,7 @@ class DashboardScreen extends ConsumerWidget {
     'Property': [
       _QuickAction(icon: Icons.rule_outlined, label: 'Hostel Rules', builder: _hostelRules),
       _QuickAction(icon: Icons.bar_chart_outlined, label: 'Reports', builder: _reports),
+      _QuickAction(icon: Icons.campaign_outlined, label: 'Notices', builder: _notices),
     ],
   };
 
@@ -75,6 +77,7 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _bookings() => const BookingRequestsScreen();
   static Widget _hostelRules() => const HostelRulesScreen();
   static Widget _reports() => const ReportsScreen();
+  static Widget _notices() => const NoticesScreen();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
