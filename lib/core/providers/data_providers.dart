@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/bed.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/hostel_rule.dart';
+import '../../data/models/payment.dart';
 import '../../data/models/room_transfer_request.dart';
 import '../repositories/ac_meter_repository.dart';
 import '../repositories/attendance_repository.dart';
@@ -79,9 +80,9 @@ final roomsProvider = FutureProvider.autoDispose((ref) => ref.watch(roomReposito
 /// resolving first and uses the first property — same single-property
 /// assumption the dashboard already makes (owners with multiple properties
 /// aren't supported by this app yet).
-final paymentsProvider = FutureProvider.autoDispose((ref) async {
+final paymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) async {
   final properties = await ref.watch(myPropertiesProvider.future);
-  if (properties.isEmpty) return const [];
+  if (properties.isEmpty) return const <Payment>[];
   return ref.watch(paymentRepositoryProvider).listByProperty(properties.first.id);
 });
 

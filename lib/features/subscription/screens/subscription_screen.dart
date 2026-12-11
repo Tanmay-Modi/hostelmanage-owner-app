@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/status_chip.dart';
 
 class SubscriptionScreen extends ConsumerWidget {
@@ -56,12 +57,11 @@ class SubscriptionScreen extends ConsumerWidget {
                 if (status.payments.isEmpty)
                   const Padding(padding: EdgeInsets.all(16), child: Text('No payments recorded yet.'))
                 else
-                  ...status.payments.map((p) => Card(
-                        child: ListTile(
-                          title: Text('₹${p.amount.toStringAsFixed(0)}'),
-                          subtitle: Text(p.paidAt ?? '—'),
-                          trailing: StatusChip(label: p.status, color: statusColor(p.status)),
-                        ),
+                  ...status.payments.map((p) => AppListCard(
+                        leading: const AppListIcon(icon: Icons.workspace_premium_outlined),
+                        title: '₹${p.amount.toStringAsFixed(0)}',
+                        subtitle: p.paidAt ?? '—',
+                        trailing: StatusChip(label: p.status, color: statusColor(p.status)),
                       )),
               ],
             ),

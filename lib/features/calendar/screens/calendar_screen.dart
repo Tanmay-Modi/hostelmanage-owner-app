@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/calendar_event.dart';
+import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 
 final _calendarViewProvider = StateProvider.autoDispose<String>((ref) => 'week');
@@ -54,10 +55,11 @@ class CalendarScreen extends ConsumerWidget {
           asyncValue: eventsAsync,
           emptyIcon: Icons.event_note_outlined,
           emptyMessage: 'No events in this period.',
-          itemBuilder: (context, event) => ListTile(
-            leading: Icon(_iconFor(event.type)),
-            title: Text(event.label),
-            subtitle: Text([if (event.sublabel != null) event.sublabel!, event.date].join(' · ')),
+          separator: false,
+          itemBuilder: (context, event) => AppListCard(
+            leading: AppListIcon(icon: _iconFor(event.type)),
+            title: event.label,
+            subtitle: [if (event.sublabel != null) event.sublabel!, event.date].join(' · '),
             trailing: Text(event.status, style: const TextStyle(fontSize: 12)),
           ),
         ),

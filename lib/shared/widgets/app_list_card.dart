@@ -13,6 +13,8 @@ class AppListCard extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.leading,
+    this.highlighted = false,
+    this.titleStyle,
   });
 
   final String title;
@@ -21,11 +23,16 @@ class AppListCard extends StatelessWidget {
   final Widget? leading;
   final VoidCallback? onTap;
 
+  /// Tints the card with a faint primary wash — used for "unread"/"new" rows.
+  final bool highlighted;
+  final TextStyle? titleStyle;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
       child: Card(
+        color: highlighted ? AppColors.primary.withValues(alpha: 0.05) : null,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -38,7 +45,7 @@ class AppListCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(title, style: titleStyle ?? const TextStyle(fontWeight: FontWeight.w600)),
                       if (subtitle != null) ...[
                         const SizedBox(height: 2),
                         Text(subtitle!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),

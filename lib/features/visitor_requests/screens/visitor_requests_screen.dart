@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
+import '../../../data/models/visitor_request.dart';
+import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'visitor_request_detail_screen.dart';
 
@@ -16,33 +19,20 @@ class VisitorRequestsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Visitor Requests')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(visitorRequestsProvider.future),
-        child: requestsAsync.when(
-          data: (requests) {
-            if (requests.isEmpty) {
-              return ListView(
-                children: const [
-                  Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No visitor requests yet.'))),
-                ],
-              );
-            }
-            return ListView.separated(
-              itemCount: requests.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final request = requests[index];
-                return ListTile(
-                  title: Text('${request.visitorName} → ${request.tenantName}'),
-                  subtitle: Text('${request.visitDate} · ${request.arrivalTime}-${request.departureTime}'),
-                  trailing: StatusChip(label: request.status, color: statusColor(request.status)),
-                  onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => VisitorRequestDetailScreen(requestId: request.id)))
-                      .then((_) => ref.invalidate(visitorRequestsProvider)),
-                );
-              },
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('Could not load visitor requests: $error')),
+        child: AsyncListView<VisitorRequest>(
+          asyncValue: requestsAsync,
+          emptyIcon: Icons.how_to_reg_outlined,
+          emptyMessage: 'No visitor requests yet.',
+          separator: false,
+          itemBuilder: (context, request) => AppListCard(
+            leading: const AppListIcon(icon: Icons.how_to_reg_outlined),
+            title: '${request.visitorName} → ${request.tenantName}',
+            subtitle: '${request.visitDate} · ${request.arrivalTime}-${request.departureTime}',
+            trailing: StatusChip(label: request.status, color: statusColor(request.status)),
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => VisitorRequestDetailScreen(requestId: request.id)))
+                .then((_) => ref.invalidate(visitorRequestsProvider)),
+          ),
         ),
       ),
     );

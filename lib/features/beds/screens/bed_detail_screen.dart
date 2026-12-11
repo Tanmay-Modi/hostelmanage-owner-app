@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/tenant.dart';
+import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'bed_edit_form_screen.dart';
 
@@ -173,12 +174,10 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
               Text('₹${bed.monthlyRent.toStringAsFixed(0)}/mo', style: const TextStyle(color: AppColors.textSecondary)),
               if (bed.activeTenantName != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.person_outline, color: AppColors.primary),
-                    title: const Text('Current tenant'),
-                    subtitle: Text(bed.activeTenantName!),
-                  ),
+                AppListCard(
+                  leading: const AppListIcon(icon: Icons.person_outline),
+                  title: 'Current tenant',
+                  subtitle: bed.activeTenantName!,
                 ),
               ],
               const SizedBox(height: AppSpacing.lg),

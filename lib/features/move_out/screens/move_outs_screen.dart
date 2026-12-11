@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../data/models/move_out_request.dart';
+import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/empty_state.dart';
 
 class MoveOutsScreen extends ConsumerStatefulWidget {
   const MoveOutsScreen({super.key});
@@ -62,39 +66,28 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
       appBar: AppBar(title: const Text('Move-Out Requests')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(moveOutRequestsProvider.future),
-        child: requestsAsync.when(
-          data: (requests) {
-            if (requests.isEmpty) {
-              return ListView(
-                children: const [
-                  Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No pending move-out requests.'))),
-                ],
-              );
-            }
-            return ListView.separated(
-              itemCount: requests.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final request = requests[index];
-                final isBusy = _busyId == request.id;
-                return ListTile(
-                  title: Text(request.tenantName),
-                  subtitle: Text('Room ${request.roomNumber} · Requested for ${request.requestedDate ?? '-'}'),
-                  trailing: isBusy
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(icon: const Icon(Icons.check, color: Colors.green), onPressed: () => _approve(request.id)),
-                            IconButton(icon: const Icon(Icons.close, color: Colors.red), onPressed: () => _reject(request.id)),
-                          ],
-                        ),
-                );
-              },
+        child: AsyncListView<MoveOutRequest>(
+          asyncValue: requestsAsync,
+          emptyIcon: Icons.logout_outlined,
+          emptyMessage: 'No pending move-out requests.',
+          separator: false,
+          itemBuilder: (context, request) {
+            final isBusy = _busyId == request.id;
+            return AppListCard(
+              leading: const AppListIcon(icon: Icons.logout_outlined),
+              title: request.tenantName,
+              subtitle: 'Room ${request.roomNumber} · Requested for ${request.requestedDate ?? '-'}',
+              trailing: isBusy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request.id)),
+                        IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request.id)),
+                      ],
+                    ),
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('Could not load move-out requests: $error')),
         ),
       ),
     );

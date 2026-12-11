@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../data/models/app_notification.dart';
+import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/empty_state.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -35,35 +38,22 @@ class NotificationsScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(notificationsProvider.future),
-        child: notificationsAsync.when(
-          data: (notifications) {
-            if (notifications.isEmpty) {
-              return ListView(
-                children: const [
-                  Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No notifications yet.'))),
-                ],
-              );
-            }
-            return ListView.separated(
-              itemCount: notifications.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final notification = notifications[index];
-                return ListTile(
-                  tileColor: notification.isRead ? null : Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
-                  leading: Icon(
-                    notification.isRead ? Icons.notifications_none : Icons.notifications_active,
-                    color: notification.isRead ? Colors.grey : Theme.of(context).colorScheme.primary,
-                  ),
-                  title: Text(notification.title, style: TextStyle(fontWeight: notification.isRead ? FontWeight.normal : FontWeight.w600)),
-                  subtitle: Text(notification.description),
-                  onTap: () => onTapNotification(notification),
-                );
-              },
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('Could not load notifications: $error')),
+        child: AsyncListView<AppNotification>(
+          asyncValue: notificationsAsync,
+          emptyIcon: Icons.notifications_none,
+          emptyMessage: 'No notifications yet.',
+          separator: false,
+          itemBuilder: (context, notification) => AppListCard(
+            highlighted: !notification.isRead,
+            leading: AppListIcon(
+              icon: notification.isRead ? Icons.notifications_none : Icons.notifications_active,
+              color: notification.isRead ? AppColors.textSecondary : AppColors.primary,
+            ),
+            title: notification.title,
+            titleStyle: TextStyle(fontWeight: notification.isRead ? FontWeight.normal : FontWeight.w700),
+            subtitle: notification.description,
+            onTap: () => onTapNotification(notification),
+          ),
         ),
       ),
     );

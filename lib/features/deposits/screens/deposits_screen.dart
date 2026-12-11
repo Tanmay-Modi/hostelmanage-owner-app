@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/deposit.dart';
+import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'record_deposit_screen.dart';
@@ -28,9 +29,11 @@ class DepositsScreen extends ConsumerWidget {
           asyncValue: depositsAsync,
           emptyIcon: Icons.savings_outlined,
           emptyMessage: 'No deposits recorded yet. Tap + to add one.',
-          itemBuilder: (context, deposit) => ListTile(
-            title: Text(deposit.tenantName),
-            subtitle: Text('Collected ${deposit.collectedOn} via ${deposit.paymentMethod}'),
+          separator: false,
+          itemBuilder: (context, deposit) => AppListCard(
+            leading: const AppListIcon(icon: Icons.savings_outlined),
+            title: deposit.tenantName,
+            subtitle: 'Collected ${deposit.collectedOn} via ${deposit.paymentMethod}',
             trailing: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,

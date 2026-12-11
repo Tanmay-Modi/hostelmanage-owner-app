@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_form_scaffold.dart';
 
 const _paymentMethods = {
   'cash': 'Cash',
@@ -89,72 +91,70 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Record Payment')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Tenant: ${widget.tenantName}', style: const TextStyle(color: Colors.grey)),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _amount,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Amount (₹)'),
-              validator: (v) {
-                final value = double.tryParse(v ?? '');
-                return (value == null || value <= 0) ? 'Enter a valid amount' : null;
-              },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _dueDate,
-              readOnly: true,
-              decoration: const InputDecoration(labelText: 'Due date'),
-              onTap: _pickDueDate,
-              validator: (v) => (v ?? '').isEmpty ? 'Required' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _billingPeriod,
-              decoration: const InputDecoration(labelText: 'Billing period (YYYY-MM)'),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _paymentMethod,
-              decoration: const InputDecoration(labelText: 'Payment method'),
-              items: _paymentMethods.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-              onChanged: (v) => setState(() => _paymentMethod = v ?? _paymentMethod),
-            ),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Mark as paid today'),
-              value: _markPaidNow,
-              onChanged: (v) => setState(() => _markPaidNow = v),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _transactionId,
-              decoration: const InputDecoration(labelText: 'Transaction ID (optional)'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _notes,
-              maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _saving ? null : _submit,
-              child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Record Payment'),
-            ),
-          ],
+    return AppFormScaffold(
+      title: 'Record Payment',
+      saveLabel: 'Record Payment',
+      isSaving: _saving,
+      onSave: _submit,
+      children: [
+        Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Tenant: ${widget.tenantName}', style: const TextStyle(color: AppColors.textSecondary)),
+              formFieldGap,
+              TextFormField(
+                controller: _amount,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Amount (₹)'),
+                validator: (v) {
+                  final value = double.tryParse(v ?? '');
+                  return (value == null || value <= 0) ? 'Enter a valid amount' : null;
+                },
+              ),
+              formFieldGap,
+              TextFormField(
+                controller: _dueDate,
+                readOnly: true,
+                decoration: const InputDecoration(labelText: 'Due date'),
+                onTap: _pickDueDate,
+                validator: (v) => (v ?? '').isEmpty ? 'Required' : null,
+              ),
+              formFieldGap,
+              TextFormField(
+                controller: _billingPeriod,
+                decoration: const InputDecoration(labelText: 'Billing period (YYYY-MM)'),
+              ),
+              formFieldGap,
+              DropdownButtonFormField<String>(
+                initialValue: _paymentMethod,
+                decoration: const InputDecoration(labelText: 'Payment method'),
+                items: _paymentMethods.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                onChanged: (v) => setState(() => _paymentMethod = v ?? _paymentMethod),
+              ),
+              formFieldGap,
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Mark as paid today'),
+                value: _markPaidNow,
+                onChanged: (v) => setState(() => _markPaidNow = v),
+              ),
+              formFieldGap,
+              TextFormField(
+                controller: _transactionId,
+                decoration: const InputDecoration(labelText: 'Transaction ID (optional)'),
+              ),
+              formFieldGap,
+              TextFormField(
+                controller: _notes,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Notes (optional)'),
+              ),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

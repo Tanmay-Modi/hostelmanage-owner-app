@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
+import '../../../shared/widgets/app_list_card.dart';
 import '../../invoices/screens/create_invoice_screen.dart';
 import '../../payments/screens/record_payment_screen.dart';
 import 'add_edit_tenant_screen.dart';
@@ -45,12 +46,11 @@ class TenantDetailScreen extends ConsumerWidget {
               if (tenant.phone != null) Text(tenant.phone!, style: const TextStyle(color: Colors.grey)),
               const SizedBox(height: 16),
               if (tenant.activeBooking != null) ...[
-                Card(
-                  child: ListTile(
-                    title: Text('Room ${tenant.activeBooking!.roomNumber}'),
-                    subtitle: Text('Checked in ${tenant.activeBooking!.checkIn}'),
-                    trailing: Text('₹${tenant.activeBooking!.monthlyRent.toStringAsFixed(0)}/mo'),
-                  ),
+                AppListCard(
+                  leading: const AppListIcon(icon: Icons.meeting_room_outlined),
+                  title: 'Room ${tenant.activeBooking!.roomNumber}',
+                  subtitle: 'Checked in ${tenant.activeBooking!.checkIn}',
+                  trailing: Text('₹${tenant.activeBooking!.monthlyRent.toStringAsFixed(0)}/mo'),
                 ),
                 const SizedBox(height: 12),
                 Row(

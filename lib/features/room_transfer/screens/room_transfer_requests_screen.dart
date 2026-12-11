@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../data/models/room_transfer_request.dart';
+import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 
@@ -77,19 +79,21 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
           asyncValue: requestsAsync,
           emptyIcon: Icons.swap_horiz,
           emptyMessage: 'No room transfer requests.',
+          separator: false,
           itemBuilder: (context, request) {
             final isBusy = _busyId == request.id;
-            return ListTile(
-              title: Text(request.tenantName),
-              subtitle: Text('From Room ${request.currentRoomNumber}${request.requestedRoomType != null ? ' → ${request.requestedRoomType}' : ''}'),
+            return AppListCard(
+              leading: const AppListIcon(icon: Icons.swap_horiz),
+              title: request.tenantName,
+              subtitle: 'From Room ${request.currentRoomNumber}${request.requestedRoomType != null ? ' → ${request.requestedRoomType}' : ''}',
               trailing: isBusy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : request.status == 'pending'
                       ? Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(icon: const Icon(Icons.check, color: Colors.green), onPressed: () => _approve(request)),
-                            IconButton(icon: const Icon(Icons.close, color: Colors.red), onPressed: () => _reject(request)),
+                            IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request)),
+                            IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request)),
                           ],
                         )
                       : StatusChip(label: request.statusLabel, color: statusColor(request.status)),
