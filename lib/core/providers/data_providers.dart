@@ -22,6 +22,7 @@ import '../repositories/profile_repository.dart';
 import '../repositories/report_repository.dart';
 import '../repositories/room_repository.dart';
 import '../repositories/room_transfer_repository.dart';
+import '../repositories/support_ticket_repository.dart';
 import '../repositories/tenant_repository.dart';
 import '../repositories/visit_booking_repository.dart';
 import '../repositories/visitor_request_repository.dart';
@@ -161,3 +162,8 @@ final tenantLeaveRequestsProvider = FutureProvider.autoDispose((ref) => ref.watc
 final visitBookingRepositoryProvider = Provider<VisitBookingRepository>((ref) => VisitBookingRepository(ref.watch(apiClientProvider)));
 
 final bookVisitsProvider = FutureProvider.autoDispose((ref) => ref.watch(visitBookingRepositoryProvider).list());
+
+final supportTicketRepositoryProvider =
+    Provider<SupportTicketRepository>((ref) => SupportTicketRepository(ref.watch(apiClientProvider)));
+
+final supportTicketsProvider = FutureProvider.autoDispose((ref) => ref.watch(supportTicketRepositoryProvider).list());

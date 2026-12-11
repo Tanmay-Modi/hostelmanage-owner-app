@@ -23,6 +23,7 @@ import '../../profile/screens/profile_screen.dart';
 import '../../reports/screens/reports_screen.dart';
 import '../../room_transfer/screens/room_transfer_requests_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
+import '../../support_tickets/screens/support_tickets_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
 import '../../visitor_requests/screens/visitor_requests_screen.dart';
 import '../widgets/quick_action_card.dart';
@@ -65,6 +66,7 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.rule_outlined, label: 'Hostel Rules', builder: _hostelRules),
       _QuickAction(icon: Icons.bar_chart_outlined, label: 'Reports', builder: _reports),
       _QuickAction(icon: Icons.campaign_outlined, label: 'Notices', builder: _notices),
+      _QuickAction(icon: Icons.support_agent_outlined, label: 'Support Tickets', builder: _supportTickets),
     ],
   };
 
@@ -87,6 +89,7 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _hostelRules() => const HostelRulesScreen();
   static Widget _reports() => const ReportsScreen();
   static Widget _notices() => const NoticesScreen();
+  static Widget _supportTickets() => const SupportTicketsScreen();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
