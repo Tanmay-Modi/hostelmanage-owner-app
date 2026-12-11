@@ -7,6 +7,7 @@ import '../../data/models/room_transfer_request.dart';
 import '../repositories/ac_meter_repository.dart';
 import '../repositories/attendance_repository.dart';
 import '../repositories/bed_repository.dart';
+import '../repositories/calendar_repository.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/complaint_repository.dart';
 import '../repositories/deposit_repository.dart';
@@ -206,3 +207,7 @@ final attendanceSummaryProvider = FutureProvider.autoDispose((ref) {
 final leaveBalanceRepositoryProvider = Provider<LeaveBalanceRepository>((ref) => LeaveBalanceRepository(ref.watch(apiClientProvider)));
 
 final leaveBalancesProvider = FutureProvider.autoDispose((ref) => ref.watch(leaveBalanceRepositoryProvider).list());
+
+final calendarRepositoryProvider = Provider<CalendarRepository>((ref) => CalendarRepository(ref.watch(apiClientProvider)));
+
+final calendarEventsProvider = FutureProvider.autoDispose.family((ref, String view) => ref.watch(calendarRepositoryProvider).events(view: view));
