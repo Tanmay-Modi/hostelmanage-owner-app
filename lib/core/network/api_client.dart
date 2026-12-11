@@ -1,0 +1,134 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
+import 'api_config.dart';
+import 'api_exception.dart';
+
+/// Thin wrapper around Dio that knows the PG Management API's response
+/// envelope — every success body is `{success, message?, data, pagination?}`,
+/// so callers get the decoded body back and can just read `body['data']`.
+class ApiClient {
+  /// Fired once per 401 response, from wherever it happens to surface first
+  /// — set by [SessionController] at startup so an expired/invalid token
+  /// signs the owner out everywhere instead of only wherever a screen
+  /// happens to have its own auth-error check.
+  void Function()? onUnauthorized;
+
+  ApiClient({required Future<String?> Function() tokenProvider})
+      : _tokenProvider = tokenProvider,
+        _dio = Dio(
+          BaseOptions(
+            baseUrl: ApiConfig.apiBaseUrl,
+            connectTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(seconds: 15),
+            contentType: 'application/json',
+          ),
+        ) {
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          final token = await _tokenProvider();
+          if (token != null) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          if (kDebugMode) {
+            debugPrint('[API →] ${options.method} ${options.uri}');
+          }
+          handler.next(options);
+        },
+        onResponse: (response, handler) {
+          if (kDebugMode) {
+            debugPrint('[API ←] ${response.statusCode} ${response.requestOptions.uri}');
+          }
+          handler.next(response);
+        },
+        onError: (error, handler) {
+          if (kDebugMode) {
+            debugPrint('[API ✗] ${error.requestOptions.method} ${error.requestOptions.uri}');
+            debugPrint('[API ✗] status: ${error.response?.statusCode} body: ${error.response?.data}');
+          }
+          if (error.response?.statusCode == 401) {
+            onUnauthorized?.call();
+          }
+          handler.next(error);
+        },
+      ),
+    );
+  }
+
+  final Dio _dio;
+  final Future<String?> Function() _tokenProvider;
+
+  Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? queryParameters}) =>
+      _unwrap(() => _dio.get(path, queryParameters: queryParameters));
+
+  /// [data] accepts a plain `Map` (sent as JSON) or form fields depending on
+  /// the endpoint — the PG OTP endpoints take form-encoded POST bodies, so
+  /// callers pass a plain `Map<String, dynamic>` and Dio form-encodes it
+  /// automatically when `contentType` isn't overridden to JSON per-request.
+  Future<Map<String, dynamic>> post(String path, {dynamic data, Options? options}) =>
+      _unwrap(() => _dio.post(path, data: data, options: options));
+
+  Future<Map<String, dynamic>> put(String path, {dynamic data}) =>
+      _unwrap(() => _dio.put(path, data: data));
+
+  Future<Map<String, dynamic>> patch(String path, {dynamic data}) =>
+      _unwrap(() => _dio.patch(path, data: data));
+
+  /// Tolerates a `204 No Content` response (empty body) by returning `{}`.
+  Future<Map<String, dynamic>> delete(String path) async {
+    try {
+      final response = await _dio.delete(path);
+      final body = response.data;
+      if (body == null) return const {};
+      if (body is Map<String, dynamic>) return body;
+      throw const ApiException(message: 'Unexpected response from server.');
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> _unwrap(Future<Response<dynamic>> Function() request) async {
+    try {
+      final response = await request();
+      final body = response.data;
+      if (body is Map<String, dynamic>) return body;
+      throw const ApiException(message: 'Unexpected response from server.');
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  ApiException _mapError(DioException e) {
+    final data = e.response?.data;
+    final status = e.response?.statusCode;
+
+    if (data is Map<String, dynamic>) {
+      final message = data['message'] as String? ?? 'Something went wrong. Please try again.';
+      final code = data['code'] as String?;
+
+      Map<String, List<String>>? fieldErrors;
+      final errors = data['errors'];
+      if (errors is Map) {
+        fieldErrors = errors.map(
+          (key, value) => MapEntry(
+            key.toString(),
+            (value as List).map((v) => v.toString()).toList(),
+          ),
+        );
+      }
+
+      return ApiException(message: message, statusCode: status, code: code, fieldErrors: fieldErrors);
+    }
+
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.connectionError) {
+      return const ApiException(
+        message: 'Could not reach the server. Check your connection and try again.',
+      );
+    }
+
+    return ApiException(message: 'Something went wrong. Please try again.', statusCode: status);
+  }
+}
