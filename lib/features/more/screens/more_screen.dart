@@ -8,6 +8,7 @@ import '../../invoices/screens/invoices_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
 import '../../move_out/screens/move_outs_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
+import '../../profile/screens/profile_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
 import '../../visitor_requests/screens/visitor_requests_screen.dart';
 
@@ -26,6 +27,8 @@ class MoreScreen extends ConsumerWidget {
           ListTile(
             title: Text(session?.name ?? ''),
             subtitle: Text(session?.email ?? ''),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
           ),
           const Divider(height: 1),
           ListTile(

@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/providers/data_providers.dart';
+import 'edit_profile_screen.dart';
+
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileAsync = ref.watch(ownerProfileProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My Profile'),
+        actions: [
+          profileAsync.maybeWhen(
+            data: (profile) => IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => EditProfileScreen(profile: profile)))
+                  .then((_) => ref.invalidate(ownerProfileProvider)),
+            ),
+            orElse: () => const SizedBox.shrink(),
+          ),
+        ],
+      ),
+      body: profileAsync.when(
+        data: (profile) {
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              CircleAvatar(
+                radius: 32,
+                child: Text(profile.name.isNotEmpty ? profile.name[0].toUpperCase() : '?', style: const TextStyle(fontSize: 28)),
+              ),
+              const SizedBox(height: 12),
+              Text(profile.name, style: Theme.of(context).textTheme.titleLarge),
+              Text(profile.email, style: const TextStyle(color: Colors.grey)),
+              if (profile.phone != null) Text(profile.phone!, style: const TextStyle(color: Colors.grey)),
+              const SizedBox(height: 24),
+              if (profile.property != null) ...[
+                Text('Property', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(profile.property!.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        if (profile.property!.address != null) Text(profile.property!.address!),
+                        if (profile.property!.city != null)
+                          Text('${profile.property!.city}, ${profile.property!.state ?? ''} ${profile.property!.pincode ?? ''}'),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(child: Text('Could not load profile: $error')),
+      ),
+    );
+  }
+}

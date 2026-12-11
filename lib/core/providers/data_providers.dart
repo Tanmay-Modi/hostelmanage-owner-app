@@ -7,6 +7,7 @@ import '../repositories/kyc_repository.dart';
 import '../repositories/move_out_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/payment_repository.dart';
+import '../repositories/profile_repository.dart';
 import '../repositories/room_repository.dart';
 import '../repositories/tenant_repository.dart';
 import '../repositories/visitor_request_repository.dart';
@@ -33,6 +34,10 @@ final moveOutRepositoryProvider = Provider<MoveOutRepository>((ref) => MoveOutRe
 
 final visitorRequestRepositoryProvider =
     Provider<VisitorRequestRepository>((ref) => VisitorRequestRepository(ref.watch(apiClientProvider)));
+
+final profileRepositoryProvider = Provider<ProfileRepository>((ref) => ProfileRepository(ref.watch(apiClientProvider)));
+
+final ownerProfileProvider = FutureProvider.autoDispose((ref) => ref.watch(profileRepositoryProvider).get());
 
 final tenantsProvider = FutureProvider.autoDispose((ref) => ref.watch(tenantRepositoryProvider).list());
 
