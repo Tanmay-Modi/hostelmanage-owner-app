@@ -15,6 +15,7 @@ import '../../food_menu/screens/food_menu_screen.dart';
 import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../hostel_rules/screens/hostel_rules_screen.dart';
 import '../../invoices/screens/invoices_screen.dart';
+import '../../leave_balances/screens/leave_balances_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
 import '../../leave/screens/leave_requests_screen.dart';
 import '../../move_out/screens/move_outs_screen.dart';
@@ -78,6 +79,7 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.support_agent_outlined, label: 'Support Tickets', builder: _supportTickets),
       _QuickAction(icon: Icons.badge_outlined, label: 'Staff', builder: _staff),
       _QuickAction(icon: Icons.event_available_outlined, label: 'Attendance', builder: _attendance),
+      _QuickAction(icon: Icons.event_busy_outlined, label: 'Leave Balances', builder: _leaveBalances),
       _QuickAction(icon: Icons.workspace_premium_outlined, label: 'Subscription', builder: _subscription),
     ],
   };
@@ -107,6 +109,7 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _supportTickets() => const SupportTicketsScreen();
   static Widget _staff() => const StaffScreen();
   static Widget _attendance() => const AttendanceScreen();
+  static Widget _leaveBalances() => const LeaveBalancesScreen();
   static Widget _subscription() => const SubscriptionScreen();
 
   @override

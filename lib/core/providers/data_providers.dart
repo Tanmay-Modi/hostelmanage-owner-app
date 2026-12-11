@@ -14,6 +14,7 @@ import '../repositories/food_menu_repository.dart';
 import '../repositories/gate_pass_repository.dart';
 import '../repositories/hostel_rule_repository.dart';
 import '../repositories/invoice_repository.dart';
+import '../repositories/leave_balance_repository.dart';
 import '../repositories/kyc_repository.dart';
 import '../repositories/leave_repository.dart';
 import '../repositories/move_out_repository.dart';
@@ -201,3 +202,7 @@ final attendanceSummaryProvider = FutureProvider.autoDispose((ref) {
   final month = '${now.year}-${now.month.toString().padLeft(2, '0')}';
   return ref.watch(attendanceRepositoryProvider).monthlySummary(month);
 });
+
+final leaveBalanceRepositoryProvider = Provider<LeaveBalanceRepository>((ref) => LeaveBalanceRepository(ref.watch(apiClientProvider)));
+
+final leaveBalancesProvider = FutureProvider.autoDispose((ref) => ref.watch(leaveBalanceRepositoryProvider).list());
