@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'room_form_dialog.dart';
 
@@ -61,18 +62,8 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete room?'),
-        content: const Text('This also removes its beds. This cannot be undone.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
+    final confirmed = await confirmDelete(context, title: 'Delete room?', message: 'This also removes its beds. This cannot be undone.');
+    if (!confirmed) return;
 
     try {
       await ref.read(roomRepositoryProvider).delete(widget.roomId);

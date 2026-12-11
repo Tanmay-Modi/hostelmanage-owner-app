@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/food_menu_item.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'food_menu_form_screen.dart';
@@ -50,6 +51,8 @@ class FoodMenuScreen extends ConsumerWidget {
                 IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20),
                   onPressed: () async {
+                    final confirmed = await confirmDelete(context, title: 'Remove "${item.itemName}"?');
+                    if (!confirmed) return;
                     await ref.read(foodMenuRepositoryProvider).delete(item.id);
                     ref.invalidate(foodMenuProvider);
                   },

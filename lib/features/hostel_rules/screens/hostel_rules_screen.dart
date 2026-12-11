@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/hostel_rule.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import 'hostel_rule_form_screen.dart';
 
@@ -50,6 +51,8 @@ class HostelRulesScreen extends ConsumerWidget {
                   case 'down':
                     await repo.moveDown(rule.id);
                   case 'delete':
+                    final confirmed = await confirmDelete(context, title: 'Delete "${rule.title}"?');
+                    if (!confirmed) return;
                     await repo.delete(rule.id);
                 }
                 ref.invalidate(hostelRulesProvider);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/staff.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import 'staff_form_screen.dart';
 
@@ -37,6 +38,8 @@ class StaffScreen extends ConsumerWidget {
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline, size: 20),
               onPressed: () async {
+                final confirmed = await confirmDelete(context, title: 'Remove ${staff.fullName}?');
+                if (!confirmed) return;
                 await ref.read(staffRepositoryProvider).delete(staff.id);
                 ref.invalidate(staffProvider);
               },

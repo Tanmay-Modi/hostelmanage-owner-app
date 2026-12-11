@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/gallery_image.dart';
+import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 
 class GalleryScreen extends ConsumerStatefulWidget {
@@ -98,6 +99,8 @@ class _GalleryTile extends ConsumerWidget {
                 if (action == 'cover') {
                   await ref.read(galleryRepositoryProvider).setCover(image.id);
                 } else if (action == 'delete') {
+                  final confirmed = await confirmDelete(context, title: 'Delete this photo?');
+                  if (!confirmed) return;
                   await ref.read(galleryRepositoryProvider).delete(image.id);
                 }
                 ref.invalidate(galleryImagesProvider);

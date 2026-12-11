@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/ac_meter.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'ac_meter_form_screen.dart';
@@ -18,7 +19,9 @@ class AcMetersScreen extends ConsumerWidget {
     if (saved == true) ref.invalidate(acMetersProvider);
   }
 
-  Future<void> _delete(WidgetRef ref, AcMeter meter) async {
+  Future<void> _delete(BuildContext context, WidgetRef ref, AcMeter meter) async {
+    final confirmed = await confirmDelete(context, title: 'Delete this meter reading?');
+    if (!confirmed) return;
     await ref.read(acMeterRepositoryProvider).delete(meter.id);
     ref.invalidate(acMetersProvider);
   }
@@ -65,7 +68,7 @@ class AcMetersScreen extends ConsumerWidget {
                 PopupMenuButton<String>(
                   onSelected: (action) {
                     if (action == 'pay') _pay(ref, meter);
-                    if (action == 'delete') _delete(ref, meter);
+                    if (action == 'delete') _delete(context, ref, meter);
                   },
                   itemBuilder: (context) => [
                     if (meter.status != 'paid') const PopupMenuItem(value: 'pay', child: Text('Mark as Paid')),
