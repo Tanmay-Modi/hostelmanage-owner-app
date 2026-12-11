@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/models/property.dart';
 import '../../ac_meters/screens/ac_meters_screen.dart';
 import '../../attendance/screens/attendance_screen.dart';
 import '../../calendar/screens/calendar_screen.dart';
@@ -35,6 +36,7 @@ import '../../subscription/screens/subscription_screen.dart';
 import '../../support_tickets/screens/support_tickets_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
 import '../../visitor_requests/screens/visitor_requests_screen.dart';
+import '../../../shared/widgets/stat_tile.dart';
 import '../widgets/quick_action_card.dart';
 
 class _QuickAction {
@@ -45,11 +47,18 @@ class _QuickAction {
   final Widget Function() builder;
 }
 
+class _Group {
+  const _Group(this.accent, this.actions);
+
+  final Color accent;
+  final List<_QuickAction> actions;
+}
+
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
-  static const _groups = <String, List<_QuickAction>>{
-    'Tenant Management': [
+  static const _groups = <String, _Group>{
+    'Tenant Management': _Group(AppColors.primary, [
       _QuickAction(icon: Icons.people_outline, label: 'Tenants', builder: _tenants),
       _QuickAction(icon: Icons.meeting_room_outlined, label: 'Rooms', builder: _rooms),
       _QuickAction(icon: Icons.badge_outlined, label: 'KYC Documents', builder: _kyc),
@@ -57,14 +66,14 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.ac_unit_outlined, label: 'AC Meters', builder: _acMeters),
       _QuickAction(icon: Icons.restaurant_menu_outlined, label: 'Food Menu', builder: _foodMenu),
       _QuickAction(icon: Icons.star_outline, label: 'Reviews', builder: _reviews),
-    ],
-    'Finance': [
+    ]),
+    'Finance': _Group(AppColors.success, [
       _QuickAction(icon: Icons.payments_outlined, label: 'Payments', builder: _payments),
       _QuickAction(icon: Icons.receipt_long_outlined, label: 'Invoices', builder: _invoices),
       _QuickAction(icon: Icons.verified_outlined, label: 'Verify Payments', builder: _paymentVerifications),
       _QuickAction(icon: Icons.savings_outlined, label: 'Deposits', builder: _deposits),
-    ],
-    'Requests & Approvals': [
+    ]),
+    'Requests & Approvals': _Group(AppColors.warning, [
       _QuickAction(icon: Icons.qr_code_outlined, label: 'Gate Pass', builder: _gatePass),
       _QuickAction(icon: Icons.report_problem_outlined, label: 'Complaints', builder: _complaints),
       _QuickAction(icon: Icons.logout_outlined, label: 'Move-Out', builder: _moveOut),
@@ -73,8 +82,8 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.event_available_outlined, label: 'Bookings', builder: _bookings),
       _QuickAction(icon: Icons.event_busy_outlined, label: 'Leave Requests', builder: _leaveRequests),
       _QuickAction(icon: Icons.event_outlined, label: 'Visit Bookings', builder: _bookVisits),
-    ],
-    'Property': [
+    ]),
+    'Property': _Group(AppColors.info, [
       _QuickAction(icon: Icons.calendar_month_outlined, label: 'Calendar', builder: _calendar),
       _QuickAction(icon: Icons.photo_library_outlined, label: 'Gallery', builder: _gallery),
       _QuickAction(icon: Icons.rule_outlined, label: 'Hostel Rules', builder: _hostelRules),
@@ -85,7 +94,7 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.event_available_outlined, label: 'Attendance', builder: _attendance),
       _QuickAction(icon: Icons.event_busy_outlined, label: 'Leave Balances', builder: _leaveBalances),
       _QuickAction(icon: Icons.workspace_premium_outlined, label: 'Subscription', builder: _subscription),
-    ],
+    ]),
   };
 
   static Widget _tenants() => const TenantsScreen();
@@ -123,6 +132,7 @@ class DashboardScreen extends ConsumerWidget {
     final session = ref.watch(sessionControllerProvider).session;
     final propertiesAsync = ref.watch(myPropertiesProvider);
     final unreadAsync = ref.watch(unreadNotificationCountProvider);
+    final reportAsync = ref.watch(propertyReportProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -146,11 +156,15 @@ class DashboardScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myPropertiesProvider.future),
+        onRefresh: () {
+          ref.invalidate(propertyReportProvider);
+          return ref.refresh(myPropertiesProvider.future);
+        },
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            Text('Welcome, ${session?.name ?? ''}', style: Theme.of(context).textTheme.titleLarge),
+            Text('Welcome back,', style: const TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+            Text(session?.name ?? '', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: AppSpacing.md),
             propertiesAsync.when(
               data: (properties) {
@@ -161,31 +175,7 @@ class DashboardScreen extends ConsumerWidget {
                   );
                 }
                 return Column(
-                  children: properties
-                      .map((p) => Card(
-                            margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                            child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.md),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                        Text('${p.city}, ${p.state}', style: Theme.of(context).textTheme.bodySmall),
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    '${p.availableRooms}/${p.totalRooms} available',
-                                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ))
-                      .toList(),
+                  children: properties.map((p) => _PropertyCard(property: p)).toList(),
                 );
               },
               loading: () => const Padding(
@@ -197,7 +187,57 @@ class DashboardScreen extends ConsumerWidget {
                 child: Center(child: Text('Could not load properties: $error')),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
+            reportAsync.maybeWhen(
+              data: (report) {
+                if (report == null) return const SizedBox.shrink();
+                final occupancy = report.occupancy;
+                final revenue = report.revenue;
+                final complaints = report.complaints;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('This Month', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.sm),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: AppSpacing.sm,
+                      mainAxisSpacing: AppSpacing.sm,
+                      childAspectRatio: 1.7,
+                      children: [
+                        StatTile(
+                          icon: Icons.meeting_room_outlined,
+                          label: 'Occupancy Rate',
+                          value: '${occupancy['occupancy_rate'] ?? 0}%',
+                        ),
+                        StatTile(
+                          icon: Icons.payments_outlined,
+                          label: 'Rent Collected',
+                          value: '₹${revenue['rent_collected'] ?? 0}',
+                          valueColor: AppColors.success,
+                        ),
+                        StatTile(
+                          icon: Icons.schedule_outlined,
+                          label: 'Pending Rent',
+                          value: '₹${revenue['pending_rent'] ?? 0}',
+                          valueColor: AppColors.warning,
+                        ),
+                        StatTile(
+                          icon: Icons.report_problem_outlined,
+                          label: 'Open Complaints',
+                          value: '${complaints['pending'] ?? 0}',
+                          valueColor: AppColors.danger,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                );
+              },
+              orElse: () => const SizedBox.shrink(),
+            ),
             for (final entry in _groups.entries) ...[
               Text(entry.key, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: AppSpacing.sm),
@@ -208,16 +248,74 @@ class DashboardScreen extends ConsumerWidget {
                 crossAxisSpacing: AppSpacing.sm,
                 mainAxisSpacing: AppSpacing.sm,
                 childAspectRatio: 1,
-                children: entry.value
+                children: entry.value.actions
                     .map((action) => QuickActionCard(
                           icon: action.icon,
                           label: action.label,
+                          accent: entry.value.accent,
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => action.builder())),
                         ))
                     .toList(),
               ),
               const SizedBox(height: AppSpacing.lg),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PropertyCard extends StatelessWidget {
+  const _PropertyCard({required this.property});
+
+  final Property property;
+
+  @override
+  Widget build(BuildContext context) {
+    final occupancyFraction = property.totalRooms > 0 ? 1 - (property.availableRooms / property.totalRooms) : 0.0;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadius.md)),
+              child: const Icon(Icons.apartment_outlined, color: AppColors.primary),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(property.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text('${property.city}, ${property.state}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  const SizedBox(height: AppSpacing.sm),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: occupancyFraction.clamp(0.0, 1.0),
+                      minHeight: 6,
+                      backgroundColor: AppColors.background,
+                      valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('${property.availableRooms}/${property.totalRooms}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                const Text('available', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              ],
+            ),
           ],
         ),
       ),

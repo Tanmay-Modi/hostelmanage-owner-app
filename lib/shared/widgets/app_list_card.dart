@@ -26,9 +26,9 @@ class AppListCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
       child: Card(
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Row(
@@ -47,11 +47,34 @@ class AppListCard extends StatelessWidget {
                   ),
                 ),
                 if (trailing != null) ...[const SizedBox(width: AppSpacing.sm), trailing!],
+                if (onTap != null && trailing == null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
+                ],
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Tinted circular icon used as `AppListCard.leading` — consistent module
+/// avatar instead of a bare `Icon` floating in the row.
+class AppListIcon extends StatelessWidget {
+  const AppListIcon({super.key, required this.icon, this.color = AppColors.primary});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
+      child: Icon(icon, color: color, size: 20),
     );
   }
 }

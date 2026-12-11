@@ -3,35 +3,34 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 
 class QuickActionCard extends StatelessWidget {
-  const QuickActionCard({super.key, required this.icon, required this.label, required this.onTap, this.badge});
+  const QuickActionCard({super.key, required this.icon, required this.label, required this.onTap, this.accent = AppColors.primary, this.badge});
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final Color accent;
   final int? badge;
 
   @override
   Widget build(BuildContext context) {
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.sm),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
               Stack(
                 clipBehavior: Clip.none,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(AppSpacing.sm),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(icon, color: AppColors.primary, size: 22),
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
+                    child: Icon(icon, color: accent, size: 22),
                   ),
                   if (badge != null && badge! > 0)
                     Positioned(
@@ -51,7 +50,13 @@ class QuickActionCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
+              ),
             ],
           ),
         ),
