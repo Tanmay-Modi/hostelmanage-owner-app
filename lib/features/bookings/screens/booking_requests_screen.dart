@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../data/models/booking.dart';
+import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 
 class BookingRequestsScreen extends ConsumerStatefulWidget {
@@ -68,18 +70,20 @@ class _BookingRequestsScreenState extends ConsumerState<BookingRequestsScreen> {
           asyncValue: bookingsAsync,
           emptyIcon: Icons.event_available_outlined,
           emptyMessage: 'No pending booking requests.',
+          separator: false,
           itemBuilder: (context, booking) {
             final isBusy = _busyId == booking.id;
-            return ListTile(
-              title: Text(booking.tenantName),
-              subtitle: Text('Room ${booking.roomNumber} · Check-in ${booking.checkIn} · ₹${booking.monthlyRent.toStringAsFixed(0)}/mo'),
+            return AppListCard(
+              leading: const AppListIcon(icon: Icons.event_available_outlined),
+              title: booking.tenantName,
+              subtitle: 'Room ${booking.roomNumber} · Check-in ${booking.checkIn} · ₹${booking.monthlyRent.toStringAsFixed(0)}/mo',
               trailing: isBusy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const Icon(Icons.check, color: Colors.green), onPressed: () => _approve(booking)),
-                        IconButton(icon: const Icon(Icons.close, color: Colors.red), onPressed: () => _reject(booking)),
+                        IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(booking)),
+                        IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(booking)),
                       ],
                     ),
             );
