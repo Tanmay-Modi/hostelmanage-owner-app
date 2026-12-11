@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/widgets/coming_soon_screen.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
+import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../more/screens/more_screen.dart';
+import '../../payments/screens/payments_screen.dart';
+import '../../tenants/screens/tenants_screen.dart';
 
 class OwnerShell extends StatefulWidget {
   const OwnerShell({super.key});
@@ -16,9 +18,9 @@ class _OwnerShellState extends State<OwnerShell> {
 
   static const _screens = [
     DashboardScreen(),
-    ComingSoonScreen(title: 'Tenants'),
-    ComingSoonScreen(title: 'Payments'),
-    ComingSoonScreen(title: 'Gate Pass'),
+    TenantsScreen(),
+    PaymentsScreen(),
+    GatePassesScreen(),
     MoreScreen(),
   ];
 
