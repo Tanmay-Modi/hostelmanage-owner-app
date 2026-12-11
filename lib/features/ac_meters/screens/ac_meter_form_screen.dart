@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../../core/providers/data_providers.dart';
+import '../../../data/models/ac_meter.dart';
+import '../../../data/models/room.dart';
+import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../shared/utils/iterable_extensions.dart';
+
+const acMeterStatuses = {'pending': 'Pending', 'billed': 'Billed', 'paid': 'Paid'};
+
+class AcMeterFormScreen extends ConsumerStatefulWidget {
+  const AcMeterFormScreen({super.key, this.existing});
+
+  final AcMeter? existing;
+
+  @override
+  ConsumerState<AcMeterFormScreen> createState() => _AcMeterFormScreenState();
+}
+
+class _AcMeterFormScreenState extends ConsumerState<AcMeterFormScreen> {
+  late final _codeController = TextEditingController(text: widget.existing?.meterCode ?? '');
+  late final _prevController = TextEditingController(text: widget.existing?.previousReading.toString() ?? '0');
+  late final _currController = TextEditingController(text: widget.existing?.currentReading.toString() ?? '');
+  late final _rateController = TextEditingController(text: widget.existing?.ratePerUnit.toString() ?? '8');
+  late final _dateController =
+      TextEditingController(text: widget.existing?.readingDate ?? DateTime.now().toIso8601String().split('T').first);
+  late String _status = widget.existing?.status ?? 'pending';
+  Room? _selectedRoom;
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_selectedRoom == null) return;
+    setState(() => _saving = true);
+    try {
+      if (widget.existing == null) {
+        await ref.read(acMeterRepositoryProvider).create(
+              meterCode: _codeController.text.trim(),
+              roomId: _selectedRoom!.id,
+              previousReading: double.tryParse(_prevController.text) ?? 0,
+              currentReading: double.tryParse(_currController.text) ?? 0,
+              ratePerUnit: double.tryParse(_rateController.text) ?? 0,
+              readingDate: _dateController.text.trim(),
+            );
+      } else {
+        await ref.read(acMeterRepositoryProvider).update(
+              id: widget.existing!.id,
+              meterCode: _codeController.text.trim(),
+              roomId: _selectedRoom!.id,
+              previousReading: double.tryParse(_prevController.text) ?? 0,
+              currentReading: double.tryParse(_currController.text) ?? 0,
+              ratePerUnit: double.tryParse(_rateController.text) ?? 0,
+              readingDate: _dateController.text.trim(),
+              status: _status,
+            );
+      }
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final roomsAsync = ref.watch(roomsProvider);
+
+    return roomsAsync.when(
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (err, _) => Scaffold(body: Center(child: Text('Could not load rooms: $err'))),
+      data: (rooms) {
+        _selectedRoom ??= rooms.where((r) => r.id == widget.existing?.roomId).firstOrNullSafe() ?? (rooms.isNotEmpty ? rooms.first : null);
+
+        return AppFormScaffold(
+          title: widget.existing == null ? 'Add Meter Reading' : 'Edit Meter Reading',
+          isSaving: _saving,
+          onSave: _save,
+          children: [
+            TextField(controller: _codeController, decoration: const InputDecoration(labelText: 'Meter code')),
+            formFieldGap,
+            DropdownButtonFormField<Room>(
+              initialValue: _selectedRoom,
+              decoration: const InputDecoration(labelText: 'Room (must be an AC room)'),
+              items: rooms.map((r) => DropdownMenuItem(value: r, child: Text('Room ${r.roomNumber}'))).toList(),
+              onChanged: (v) => setState(() => _selectedRoom = v),
+            ),
+            formFieldGap,
+            TextField(controller: _prevController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Previous reading')),
+            formFieldGap,
+            TextField(controller: _currController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Current reading')),
+            formFieldGap,
+            TextField(controller: _rateController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rate per unit (₹)')),
+            formFieldGap,
+            TextField(controller: _dateController, decoration: const InputDecoration(labelText: 'Reading date')),
+            if (widget.existing != null) ...[
+              formFieldGap,
+              DropdownButtonFormField<String>(
+                initialValue: _status,
+                decoration: const InputDecoration(labelText: 'Status'),
+                items: acMeterStatuses.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                onChanged: (v) => setState(() => _status = v ?? _status),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}

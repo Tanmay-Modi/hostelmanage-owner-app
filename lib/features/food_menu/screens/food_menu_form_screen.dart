@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../../core/providers/data_providers.dart';
+import '../../../data/models/food_menu_item.dart';
+import '../../../shared/widgets/app_form_scaffold.dart';
+
+const mealTypes = {'breakfast': 'Breakfast', 'lunch': 'Lunch', 'dinner': 'Dinner', 'snacks': 'Snacks'};
+const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+class FoodMenuFormScreen extends ConsumerStatefulWidget {
+  const FoodMenuFormScreen({super.key, this.existing});
+
+  final FoodMenuItem? existing;
+
+  @override
+  ConsumerState<FoodMenuFormScreen> createState() => _FoodMenuFormScreenState();
+}
+
+class _FoodMenuFormScreenState extends ConsumerState<FoodMenuFormScreen> {
+  late final _nameController = TextEditingController(text: widget.existing?.itemName ?? '');
+  late String _mealType = widget.existing?.mealType ?? 'lunch';
+  late bool _isVeg = widget.existing?.isVeg ?? true;
+  late String _status = widget.existing?.status ?? 'active';
+  late final Set<String> _selectedDays = {...?widget.existing?.daysOfWeek};
+  bool _saving = false;
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      if (widget.existing == null) {
+        final propertyId = await ref.read(myFirstPropertyIdProvider.future);
+        if (propertyId == null) return;
+        await ref.read(foodMenuRepositoryProvider).create(
+              propertyId: propertyId,
+              itemName: _nameController.text.trim(),
+              mealType: _mealType,
+              isVeg: _isVeg,
+              daysOfWeek: _selectedDays.toList(),
+            );
+      } else {
+        await ref.read(foodMenuRepositoryProvider).update(
+              id: widget.existing!.id,
+              itemName: _nameController.text.trim(),
+              mealType: _mealType,
+              status: _status,
+              isVeg: _isVeg,
+              daysOfWeek: _selectedDays.toList(),
+            );
+      }
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppFormScaffold(
+      title: widget.existing == null ? 'Add Menu Item' : 'Edit Menu Item',
+      isSaving: _saving,
+      onSave: _save,
+      children: [
+        TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'Item name')),
+        formFieldGap,
+        DropdownButtonFormField<String>(
+          initialValue: _mealType,
+          decoration: const InputDecoration(labelText: 'Meal'),
+          items: mealTypes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+          onChanged: (v) => setState(() => _mealType = v ?? _mealType),
+        ),
+        if (widget.existing != null) ...[
+          formFieldGap,
+          DropdownButtonFormField<String>(
+            initialValue: _status,
+            decoration: const InputDecoration(labelText: 'Status'),
+            items: const [
+              DropdownMenuItem(value: 'active', child: Text('Active')),
+              DropdownMenuItem(value: 'inactive', child: Text('Inactive')),
+            ],
+            onChanged: (v) => setState(() => _status = v ?? _status),
+          ),
+        ],
+        formFieldGap,
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Vegetarian'),
+          value: _isVeg,
+          onChanged: (v) => setState(() => _isVeg = v),
+        ),
+        const FormSectionLabel('Days served'),
+        Wrap(
+          spacing: 6,
+          children: weekDays
+              .map((d) => FilterChip(
+                    label: Text(d),
+                    selected: _selectedDays.contains(d),
+                    onSelected: (sel) => setState(() => sel ? _selectedDays.add(d) : _selectedDays.remove(d)),
+                  ))
+              .toList(),
+        ),
+      ],
+    );
+  }
+}
