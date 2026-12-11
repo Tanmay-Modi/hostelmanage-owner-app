@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/auth/screens/otp_verify_screen.dart';
 import '../features/auth/screens/phone_login_screen.dart';
+import '../features/auth/screens/register_screen.dart';
 import '../features/shell/screens/owner_shell.dart';
 import '../features/splash/screens/splash_screen.dart';
 
@@ -14,11 +15,13 @@ class AppRoutes {
   static const String splash = '/splash';
   static const String phoneLogin = '/login';
   static const String otpVerify = '/otp-verify';
+  static const String register = '/register';
   static const String shell = '/shell';
 
   static Map<String, WidgetBuilder> get routes => {
         splash: (_) => const SplashScreen(),
         phoneLogin: (_) => const PhoneLoginScreen(),
+        register: (_) => const RegisterScreen(),
         otpVerify: (ctx) {
           final phone = ModalRoute.of(ctx)!.settings.arguments as String;
           return OtpVerifyScreen(phone: phone);

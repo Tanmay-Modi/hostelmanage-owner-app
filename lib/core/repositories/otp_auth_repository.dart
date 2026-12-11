@@ -37,4 +37,51 @@ class OtpAuthRepository {
 
     return (token, session);
   }
+
+  /// Public hostel categories for the registration form's picker.
+  Future<List<HostelCategoryOption>> fetchCategories() async {
+    final body = await _client.get('/pg/auth/register/categories');
+    final data = (body['data'] as List?) ?? const [];
+    return data.map((e) => HostelCategoryOption.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Simplified single-screen owner self-registration. Creates the account
+  /// and hostel; the phone is not yet verified — the caller must follow up
+  /// with [requestOtp] + the OTP verify screen to actually log in.
+  Future<void> register({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    required String hostelName,
+    required String categoryId,
+    required String address,
+    required String city,
+    required String state,
+    required String pincode,
+  }) async {
+    await _client.post('/pg/auth/register', data: {
+      'firstName': firstName,
+      'lastName': lastName,
+      'email': email,
+      'phone': phone,
+      'hostelName': hostelName,
+      'categoryId': categoryId,
+      'address': address,
+      'city': city,
+      'state': state,
+      'pincode': pincode,
+    });
+  }
+}
+
+class HostelCategoryOption {
+  const HostelCategoryOption({required this.id, required this.name});
+
+  factory HostelCategoryOption.fromJson(Map<String, dynamic> json) {
+    return HostelCategoryOption(id: json['id'] as String, name: json['name'] as String);
+  }
+
+  final String id;
+  final String name;
 }

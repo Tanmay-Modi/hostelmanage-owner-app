@@ -94,6 +94,13 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                         : const Text('Send OTP'),
                   ),
                 ),
+                const SizedBox(height: 16),
+                Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pushNamed(AppRoutes.register),
+                    child: const Text('New here? Register your hostel'),
+                  ),
+                ),
               ],
             ),
           ),

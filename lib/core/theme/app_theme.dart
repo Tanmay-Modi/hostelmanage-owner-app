@@ -1,29 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Brand + semantic color tokens — matches the web admin dashboard's
-/// Linear/Vercel-style redesign (same primary blue), kept deliberately small
-/// rather than a full design system: a neutral scale, semantic status colors,
-/// and nothing else. Every screen should reference these instead of raw
-/// `Colors.*` literals.
+/// Brand + semantic color tokens — pulled directly from the web admin
+/// dashboard's own design system (`assets/styles/show-system.css`'s `--ss-*`
+/// tokens and `admin.css`'s `--text-primary` override), so the mobile app and
+/// the website read as one product instead of two different blues. Every
+/// screen should reference these instead of raw `Colors.*` literals.
 class AppColors {
   const AppColors._();
 
-  static const primary = Color(0xFF2F6FED);
-  static const primaryDark = Color(0xFF1E4FC4);
+  static const primary = Color(0xFF2563EB); // --ss-blue
+  static const primaryDark = Color(0xFF1D4ED8); // --primary-hover
 
   // Neutral scale (background → text), lightest to darkest.
-  static const background = Color(0xFFF7F8FA);
-  static const surface = Colors.white;
-  static const border = Color(0xFFE2E5EA);
-  static const textPrimary = Color(0xFF1A1D23);
-  static const textSecondary = Color(0xFF6B7280);
+  static const background = Color(0xFFF8FAFC); // --ss-ink-50 / --bg-main
+  static const surface = Colors.white; // --ss-surface
+  static const border = Color(0xFFE2E8F0); // --ss-ink-200 / --border-default
+  static const textPrimary = Color(0xFF111827); // --text-primary
+  static const textSecondary = Color(0xFF64748B); // --ss-ink-500
 
   // Semantic status colors — StatusChip and any status-driven UI should use these.
-  static const success = Color(0xFF16A34A);
-  static const warning = Color(0xFFD97706);
-  static const danger = Color(0xFFDC2626);
-  static const info = Color(0xFF2563EB);
+  static const success = Color(0xFF16A34A); // --ss-green
+  static const warning = Color(0xFFD97706); // --ss-amber
+  static const danger = Color(0xFFDC2626); // --ss-red
+  static const info = Color(0xFF2563EB); // --ss-blue
 }
 
 /// 8px-based spacing scale — use instead of ad hoc `EdgeInsets`/`SizedBox` values.
@@ -37,29 +37,30 @@ class AppSpacing {
   static const xl = 32.0;
 }
 
-/// Corner-radius scale — every `Card`/button/input/sheet should pick one of
-/// these instead of an ad hoc `BorderRadius.circular(..)` literal.
+/// Corner-radius scale — matches the web's `--ss-radius`/`--radius-control`/
+/// `--radius-modal` tokens, so cards/buttons/inputs round the same amount as
+/// the website's. Every `Card`/button/input/sheet should pick one of these
+/// instead of an ad hoc `BorderRadius.circular(..)` literal.
 class AppRadius {
   const AppRadius._();
 
-  static const sm = 8.0;
-  static const md = 12.0;
-  static const lg = 16.0;
-  static const xl = 20.0;
+  static const sm = 6.0; // --radius-badge
+  static const md = 8.0; // --radius-control
+  static const lg = 10.0; // --ss-radius / --radius-card
+  static const xl = 12.0; // --radius-modal
 }
 
-/// Soft elevation via shadow (not Material's harsh default `elevation`) —
-/// used by `CardThemeData` and anywhere a surface needs to float above the
-/// background without a hard border.
+/// Soft elevation via shadow — tuned to match the web's own
+/// `--shadow-card-hover`/`--ss-shadow-md`, lighter than Material's default.
 class AppShadows {
   const AppShadows._();
 
   static const card = <BoxShadow>[
-    BoxShadow(color: Color(0x0F1A1D23), blurRadius: 16, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x0A0F172A), blurRadius: 16, offset: Offset(0, 4)),
   ];
 
   static const raised = <BoxShadow>[
-    BoxShadow(color: Color(0x171A1D23), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x140F172A), blurRadius: 24, offset: Offset(0, 8)),
   ];
 }
 
@@ -91,8 +92,8 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 3,
-        shadowColor: AppColors.textPrimary.withValues(alpha: 0.12),
+        elevation: 2,
+        shadowColor: const Color(0xFF0F172A).withValues(alpha: 0.08),
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
