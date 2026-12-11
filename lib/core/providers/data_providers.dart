@@ -12,6 +12,7 @@ import '../repositories/gate_pass_repository.dart';
 import '../repositories/hostel_rule_repository.dart';
 import '../repositories/invoice_repository.dart';
 import '../repositories/kyc_repository.dart';
+import '../repositories/leave_repository.dart';
 import '../repositories/move_out_repository.dart';
 import '../repositories/notice_repository.dart';
 import '../repositories/notification_repository.dart';
@@ -143,3 +144,9 @@ final depositsProvider = FutureProvider.autoDispose((ref) => ref.watch(depositRe
 final noticeRepositoryProvider = Provider<NoticeRepository>((ref) => NoticeRepository(ref.watch(apiClientProvider)));
 
 final noticesProvider = FutureProvider.autoDispose((ref) => ref.watch(noticeRepositoryProvider).list());
+
+final leaveRepositoryProvider = Provider<LeaveRepository>((ref) => LeaveRepository(ref.watch(apiClientProvider)));
+
+final staffLeaveRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(leaveRepositoryProvider).listStaff());
+
+final tenantLeaveRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(leaveRepositoryProvider).listTenant());

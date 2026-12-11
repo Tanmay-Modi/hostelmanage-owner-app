@@ -11,6 +11,7 @@ import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../hostel_rules/screens/hostel_rules_screen.dart';
 import '../../invoices/screens/invoices_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
+import '../../leave/screens/leave_requests_screen.dart';
 import '../../move_out/screens/move_outs_screen.dart';
 import '../../notices/screens/notices_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
@@ -54,6 +55,7 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.how_to_reg_outlined, label: 'Visitor Requests', builder: _visitors),
       _QuickAction(icon: Icons.swap_horiz, label: 'Room Transfer', builder: _roomTransfer),
       _QuickAction(icon: Icons.event_available_outlined, label: 'Bookings', builder: _bookings),
+      _QuickAction(icon: Icons.event_busy_outlined, label: 'Leave Requests', builder: _leaveRequests),
     ],
     'Property': [
       _QuickAction(icon: Icons.rule_outlined, label: 'Hostel Rules', builder: _hostelRules),
@@ -75,6 +77,7 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _visitors() => const VisitorRequestsScreen();
   static Widget _roomTransfer() => const RoomTransferRequestsScreen();
   static Widget _bookings() => const BookingRequestsScreen();
+  static Widget _leaveRequests() => const LeaveRequestsScreen();
   static Widget _hostelRules() => const HostelRulesScreen();
   static Widget _reports() => const ReportsScreen();
   static Widget _notices() => const NoticesScreen();
