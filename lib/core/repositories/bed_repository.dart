@@ -34,4 +34,35 @@ class BedRepository {
   Future<void> transfer(String id, String newBedId) async {
     await _client.post('/pg/beds/$id/transfer', data: {'new_bed_id': newBedId});
   }
+
+  Future<void> create({required String roomId, required String bedCode, String? notes}) async {
+    await _client.post('/pg/beds', data: {'roomId': roomId, 'bedCode': bedCode, 'notes': notes});
+  }
+
+  Future<void> bulkCreate({required String roomId, required String bedCodePrefix, required int count}) async {
+    await _client.post('/pg/beds/bulk-create', data: {
+      'roomId': roomId,
+      'bedCodePrefix': bedCodePrefix,
+      'count': count,
+    });
+  }
+
+  Future<void> update({
+    required String id,
+    required String roomId,
+    required String bedCode,
+    required String status,
+    String? notes,
+  }) async {
+    await _client.put('/pg/beds/$id', data: {
+      'roomId': roomId,
+      'bedCode': bedCode,
+      'status': status,
+      'notes': notes,
+    });
+  }
+
+  Future<void> delete(String id) async {
+    await _client.delete('/pg/beds/$id');
+  }
 }

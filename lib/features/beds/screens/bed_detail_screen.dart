@@ -3,8 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../data/models/bed.dart';
+import '../../../data/models/room.dart';
 import '../../../data/models/tenant.dart';
 import '../../../shared/widgets/status_chip.dart';
+
+const _bedStatuses = {'available': 'Available', 'reserved': 'Reserved', 'maintenance': 'Maintenance'};
 
 final _bedDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(bedRepositoryProvider).get(id);
@@ -104,12 +108,117 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
     }
   }
 
+  Future<void> _edit(Bed bed) async {
+    final rooms = await ref.read(roomsProvider.future);
+    if (!mounted) return;
+
+    final matchingRooms = rooms.where((r) => r.id == bed.roomId);
+    Room? selectedRoom = matchingRooms.isNotEmpty ? matchingRooms.first : (rooms.isNotEmpty ? rooms.first : null);
+    final codeController = TextEditingController(text: bed.bedCode);
+    final notesController = TextEditingController(text: bed.notes ?? '');
+    String status = bed.status != null && _bedStatuses.containsKey(bed.status) ? bed.status! : 'available';
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Edit Bed'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<Room>(
+                  initialValue: selectedRoom,
+                  decoration: const InputDecoration(labelText: 'Room'),
+                  items: rooms.map((r) => DropdownMenuItem(value: r, child: Text('Room ${r.roomNumber}'))).toList(),
+                  onChanged: (v) => setState(() => selectedRoom = v),
+                ),
+                const SizedBox(height: 8),
+                TextField(controller: codeController, decoration: const InputDecoration(labelText: 'Bed code')),
+                const SizedBox(height: 8),
+                if (bed.status != 'occupied')
+                  DropdownButtonFormField<String>(
+                    initialValue: status,
+                    decoration: const InputDecoration(labelText: 'Status'),
+                    items: _bedStatuses.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                    onChanged: (v) => setState(() => status = v ?? status),
+                  ),
+                const SizedBox(height: 8),
+                TextField(controller: notesController, decoration: const InputDecoration(labelText: 'Notes (optional)')),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () async {
+                if (selectedRoom == null) return;
+                try {
+                  await ref.read(bedRepositoryProvider).update(
+                        id: widget.bedId,
+                        roomId: selectedRoom!.id,
+                        bedCode: codeController.text.trim(),
+                        status: bed.status == 'occupied' ? 'occupied' : status,
+                        notes: notesController.text.trim().isEmpty ? null : notesController.text.trim(),
+                      );
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                } on ApiException catch (e) {
+                  if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved == true) _refresh();
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete bed?'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(bedRepositoryProvider).delete(widget.bedId);
+      if (mounted) Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bedAsync = ref.watch(_bedDetailProvider(widget.bedId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Bed Detail')),
+      appBar: AppBar(
+        title: const Text('Bed Detail'),
+        actions: [
+          bedAsync.maybeWhen(
+            data: (bed) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(bed)),
+                IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
+              ],
+            ),
+            orElse: () => const SizedBox.shrink(),
+          ),
+        ],
+      ),
       body: bedAsync.when(
         data: (bed) {
           return ListView(

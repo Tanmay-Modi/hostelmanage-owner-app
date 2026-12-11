@@ -30,6 +30,31 @@ class AcMeterRepository {
     });
   }
 
+  Future<void> update({
+    required String id,
+    required String meterCode,
+    required String roomId,
+    required double previousReading,
+    required double currentReading,
+    required double ratePerUnit,
+    required String readingDate,
+    required String status,
+  }) async {
+    await _client.put('/pg/ac-meters/$id', data: {
+      'meterCode': meterCode,
+      'roomId': roomId,
+      'previousReading': previousReading,
+      'currentReading': currentReading,
+      'ratePerUnit': ratePerUnit,
+      'readingDate': readingDate,
+      'status': status,
+    });
+  }
+
+  Future<void> delete(String id) async {
+    await _client.delete('/pg/ac-meters/$id');
+  }
+
   Future<void> pay(String id) async {
     await _client.post('/pg/ac-meters/$id/pay');
   }

@@ -28,6 +28,23 @@ class FoodMenuRepository {
     });
   }
 
+  Future<void> update({
+    required String id,
+    required String itemName,
+    required String mealType,
+    required String status,
+    bool isVeg = true,
+    List<String> daysOfWeek = const [],
+  }) async {
+    await _client.put('/pg/food-menu/$id', data: {
+      'itemName': itemName,
+      'mealType': mealType,
+      'status': status,
+      'isVeg': isVeg,
+      'daysOfWeek': daysOfWeek,
+    });
+  }
+
   Future<void> delete(String id) async {
     await _client.delete('/pg/food-menu/$id');
   }

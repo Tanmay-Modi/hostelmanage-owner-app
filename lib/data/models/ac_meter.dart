@@ -10,12 +10,14 @@ class AcMeter {
     required this.totalAmount,
     required this.readingDate,
     required this.status,
+    this.roomId,
   });
 
   factory AcMeter.fromJson(Map<String, dynamic> json) {
     return AcMeter(
       id: json['id'] as String,
       meterCode: json['meter_code'] as String? ?? '',
+      roomId: json['room_id'] as String?,
       roomNumber: json['room_number'] as String? ?? '',
       previousReading: (json['previous_reading'] as num?)?.toDouble() ?? 0,
       currentReading: (json['current_reading'] as num?)?.toDouble() ?? 0,
@@ -29,6 +31,7 @@ class AcMeter {
 
   final String id;
   final String meterCode;
+  final String? roomId;
   final String roomNumber;
   final double previousReading;
   final double currentReading;
