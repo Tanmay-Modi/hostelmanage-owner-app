@@ -23,8 +23,10 @@ import '../../payment_verification/screens/payment_verifications_screen.dart';
 import '../../payments/screens/payments_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../reports/screens/reports_screen.dart';
+import '../../reviews/screens/reviews_screen.dart';
 import '../../room_transfer/screens/room_transfer_requests_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
+import '../../staff/screens/staff_screen.dart';
 import '../../support_tickets/screens/support_tickets_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
 import '../../visitor_requests/screens/visitor_requests_screen.dart';
@@ -49,6 +51,7 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.bed_outlined, label: 'Beds', builder: _beds),
       _QuickAction(icon: Icons.ac_unit_outlined, label: 'AC Meters', builder: _acMeters),
       _QuickAction(icon: Icons.restaurant_menu_outlined, label: 'Food Menu', builder: _foodMenu),
+      _QuickAction(icon: Icons.star_outline, label: 'Reviews', builder: _reviews),
     ],
     'Finance': [
       _QuickAction(icon: Icons.payments_outlined, label: 'Payments', builder: _payments),
@@ -71,6 +74,7 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.bar_chart_outlined, label: 'Reports', builder: _reports),
       _QuickAction(icon: Icons.campaign_outlined, label: 'Notices', builder: _notices),
       _QuickAction(icon: Icons.support_agent_outlined, label: 'Support Tickets', builder: _supportTickets),
+      _QuickAction(icon: Icons.badge_outlined, label: 'Staff', builder: _staff),
     ],
   };
 
@@ -80,6 +84,7 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _beds() => const BedsScreen();
   static Widget _acMeters() => const AcMetersScreen();
   static Widget _foodMenu() => const FoodMenuScreen();
+  static Widget _reviews() => const ReviewsScreen();
   static Widget _payments() => const PaymentsScreen();
   static Widget _invoices() => const InvoicesScreen();
   static Widget _paymentVerifications() => const PaymentVerificationsScreen();
@@ -96,6 +101,7 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _reports() => const ReportsScreen();
   static Widget _notices() => const NoticesScreen();
   static Widget _supportTickets() => const SupportTicketsScreen();
+  static Widget _staff() => const StaffScreen();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

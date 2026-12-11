@@ -22,8 +22,10 @@ import '../repositories/payment_repository.dart';
 import '../repositories/payment_verification_repository.dart';
 import '../repositories/profile_repository.dart';
 import '../repositories/report_repository.dart';
+import '../repositories/review_repository.dart';
 import '../repositories/room_repository.dart';
 import '../repositories/room_transfer_repository.dart';
+import '../repositories/staff_repository.dart';
 import '../repositories/support_ticket_repository.dart';
 import '../repositories/tenant_repository.dart';
 import '../repositories/visit_booking_repository.dart';
@@ -177,3 +179,11 @@ final acMetersProvider = FutureProvider.autoDispose((ref) => ref.watch(acMeterRe
 final foodMenuRepositoryProvider = Provider<FoodMenuRepository>((ref) => FoodMenuRepository(ref.watch(apiClientProvider)));
 
 final foodMenuProvider = FutureProvider.autoDispose((ref) => ref.watch(foodMenuRepositoryProvider).list());
+
+final reviewRepositoryProvider = Provider<ReviewRepository>((ref) => ReviewRepository(ref.watch(apiClientProvider)));
+
+final reviewsProvider = FutureProvider.autoDispose((ref) => ref.watch(reviewRepositoryProvider).list());
+
+final staffRepositoryProvider = Provider<StaffRepository>((ref) => StaffRepository(ref.watch(apiClientProvider)));
+
+final staffProvider = FutureProvider.autoDispose((ref) => ref.watch(staffRepositoryProvider).list());
