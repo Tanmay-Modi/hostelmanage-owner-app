@@ -2,53 +2,160 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/auth_providers.dart';
+import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../complaints/screens/complaints_screen.dart';
+import '../../gate_pass/screens/gate_passes_screen.dart';
+import '../../invoices/screens/invoices_screen.dart';
+import '../../kyc/screens/kyc_screen.dart';
+import '../../move_out/screens/move_outs_screen.dart';
+import '../../notifications/screens/notifications_screen.dart';
+import '../../payments/screens/payments_screen.dart';
+import '../../profile/screens/profile_screen.dart';
+import '../../rooms/screens/rooms_screen.dart';
+import '../../tenants/screens/tenants_screen.dart';
+import '../../visitor_requests/screens/visitor_requests_screen.dart';
+import '../widgets/quick_action_card.dart';
+
+class _QuickAction {
+  const _QuickAction({required this.icon, required this.label, required this.builder});
+
+  final IconData icon;
+  final String label;
+  final Widget Function() builder;
+}
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
+
+  static const _groups = <String, List<_QuickAction>>{
+    'Tenant Management': [
+      _QuickAction(icon: Icons.people_outline, label: 'Tenants', builder: _tenants),
+      _QuickAction(icon: Icons.meeting_room_outlined, label: 'Rooms', builder: _rooms),
+      _QuickAction(icon: Icons.badge_outlined, label: 'KYC Documents', builder: _kyc),
+    ],
+    'Finance': [
+      _QuickAction(icon: Icons.payments_outlined, label: 'Payments', builder: _payments),
+      _QuickAction(icon: Icons.receipt_long_outlined, label: 'Invoices', builder: _invoices),
+    ],
+    'Requests & Approvals': [
+      _QuickAction(icon: Icons.qr_code_outlined, label: 'Gate Pass', builder: _gatePass),
+      _QuickAction(icon: Icons.report_problem_outlined, label: 'Complaints', builder: _complaints),
+      _QuickAction(icon: Icons.logout_outlined, label: 'Move-Out', builder: _moveOut),
+      _QuickAction(icon: Icons.how_to_reg_outlined, label: 'Visitor Requests', builder: _visitors),
+    ],
+  };
+
+  static Widget _tenants() => const TenantsScreen();
+  static Widget _rooms() => const RoomsScreen();
+  static Widget _kyc() => const KycScreen();
+  static Widget _payments() => const PaymentsScreen();
+  static Widget _invoices() => const InvoicesScreen();
+  static Widget _gatePass() => const GatePassesScreen();
+  static Widget _complaints() => const ComplaintsScreen();
+  static Widget _moveOut() => const MoveOutsScreen();
+  static Widget _visitors() => const VisitorRequestsScreen();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionControllerProvider).session;
     final propertiesAsync = ref.watch(myPropertiesProvider);
+    final unreadAsync = ref.watch(unreadNotificationCountProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard')),
+      appBar: AppBar(
+        title: const Text('Dashboard'),
+        actions: [
+          IconButton(
+            icon: Badge(
+              isLabelVisible: unreadAsync.maybeWhen(data: (c) => c > 0, orElse: () => false),
+              label: unreadAsync.maybeWhen(data: (c) => Text('$c'), orElse: () => null),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const NotificationsScreen()))
+                .then((_) => ref.invalidate(unreadNotificationCountProvider)),
+          ),
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(myPropertiesProvider.future),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.md),
           children: [
             Text('Welcome, ${session?.name ?? ''}', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             propertiesAsync.when(
               data: (properties) {
                 if (properties.isEmpty) {
                   return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 32),
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
                     child: Center(child: Text('No properties found for your account yet.')),
                   );
                 }
                 return Column(
                   children: properties
                       .map((p) => Card(
-                            child: ListTile(
-                              title: Text(p.name),
-                              subtitle: Text('${p.city}, ${p.state}'),
-                              trailing: Text('${p.availableRooms}/${p.totalRooms} available'),
+                            margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                        Text('${p.city}, ${p.state}', style: Theme.of(context).textTheme.bodySmall),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    '${p.availableRooms}/${p.totalRooms} available',
+                                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                                  ),
+                                ],
+                              ),
                             ),
                           ))
                       .toList(),
                 );
               },
               loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
                 child: Center(child: CircularProgressIndicator()),
               ),
               error: (error, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 32),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                 child: Center(child: Text('Could not load properties: $error')),
               ),
             ),
+            const SizedBox(height: AppSpacing.md),
+            for (final entry in _groups.entries) ...[
+              Text(entry.key, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: AppSpacing.sm),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: AppSpacing.sm,
+                mainAxisSpacing: AppSpacing.sm,
+                childAspectRatio: 1,
+                children: entry.value
+                    .map((action) => QuickActionCard(
+                          icon: action.icon,
+                          label: action.label,
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => action.builder())),
+                        ))
+                    .toList(),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
           ],
         ),
       ),

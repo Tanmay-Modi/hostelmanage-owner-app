@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import 'edit_profile_screen.dart';
 
@@ -23,6 +24,11 @@ class ProfileScreen extends ConsumerWidget {
                   .then((_) => ref.invalidate(ownerProfileProvider)),
             ),
             orElse: () => const SizedBox.shrink(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.red),
+            tooltip: 'Log out',
+            onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),
           ),
         ],
       ),

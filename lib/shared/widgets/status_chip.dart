@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
+
 class StatusChip extends StatelessWidget {
   const StatusChip({super.key, required this.label, required this.color});
 
@@ -29,26 +31,26 @@ Color statusColor(String status) {
     case 'available':
     case 'resolved':
     case 'completed':
-      return Colors.green;
+      return AppColors.success;
     case 'pending':
     case 'awaiting_verification':
     case 'reserved':
     case 'open':
     case 'not_submitted':
-      return Colors.orange;
+      return AppColors.warning;
     case 'overdue':
     case 'rejected':
     case 'expired':
     case 'maintenance':
-      return Colors.red;
+      return AppColors.danger;
     case 'checked_out':
     case 'occupied':
     case 'in_progress':
     case 'checked_in':
-      return Colors.blue;
+      return AppColors.info;
     case 'closed':
-      return Colors.grey;
+      return AppColors.textSecondary;
     default:
-      return Colors.grey;
+      return AppColors.textSecondary;
   }
 }

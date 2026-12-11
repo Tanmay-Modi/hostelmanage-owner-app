@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../dashboard/screens/dashboard_screen.dart';
 import '../../gate_pass/screens/gate_passes_screen.dart';
-import '../../more/screens/more_screen.dart';
 import '../../payments/screens/payments_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
 
@@ -21,7 +20,6 @@ class _OwnerShellState extends State<OwnerShell> {
     TenantsScreen(),
     PaymentsScreen(),
     GatePassesScreen(),
-    MoreScreen(),
   ];
 
   @override
@@ -36,7 +34,6 @@ class _OwnerShellState extends State<OwnerShell> {
           NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Tenants'),
           NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: 'Payments'),
           NavigationDestination(icon: Icon(Icons.qr_code_outlined), selectedIcon: Icon(Icons.qr_code), label: 'Gate Pass'),
-          NavigationDestination(icon: Icon(Icons.more_horiz), selectedIcon: Icon(Icons.more_horiz), label: 'More'),
         ],
       ),
     );
