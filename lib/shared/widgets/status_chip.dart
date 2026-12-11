@@ -27,10 +27,14 @@ Color statusColor(String status) {
     case 'returned':
     case 'verified':
     case 'available':
+    case 'resolved':
+    case 'completed':
       return Colors.green;
     case 'pending':
     case 'awaiting_verification':
     case 'reserved':
+    case 'open':
+    case 'not_submitted':
       return Colors.orange;
     case 'overdue':
     case 'rejected':
@@ -39,7 +43,11 @@ Color statusColor(String status) {
       return Colors.red;
     case 'checked_out':
     case 'occupied':
+    case 'in_progress':
+    case 'checked_in':
       return Colors.blue;
+    case 'closed':
+      return Colors.grey;
     default:
       return Colors.grey;
   }

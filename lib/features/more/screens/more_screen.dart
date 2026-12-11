@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../complaints/screens/complaints_screen.dart';
 import '../../invoices/screens/invoices_screen.dart';
+import '../../kyc/screens/kyc_screen.dart';
+import '../../move_out/screens/move_outs_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
+import '../../visitor_requests/screens/visitor_requests_screen.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -44,6 +48,26 @@ class MoreScreen extends ConsumerWidget {
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => const NotificationsScreen()))
                 .then((_) => ref.invalidate(unreadNotificationCountProvider)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.report_problem_outlined),
+            title: const Text('Complaints'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ComplaintsScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.badge_outlined),
+            title: const Text('KYC Documents'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KycScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.logout_outlined),
+            title: const Text('Move-Out Requests'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MoveOutsScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.how_to_reg_outlined),
+            title: const Text('Visitor Requests'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VisitorRequestsScreen())),
           ),
           const Divider(height: 1),
           ListTile(

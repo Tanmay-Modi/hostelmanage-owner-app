@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../repositories/complaint_repository.dart';
 import '../repositories/gate_pass_repository.dart';
 import '../repositories/invoice_repository.dart';
+import '../repositories/kyc_repository.dart';
+import '../repositories/move_out_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/payment_repository.dart';
 import '../repositories/room_repository.dart';
 import '../repositories/tenant_repository.dart';
+import '../repositories/visitor_request_repository.dart';
 import 'auth_providers.dart';
 
 final tenantRepositoryProvider = Provider<TenantRepository>((ref) => TenantRepository(ref.watch(apiClientProvider)));
@@ -20,6 +24,15 @@ final gatePassRepositoryProvider = Provider<GatePassRepository>((ref) => GatePas
 
 final notificationRepositoryProvider =
     Provider<NotificationRepository>((ref) => NotificationRepository(ref.watch(apiClientProvider)));
+
+final complaintRepositoryProvider = Provider<ComplaintRepository>((ref) => ComplaintRepository(ref.watch(apiClientProvider)));
+
+final kycRepositoryProvider = Provider<KycRepository>((ref) => KycRepository(ref.watch(apiClientProvider)));
+
+final moveOutRepositoryProvider = Provider<MoveOutRepository>((ref) => MoveOutRepository(ref.watch(apiClientProvider)));
+
+final visitorRequestRepositoryProvider =
+    Provider<VisitorRequestRepository>((ref) => VisitorRequestRepository(ref.watch(apiClientProvider)));
 
 final tenantsProvider = FutureProvider.autoDispose((ref) => ref.watch(tenantRepositoryProvider).list());
 
@@ -42,3 +55,11 @@ final gatePassesProvider = FutureProvider.autoDispose((ref) => ref.watch(gatePas
 final notificationsProvider = FutureProvider.autoDispose((ref) => ref.watch(notificationRepositoryProvider).list());
 
 final unreadNotificationCountProvider = FutureProvider.autoDispose((ref) => ref.watch(notificationRepositoryProvider).unreadCount());
+
+final complaintsProvider = FutureProvider.autoDispose((ref) => ref.watch(complaintRepositoryProvider).list());
+
+final kycDocumentsProvider = FutureProvider.autoDispose((ref) => ref.watch(kycRepositoryProvider).list());
+
+final moveOutRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(moveOutRepositoryProvider).listPending());
+
+final visitorRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(visitorRequestRepositoryProvider).list());
