@@ -86,9 +86,28 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
       await ref.read(otpAuthRepositoryProvider).requestOtp(phone);
       if (!mounted) return;
-      Navigator.of(context).pushNamed(AppRoutes.otpVerify, arguments: phone);
+      Navigator.of(context).pushNamed(AppRoutes.otpVerify, arguments: {'phone': phone, 'channel': 'whatsapp'});
     } on ApiException catch (e) {
       if (!mounted) return;
+
+      // Started this signup before (account+property already created) but
+      // closed the app before finishing the OTP step — the account exists
+      // but can still log in via OTP same as any other account, so resume
+      // there instead of leaving them stuck on a dead-end "already exists"
+      // error with no password to fall back on.
+      if (e.code == 'ACCOUNT_PENDING_VERIFICATION') {
+        try {
+          await ref.read(otpAuthRepositoryProvider).requestOtp(phone);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+          Navigator.of(context).pushNamed(AppRoutes.otpVerify, arguments: {'phone': phone, 'channel': 'whatsapp'});
+        } on ApiException catch (resendError) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(resendError.displayMessage)));
+        }
+        return;
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -210,13 +229,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(AppSpacing.md),
-        child: ElevatedButton(
-          onPressed: (_saving || _loadingCategories) ? null : _submit,
-          child: _saving
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-              : const Text('Create Account'),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.background,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: SafeArea(
+          minimum: const EdgeInsets.all(AppSpacing.md),
+          child: ElevatedButton(
+            onPressed: (_saving || _loadingCategories) ? null : _submit,
+            child: _saving
+                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                : const Text('Create Account'),
+          ),
         ),
       ),
     );

@@ -23,8 +23,8 @@ class AppRoutes {
         phoneLogin: (_) => const PhoneLoginScreen(),
         register: (_) => const RegisterScreen(),
         otpVerify: (ctx) {
-          final phone = ModalRoute.of(ctx)!.settings.arguments as String;
-          return OtpVerifyScreen(phone: phone);
+          final args = ModalRoute.of(ctx)!.settings.arguments as Map<String, String>;
+          return OtpVerifyScreen(phone: args['phone']!, channel: args['channel'] ?? 'whatsapp');
         },
         shell: (_) => const OwnerShell(),
       };

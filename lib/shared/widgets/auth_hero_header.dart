@@ -69,16 +69,14 @@ class AuthHeroHeader extends StatelessWidget {
                 ),
               ],
             ),
-            if (!compact) ...[
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                title,
-                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 4),
-                Text(subtitle!, style: const TextStyle(color: Colors.white70, fontSize: 13.5)),
-              ],
+            SizedBox(height: compact ? AppSpacing.sm : AppSpacing.lg),
+            Text(
+              title,
+              style: TextStyle(color: Colors.white, fontSize: compact ? 18 : 24, fontWeight: FontWeight.w700),
+            ),
+            if (!compact && subtitle != null) ...[
+              const SizedBox(height: 4),
+              Text(subtitle!, style: const TextStyle(color: Colors.white70, fontSize: 13.5)),
             ],
           ],
         ),

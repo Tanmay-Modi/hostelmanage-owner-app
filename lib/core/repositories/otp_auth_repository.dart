@@ -19,15 +19,16 @@ class OtpAuthRepository {
 
   static final _formOptions = Options(contentType: Headers.formUrlEncodedContentType);
 
-  Future<void> requestOtp(String phone) async {
-    await _client.post('/pg/auth/otp/request', data: {'phone': phone}, options: _formOptions);
+  /// [channel] is 'whatsapp' or 'sms' — see OwnerOtpService::CHANNEL_* on the backend.
+  Future<void> requestOtp(String phone, {String channel = 'whatsapp'}) async {
+    await _client.post('/pg/auth/otp/request', data: {'phone': phone, 'channel': channel}, options: _formOptions);
   }
 
   /// Returns the JWT and the logged-in owner's profile.
-  Future<(String token, OwnerSession session)> verifyOtp(String phone, String otpCode) async {
+  Future<(String token, OwnerSession session)> verifyOtp(String phone, String otpCode, {String channel = 'whatsapp'}) async {
     final body = await _client.post(
       '/pg/auth/otp/verify',
-      data: {'phone': phone, 'otp_code': otpCode},
+      data: {'phone': phone, 'otp_code': otpCode, 'channel': channel},
       options: _formOptions,
     );
 

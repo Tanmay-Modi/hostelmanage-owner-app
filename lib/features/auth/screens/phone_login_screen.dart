@@ -18,6 +18,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
   bool _loading = false;
+  String _channel = 'whatsapp';
 
   @override
   void dispose() {
@@ -39,15 +40,58 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
     final phone = _toE164(_phoneController.text.trim());
 
     try {
-      await ref.read(otpAuthRepositoryProvider).requestOtp(phone);
+      await ref.read(otpAuthRepositoryProvider).requestOtp(phone, channel: _channel);
       if (!mounted) return;
-      Navigator.of(context).pushNamed(AppRoutes.otpVerify, arguments: phone);
+      Navigator.of(context).pushNamed(AppRoutes.otpVerify, arguments: {'phone': phone, 'channel': _channel});
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Widget _channelOption({required String value, required IconData icon, required String label, bool recommended = false}) {
+    final selected = _channel == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _channel = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary.withValues(alpha: 0.08) : Colors.white,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: selected ? 1.5 : 1),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 17, color: selected ? AppColors.primaryDark : AppColors.textSecondary),
+                  const SizedBox(width: 7),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? AppColors.primaryDark : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                recommended ? 'RECOMMENDED' : '',
+                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.success, letterSpacing: 0.3),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -90,6 +134,16 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                         if (digits.length < 10) return 'Enter a valid mobile number';
                         return null;
                       },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    const Text('Receive code via', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        _channelOption(value: 'whatsapp', icon: Icons.chat_bubble_outline, label: 'WhatsApp', recommended: true),
+                        const SizedBox(width: 10),
+                        _channelOption(value: 'sms', icon: Icons.sms_outlined, label: 'SMS'),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     SizedBox(

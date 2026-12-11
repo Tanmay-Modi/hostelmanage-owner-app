@@ -8,9 +8,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/auth_hero_header.dart';
 
 class OtpVerifyScreen extends ConsumerStatefulWidget {
-  const OtpVerifyScreen({super.key, required this.phone});
+  const OtpVerifyScreen({super.key, required this.phone, this.channel = 'whatsapp'});
 
   final String phone;
+
+  /// 'whatsapp' or 'sms' — see OwnerOtpService::CHANNEL_* on the backend.
+  final String channel;
 
   @override
   ConsumerState<OtpVerifyScreen> createState() => _OtpVerifyScreenState();
@@ -33,8 +36,9 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
 
     setState(() => _loading = true);
     try {
-      final (token, session) =
-          await ref.read(otpAuthRepositoryProvider).verifyOtp(widget.phone, _otpController.text.trim());
+      final (token, session) = await ref
+          .read(otpAuthRepositoryProvider)
+          .verifyOtp(widget.phone, _otpController.text.trim(), channel: widget.channel);
       await ref.read(sessionControllerProvider.notifier).setAuthenticated(token, session);
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);
@@ -49,7 +53,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
   Future<void> _resend() async {
     setState(() => _resending = true);
     try {
-      await ref.read(otpAuthRepositoryProvider).requestOtp(widget.phone);
+      await ref.read(otpAuthRepositoryProvider).requestOtp(widget.phone, channel: widget.channel);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTP resent.')));
     } on ApiException catch (e) {
