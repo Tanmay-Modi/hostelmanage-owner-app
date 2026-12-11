@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../ac_meters/screens/ac_meters_screen.dart';
 import '../../beds/screens/beds_screen.dart';
 import '../../book_visit/screens/book_visits_screen.dart';
 import '../../bookings/screens/booking_requests_screen.dart';
 import '../../complaints/screens/complaints_screen.dart';
 import '../../deposits/screens/deposits_screen.dart';
+import '../../food_menu/screens/food_menu_screen.dart';
 import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../hostel_rules/screens/hostel_rules_screen.dart';
 import '../../invoices/screens/invoices_screen.dart';
@@ -45,6 +47,8 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.meeting_room_outlined, label: 'Rooms', builder: _rooms),
       _QuickAction(icon: Icons.badge_outlined, label: 'KYC Documents', builder: _kyc),
       _QuickAction(icon: Icons.bed_outlined, label: 'Beds', builder: _beds),
+      _QuickAction(icon: Icons.ac_unit_outlined, label: 'AC Meters', builder: _acMeters),
+      _QuickAction(icon: Icons.restaurant_menu_outlined, label: 'Food Menu', builder: _foodMenu),
     ],
     'Finance': [
       _QuickAction(icon: Icons.payments_outlined, label: 'Payments', builder: _payments),
@@ -74,6 +78,8 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _rooms() => const RoomsScreen();
   static Widget _kyc() => const KycScreen();
   static Widget _beds() => const BedsScreen();
+  static Widget _acMeters() => const AcMetersScreen();
+  static Widget _foodMenu() => const FoodMenuScreen();
   static Widget _payments() => const PaymentsScreen();
   static Widget _invoices() => const InvoicesScreen();
   static Widget _paymentVerifications() => const PaymentVerificationsScreen();

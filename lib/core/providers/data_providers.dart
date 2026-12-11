@@ -4,10 +4,12 @@ import '../../data/models/bed.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/hostel_rule.dart';
 import '../../data/models/room_transfer_request.dart';
+import '../repositories/ac_meter_repository.dart';
 import '../repositories/bed_repository.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/complaint_repository.dart';
 import '../repositories/deposit_repository.dart';
+import '../repositories/food_menu_repository.dart';
 import '../repositories/gate_pass_repository.dart';
 import '../repositories/hostel_rule_repository.dart';
 import '../repositories/invoice_repository.dart';
@@ -167,3 +169,11 @@ final supportTicketRepositoryProvider =
     Provider<SupportTicketRepository>((ref) => SupportTicketRepository(ref.watch(apiClientProvider)));
 
 final supportTicketsProvider = FutureProvider.autoDispose((ref) => ref.watch(supportTicketRepositoryProvider).list());
+
+final acMeterRepositoryProvider = Provider<AcMeterRepository>((ref) => AcMeterRepository(ref.watch(apiClientProvider)));
+
+final acMetersProvider = FutureProvider.autoDispose((ref) => ref.watch(acMeterRepositoryProvider).list());
+
+final foodMenuRepositoryProvider = Provider<FoodMenuRepository>((ref) => FoodMenuRepository(ref.watch(apiClientProvider)));
+
+final foodMenuProvider = FutureProvider.autoDispose((ref) => ref.watch(foodMenuRepositoryProvider).list());

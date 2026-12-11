@@ -49,6 +49,7 @@ Color statusColor(String status) {
       return AppColors.danger;
     case 'checked_out':
     case 'occupied':
+    case 'billed':
     case 'in_progress':
     case 'checked_in':
       return AppColors.info;
