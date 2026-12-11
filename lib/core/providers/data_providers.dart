@@ -5,6 +5,7 @@ import '../../data/models/booking.dart';
 import '../../data/models/hostel_rule.dart';
 import '../../data/models/room_transfer_request.dart';
 import '../repositories/ac_meter_repository.dart';
+import '../repositories/attendance_repository.dart';
 import '../repositories/bed_repository.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/complaint_repository.dart';
@@ -192,3 +193,11 @@ final staffProvider = FutureProvider.autoDispose((ref) => ref.watch(staffReposit
 final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) => SubscriptionRepository(ref.watch(apiClientProvider)));
 
 final subscriptionStatusProvider = FutureProvider.autoDispose((ref) => ref.watch(subscriptionRepositoryProvider).status());
+
+final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) => AttendanceRepository(ref.watch(apiClientProvider)));
+
+final attendanceSummaryProvider = FutureProvider.autoDispose((ref) {
+  final now = DateTime.now();
+  final month = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+  return ref.watch(attendanceRepositoryProvider).monthlySummary(month);
+});
