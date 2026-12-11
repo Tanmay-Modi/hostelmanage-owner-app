@@ -4,4 +4,6 @@ Standalone Flutter mobile app for hostel/PG owners and managers, separate from t
 
 Consumes the existing `/api/pg/*` JWT-secured API in `HMS-admin`.
 
-Scaffolding (Flutter project init) not yet done — see the project plan for Phase 0 steps.
+Package ID: `in.hostelmanage.owner`. Auth: phone + OTP via `/api/pg/auth/otp` (no password login for PG owners).
+
+Firebase config files (`google-services.json`, `GoogleService-Info.plist`) still need to be added once the Android/iOS apps are registered under the `hostelmanage-16923` Firebase project.
