@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../../core/providers/data_providers.dart';
+import '../../../data/models/room_transfer_request.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/status_chip.dart';
+
+class RoomTransferRequestsScreen extends ConsumerStatefulWidget {
+  const RoomTransferRequestsScreen({super.key});
+
+  @override
+  ConsumerState<RoomTransferRequestsScreen> createState() => _RoomTransferRequestsScreenState();
+}
+
+class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequestsScreen> {
+  String? _busyId;
+
+  Future<void> _approve(RoomTransferRequest request) async {
+    final beds = await ref.read(availableBedsProvider.future);
+    if (!mounted) return;
+    if (beds.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No available beds to transfer into.')));
+      return;
+    }
+
+    final bedId = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Select destination bed'),
+        children: beds
+            .map((bed) => SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, bed.id),
+                  child: Text('Room ${bed.roomNumber} — Bed ${bed.bedCode} (₹${bed.monthlyRent.toStringAsFixed(0)}/mo)'),
+                ))
+            .toList(),
+      ),
+    );
+    if (bedId == null) return;
+
+    setState(() => _busyId = request.id);
+    try {
+      await ref.read(roomTransferRepositoryProvider).approve(request.id, bedId);
+      ref.invalidate(roomTransferRequestsProvider);
+      ref.invalidate(availableBedsProvider);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  Future<void> _reject(RoomTransferRequest request) async {
+    setState(() => _busyId = request.id);
+    try {
+      await ref.read(roomTransferRepositoryProvider).reject(request.id);
+      ref.invalidate(roomTransferRequestsProvider);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final requestsAsync = ref.watch(roomTransferRequestsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Room Transfer Requests')),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(roomTransferRequestsProvider.future),
+        child: AsyncListView<RoomTransferRequest>(
+          asyncValue: requestsAsync,
+          emptyIcon: Icons.swap_horiz,
+          emptyMessage: 'No room transfer requests.',
+          itemBuilder: (context, request) {
+            final isBusy = _busyId == request.id;
+            return ListTile(
+              title: Text(request.tenantName),
+              subtitle: Text('From Room ${request.currentRoomNumber}${request.requestedRoomType != null ? ' → ${request.requestedRoomType}' : ''}'),
+              trailing: isBusy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : request.status == 'pending'
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(icon: const Icon(Icons.check, color: Colors.green), onPressed: () => _approve(request)),
+                            IconButton(icon: const Icon(Icons.close, color: Colors.red), onPressed: () => _reject(request)),
+                          ],
+                        )
+                      : StatusChip(label: request.statusLabel, color: statusColor(request.status)),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

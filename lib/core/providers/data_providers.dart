@@ -1,17 +1,34 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/bed.dart';
+import '../../data/models/booking.dart';
+import '../../data/models/hostel_rule.dart';
+import '../../data/models/room_transfer_request.dart';
+import '../repositories/bed_repository.dart';
+import '../repositories/booking_repository.dart';
 import '../repositories/complaint_repository.dart';
 import '../repositories/gate_pass_repository.dart';
+import '../repositories/hostel_rule_repository.dart';
 import '../repositories/invoice_repository.dart';
 import '../repositories/kyc_repository.dart';
 import '../repositories/move_out_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/payment_repository.dart';
 import '../repositories/profile_repository.dart';
+import '../repositories/report_repository.dart';
 import '../repositories/room_repository.dart';
+import '../repositories/room_transfer_repository.dart';
 import '../repositories/tenant_repository.dart';
 import '../repositories/visitor_request_repository.dart';
 import 'auth_providers.dart';
+
+/// The single property this app assumes an owner has (see [paymentsProvider]'s
+/// doc comment) — resolved once here so every property-scoped repository
+/// call shares the same lookup instead of re-deriving it.
+final myFirstPropertyIdProvider = FutureProvider.autoDispose((ref) async {
+  final properties = await ref.watch(myPropertiesProvider.future);
+  return properties.isEmpty ? null : properties.first.id;
+});
 
 final tenantRepositoryProvider = Provider<TenantRepository>((ref) => TenantRepository(ref.watch(apiClientProvider)));
 
@@ -68,3 +85,45 @@ final kycDocumentsProvider = FutureProvider.autoDispose((ref) => ref.watch(kycRe
 final moveOutRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(moveOutRepositoryProvider).listPending());
 
 final visitorRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(visitorRequestRepositoryProvider).list());
+
+final hostelRuleRepositoryProvider = Provider<HostelRuleRepository>((ref) => HostelRuleRepository(ref.watch(apiClientProvider)));
+
+final roomTransferRepositoryProvider =
+    Provider<RoomTransferRepository>((ref) => RoomTransferRepository(ref.watch(apiClientProvider)));
+
+final bookingRepositoryProvider = Provider<BookingRepository>((ref) => BookingRepository(ref.watch(apiClientProvider)));
+
+final bedRepositoryProvider = Provider<BedRepository>((ref) => BedRepository(ref.watch(apiClientProvider)));
+
+final reportRepositoryProvider = Provider<ReportRepository>((ref) => ReportRepository(ref.watch(apiClientProvider)));
+
+final hostelRulesProvider = FutureProvider.autoDispose<List<HostelRule>>((ref) async {
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return const <HostelRule>[];
+  return ref.watch(hostelRuleRepositoryProvider).listByProperty(propertyId);
+});
+
+final roomTransferRequestsProvider = FutureProvider.autoDispose<List<RoomTransferRequest>>((ref) async {
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return const <RoomTransferRequest>[];
+  return ref.watch(roomTransferRepositoryProvider).listByProperty(propertyId);
+});
+
+final availableBedsProvider = FutureProvider.autoDispose<List<Bed>>((ref) async {
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return const <Bed>[];
+  return ref.watch(bedRepositoryProvider).listAvailableByProperty(propertyId);
+});
+
+final pendingBookingsProvider = FutureProvider.autoDispose<List<Booking>>((ref) async {
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return const <Booking>[];
+  final all = await ref.watch(bookingRepositoryProvider).listByProperty(propertyId);
+  return all.where((b) => b.status == 'pending').toList();
+});
+
+final propertyReportProvider = FutureProvider.autoDispose((ref) async {
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return null;
+  return ref.watch(reportRepositoryProvider).summary(propertyId);
+});

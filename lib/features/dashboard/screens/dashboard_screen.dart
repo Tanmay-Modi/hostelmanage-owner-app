@@ -4,14 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../bookings/screens/booking_requests_screen.dart';
 import '../../complaints/screens/complaints_screen.dart';
 import '../../gate_pass/screens/gate_passes_screen.dart';
+import '../../hostel_rules/screens/hostel_rules_screen.dart';
 import '../../invoices/screens/invoices_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
 import '../../move_out/screens/move_outs_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../payments/screens/payments_screen.dart';
 import '../../profile/screens/profile_screen.dart';
+import '../../reports/screens/reports_screen.dart';
+import '../../room_transfer/screens/room_transfer_requests_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
 import '../../visitor_requests/screens/visitor_requests_screen.dart';
@@ -43,6 +47,12 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.report_problem_outlined, label: 'Complaints', builder: _complaints),
       _QuickAction(icon: Icons.logout_outlined, label: 'Move-Out', builder: _moveOut),
       _QuickAction(icon: Icons.how_to_reg_outlined, label: 'Visitor Requests', builder: _visitors),
+      _QuickAction(icon: Icons.swap_horiz, label: 'Room Transfer', builder: _roomTransfer),
+      _QuickAction(icon: Icons.event_available_outlined, label: 'Bookings', builder: _bookings),
+    ],
+    'Property': [
+      _QuickAction(icon: Icons.rule_outlined, label: 'Hostel Rules', builder: _hostelRules),
+      _QuickAction(icon: Icons.bar_chart_outlined, label: 'Reports', builder: _reports),
     ],
   };
 
@@ -55,6 +65,10 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _complaints() => const ComplaintsScreen();
   static Widget _moveOut() => const MoveOutsScreen();
   static Widget _visitors() => const VisitorRequestsScreen();
+  static Widget _roomTransfer() => const RoomTransferRequestsScreen();
+  static Widget _bookings() => const BookingRequestsScreen();
+  static Widget _hostelRules() => const HostelRulesScreen();
+  static Widget _reports() => const ReportsScreen();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
