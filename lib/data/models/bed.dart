@@ -1,5 +1,13 @@
 class Bed {
-  const Bed({required this.id, required this.bedCode, required this.roomNumber, required this.monthlyRent});
+  const Bed({
+    required this.id,
+    required this.bedCode,
+    required this.roomNumber,
+    required this.monthlyRent,
+    this.status,
+    this.notes,
+    this.activeTenantName,
+  });
 
   factory Bed.fromJson(Map<String, dynamic> json) {
     return Bed(
@@ -7,6 +15,9 @@ class Bed {
       bedCode: json['bed_code'] as String? ?? '',
       roomNumber: json['room_number'] as String? ?? '',
       monthlyRent: (json['monthly_rent'] as num?)?.toDouble() ?? 0,
+      status: json['status'] as String?,
+      notes: json['notes'] as String?,
+      activeTenantName: json['active_tenant_name'] as String?,
     );
   }
 
@@ -14,4 +25,7 @@ class Bed {
   final String bedCode;
   final String roomNumber;
   final double monthlyRent;
+  final String? status;
+  final String? notes;
+  final String? activeTenantName;
 }

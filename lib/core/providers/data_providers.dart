@@ -119,6 +119,12 @@ final availableBedsProvider = FutureProvider.autoDispose<List<Bed>>((ref) async 
   return ref.watch(bedRepositoryProvider).listAvailableByProperty(propertyId);
 });
 
+final bedsProvider = FutureProvider.autoDispose<List<Bed>>((ref) async {
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return const <Bed>[];
+  return ref.watch(bedRepositoryProvider).listByProperty(propertyId);
+});
+
 final pendingBookingsProvider = FutureProvider.autoDispose<List<Booking>>((ref) async {
   final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
   if (propertyId == null) return const <Booking>[];
