@@ -13,6 +13,7 @@ import '../../bookings/screens/booking_requests_screen.dart';
 import '../../complaints/screens/complaints_screen.dart';
 import '../../deposits/screens/deposits_screen.dart';
 import '../../food_menu/screens/food_menu_screen.dart';
+import '../../gallery/screens/gallery_screen.dart';
 import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../hostel_rules/screens/hostel_rules_screen.dart';
 import '../../invoices/screens/invoices_screen.dart';
@@ -75,6 +76,7 @@ class DashboardScreen extends ConsumerWidget {
     ],
     'Property': [
       _QuickAction(icon: Icons.calendar_month_outlined, label: 'Calendar', builder: _calendar),
+      _QuickAction(icon: Icons.photo_library_outlined, label: 'Gallery', builder: _gallery),
       _QuickAction(icon: Icons.rule_outlined, label: 'Hostel Rules', builder: _hostelRules),
       _QuickAction(icon: Icons.bar_chart_outlined, label: 'Reports', builder: _reports),
       _QuickAction(icon: Icons.campaign_outlined, label: 'Notices', builder: _notices),
@@ -113,6 +115,7 @@ class DashboardScreen extends ConsumerWidget {
   static Widget _attendance() => const AttendanceScreen();
   static Widget _leaveBalances() => const LeaveBalancesScreen();
   static Widget _calendar() => const CalendarScreen();
+  static Widget _gallery() => const GalleryScreen();
   static Widget _subscription() => const SubscriptionScreen();
 
   @override

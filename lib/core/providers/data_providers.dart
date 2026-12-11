@@ -12,6 +12,7 @@ import '../repositories/booking_repository.dart';
 import '../repositories/complaint_repository.dart';
 import '../repositories/deposit_repository.dart';
 import '../repositories/food_menu_repository.dart';
+import '../repositories/gallery_repository.dart';
 import '../repositories/gate_pass_repository.dart';
 import '../repositories/hostel_rule_repository.dart';
 import '../repositories/invoice_repository.dart';
@@ -211,3 +212,7 @@ final leaveBalancesProvider = FutureProvider.autoDispose((ref) => ref.watch(leav
 final calendarRepositoryProvider = Provider<CalendarRepository>((ref) => CalendarRepository(ref.watch(apiClientProvider)));
 
 final calendarEventsProvider = FutureProvider.autoDispose.family((ref, String view) => ref.watch(calendarRepositoryProvider).events(view: view));
+
+final galleryRepositoryProvider = Provider<GalleryRepository>((ref) => GalleryRepository(ref.watch(apiClientProvider)));
+
+final galleryImagesProvider = FutureProvider.autoDispose((ref) => ref.watch(galleryRepositoryProvider).list());
