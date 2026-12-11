@@ -11,4 +11,26 @@ class PaymentRepository {
     final data = (body['data'] as List?) ?? const [];
     return data.map((e) => Payment.fromJson(e as Map<String, dynamic>)).toList();
   }
+
+  Future<void> create({
+    required String bookingId,
+    required double amount,
+    required String dueDate,
+    required String paymentMethod,
+    String? billingPeriod,
+    String? paidAt,
+    String? transactionId,
+    String? notes,
+  }) async {
+    await _client.post('/pg/payments', data: {
+      'bookingId': bookingId,
+      'amount': amount,
+      'dueDate': dueDate,
+      'paymentMethod': paymentMethod,
+      'billingPeriod': billingPeriod,
+      'paidAt': paidAt,
+      'transactionId': transactionId,
+      'notes': notes,
+    });
+  }
 }

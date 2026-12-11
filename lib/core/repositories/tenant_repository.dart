@@ -16,4 +16,63 @@ class TenantRepository {
     final body = await _client.get('/pg/tenants/$id');
     return Tenant.fromJson(body['data'] as Map<String, dynamic>);
   }
+
+  Future<Tenant> create({
+    required String email,
+    required String firstName,
+    required String lastName,
+    required String password,
+    String? phone,
+    String? dateOfBirth,
+    String? idProofType,
+    String? idProofNumber,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+    String? permanentAddress,
+  }) async {
+    final body = await _client.post('/pg/tenants', data: {
+      'email': email,
+      'firstName': firstName,
+      'lastName': lastName,
+      'password': password,
+      'phone': phone,
+      'dateOfBirth': dateOfBirth,
+      'idProofType': idProofType,
+      'idProofNumber': idProofNumber,
+      'emergencyContactName': emergencyContactName,
+      'emergencyContactPhone': emergencyContactPhone,
+      'permanentAddress': permanentAddress,
+    });
+    return Tenant.fromJson(body['data'] as Map<String, dynamic>);
+  }
+
+  Future<Tenant> update(
+    String id, {
+    required String email,
+    required String firstName,
+    required String lastName,
+    String? phone,
+    String? dateOfBirth,
+    String? idProofType,
+    String? idProofNumber,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+    String? permanentAddress,
+    String? password,
+  }) async {
+    final body = await _client.put('/pg/tenants/$id', data: {
+      'email': email,
+      'firstName': firstName,
+      'lastName': lastName,
+      'phone': phone,
+      'dateOfBirth': dateOfBirth,
+      'idProofType': idProofType,
+      'idProofNumber': idProofNumber,
+      'emergencyContactName': emergencyContactName,
+      'emergencyContactPhone': emergencyContactPhone,
+      'permanentAddress': permanentAddress,
+      'password': password,
+    });
+    return Tenant.fromJson(body['data'] as Map<String, dynamic>);
+  }
 }

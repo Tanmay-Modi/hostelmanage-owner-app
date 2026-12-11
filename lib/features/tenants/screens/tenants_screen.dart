@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
+import 'add_edit_tenant_screen.dart';
 import 'tenant_detail_screen.dart';
 
 class TenantsScreen extends ConsumerWidget {
@@ -13,6 +14,12 @@ class TenantsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Tenants')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AddEditTenantScreen()),
+        ),
+        child: const Icon(Icons.add),
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(tenantsProvider.future),
         child: tenantsAsync.when(

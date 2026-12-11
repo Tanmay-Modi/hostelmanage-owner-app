@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
+import '../../invoices/screens/create_invoice_screen.dart';
+import '../../payments/screens/record_payment_screen.dart';
+import 'add_edit_tenant_screen.dart';
 
 final _tenantDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(tenantRepositoryProvider).get(id);
@@ -17,7 +20,20 @@ class TenantDetailScreen extends ConsumerWidget {
     final tenantAsync = ref.watch(_tenantDetailProvider(tenantId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tenant')),
+      appBar: AppBar(
+        title: const Text('Tenant'),
+        actions: [
+          tenantAsync.maybeWhen(
+            data: (tenant) => IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => AddEditTenantScreen(tenant: tenant)))
+                  .then((_) => ref.invalidate(_tenantDetailProvider(tenantId))),
+            ),
+            orElse: () => const SizedBox.shrink(),
+          ),
+        ],
+      ),
       body: tenantAsync.when(
         data: (tenant) {
           return ListView(
@@ -35,6 +51,36 @@ class TenantDetailScreen extends ConsumerWidget {
                     subtitle: Text('Checked in ${tenant.activeBooking!.checkIn}'),
                     trailing: Text('₹${tenant.activeBooking!.monthlyRent.toStringAsFixed(0)}/mo'),
                   ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => RecordPaymentScreen(
+                            bookingId: tenant.activeBooking!.id,
+                            tenantName: tenant.name,
+                            suggestedAmount: tenant.activeBooking!.monthlyRent,
+                          ),
+                        )),
+                        child: const Text('Record Payment'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => CreateInvoiceScreen(
+                            bookingId: tenant.activeBooking!.id,
+                            tenantName: tenant.name,
+                            suggestedAmount: tenant.activeBooking!.monthlyRent,
+                          ),
+                        )),
+                        child: const Text('Create Invoice'),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
               ],
