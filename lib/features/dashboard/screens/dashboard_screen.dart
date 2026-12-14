@@ -13,7 +13,9 @@ import '../../book_visit/screens/book_visits_screen.dart';
 import '../../bookings/screens/booking_requests_screen.dart';
 import '../../complaints/screens/complaints_screen.dart';
 import '../../deposits/screens/deposits_screen.dart';
+import '../../floors/screens/floors_screen.dart';
 import '../../food_menu/screens/food_menu_screen.dart';
+import '../../search/screens/search_screen.dart';
 import '../../gallery/screens/gallery_screen.dart';
 import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../hostel_rules/screens/hostel_rules_screen.dart';
@@ -39,6 +41,7 @@ import '../../visitor_requests/screens/visitor_requests_screen.dart';
 import '../../../shared/widgets/fade_in_item.dart';
 import '../../../shared/widgets/stat_tile.dart';
 import '../widgets/quick_action_card.dart';
+import '../../../shared/utils/error_message.dart';
 
 class _QuickAction {
   const _QuickAction({required this.icon, required this.label, required this.builder});
@@ -85,6 +88,7 @@ class DashboardScreen extends ConsumerWidget {
       _QuickAction(icon: Icons.event_outlined, label: 'Visit Bookings', builder: _bookVisits),
     ]),
     'Property': _Group(AppColors.info, [
+      _QuickAction(icon: Icons.layers_outlined, label: 'Floors', builder: _floors),
       _QuickAction(icon: Icons.calendar_month_outlined, label: 'Calendar', builder: _calendar),
       _QuickAction(icon: Icons.photo_library_outlined, label: 'Gallery', builder: _gallery),
       _QuickAction(icon: Icons.rule_outlined, label: 'Hostel Rules', builder: _hostelRules),
@@ -100,6 +104,7 @@ class DashboardScreen extends ConsumerWidget {
 
   static Widget _tenants() => const TenantsScreen();
   static Widget _rooms() => const RoomsScreen();
+  static Widget _floors() => const FloorsScreen();
   static Widget _kyc() => const KycScreen();
   static Widget _beds() => const BedsScreen();
   static Widget _acMeters() => const AcMetersScreen();
@@ -139,6 +144,10 @@ class DashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
+          ),
           IconButton(
             icon: Badge(
               isLabelVisible: unreadAsync.maybeWhen(data: (c) => c > 0, orElse: () => false),
@@ -185,7 +194,7 @@ class DashboardScreen extends ConsumerWidget {
               ),
               error: (error, _) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Center(child: Text('Could not load properties: $error')),
+                child: Center(child: Text(friendlyErrorMessage(error, 'Could not load properties.'))),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

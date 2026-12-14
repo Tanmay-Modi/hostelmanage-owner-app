@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/providers/auth_providers.dart';
+import '../../../core/providers/staff_providers.dart';
 import '../../../core/theme/app_theme.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -15,7 +16,19 @@ class SplashScreen extends ConsumerStatefulWidget {
 class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
+    // Checked first, independently of the owner session below — a device
+    // signed in as Staff lands straight in scanner mode and never touches
+    // the owner bootstrap/property check at all.
+    final staffTokenPresent = ref.watch(staffTokenPresentProvider);
+
+    ref.listen<AsyncValue<bool>>(staffTokenPresentProvider, (previous, next) {
+      if (next.value == true) {
+        Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.staffHome, (route) => false);
+      }
+    });
+
     ref.listen<AuthState>(sessionControllerProvider, (previous, next) {
+      if (staffTokenPresent.value == true) return;
       switch (next.status) {
         case AuthStatus.authenticated:
           Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);

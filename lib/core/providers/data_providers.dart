@@ -12,6 +12,8 @@ import '../repositories/calendar_repository.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/complaint_repository.dart';
 import '../repositories/deposit_repository.dart';
+import '../repositories/floor_amenity_repository.dart';
+import '../repositories/floor_repository.dart';
 import '../repositories/food_menu_repository.dart';
 import '../repositories/gallery_repository.dart';
 import '../repositories/gate_pass_repository.dart';
@@ -27,9 +29,12 @@ import '../repositories/payment_repository.dart';
 import '../repositories/payment_verification_repository.dart';
 import '../repositories/profile_repository.dart';
 import '../repositories/report_repository.dart';
+import '../repositories/owner_gate_pass_scan_repository.dart';
 import '../repositories/review_repository.dart';
 import '../repositories/room_repository.dart';
 import '../repositories/room_transfer_repository.dart';
+import '../repositories/search_repository.dart';
+import '../repositories/settings_repository.dart';
 import '../repositories/staff_repository.dart';
 import '../repositories/subscription_repository.dart';
 import '../repositories/support_ticket_repository.dart';
@@ -71,6 +76,24 @@ final visitorRequestRepositoryProvider =
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) => ProfileRepository(ref.watch(apiClientProvider)));
 
 final ownerProfileProvider = FutureProvider.autoDispose((ref) => ref.watch(profileRepositoryProvider).get());
+
+final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(apiClientProvider)));
+
+final hostelSettingsProvider = FutureProvider.autoDispose((ref) => ref.watch(settingsRepositoryProvider).get());
+
+final floorRepositoryProvider = Provider<FloorRepository>((ref) => FloorRepository(ref.watch(apiClientProvider)));
+
+final floorsProvider = FutureProvider.autoDispose((ref) => ref.watch(floorRepositoryProvider).list());
+
+final floorAmenityRepositoryProvider =
+    Provider<FloorAmenityRepository>((ref) => FloorAmenityRepository(ref.watch(apiClientProvider)));
+
+final floorAmenitiesProvider = FutureProvider.autoDispose((ref) => ref.watch(floorAmenityRepositoryProvider).list());
+
+final searchRepositoryProvider = Provider<SearchRepository>((ref) => SearchRepository(ref.watch(apiClientProvider)));
+
+final ownerGatePassScanRepositoryProvider =
+    Provider<OwnerGatePassScanRepository>((ref) => OwnerGatePassScanRepository(ref.watch(apiClientProvider)));
 
 final tenantsProvider = FutureProvider.autoDispose((ref) => ref.watch(tenantRepositoryProvider).list());
 

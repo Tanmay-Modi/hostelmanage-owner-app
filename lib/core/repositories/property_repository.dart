@@ -14,4 +14,14 @@ class PropertyRepository {
     final data = (body['data'] as List?) ?? const [];
     return data.map((e) => Property.fromJson(e as Map<String, dynamic>)).toList();
   }
+
+  /// Which payment methods tenants see on the booking-payment screen — cash
+  /// is always force-enabled server-side regardless of what's sent here, so
+  /// it's never included in [paymentMethods].
+  Future<void> updatePaymentMethods(String propertyId, Map<String, bool> paymentMethods, {String? upiId}) async {
+    await _client.patch('/pg/properties/$propertyId/payment-methods', data: {
+      'paymentMethods': paymentMethods,
+      'upiId': upiId,
+    });
+  }
 }

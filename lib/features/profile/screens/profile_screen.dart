@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../settings/screens/settings_screen.dart';
 import 'edit_profile_screen.dart';
+import '../../../shared/utils/error_message.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -64,11 +66,21 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+              const SizedBox(height: 24),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.settings_outlined),
+                  title: const Text('Settings'),
+                  subtitle: const Text('GST, bank, payments, email, SMS, WhatsApp'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                ),
+              ),
             ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load profile: $error')),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load profile.'))),
       ),
     );
   }

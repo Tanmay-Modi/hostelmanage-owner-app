@@ -174,6 +174,14 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).pushNamed(AppRoutes.staffLogin),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                        child: const Text('Staff? Sign in here', style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5)),
+                      ),
+                    ),
                   ],
                 ),
               ),
