@@ -16,6 +16,7 @@ class PropertyReport {
   Map<String, dynamic> get payments => (raw['payments'] as Map<String, dynamic>?) ?? const {};
   Map<String, dynamic> get complaints => (raw['complaints'] as Map<String, dynamic>?) ?? const {};
   Map<String, dynamic> get tenants => (raw['tenants'] as Map<String, dynamic>?) ?? const {};
+  Map<String, dynamic> get charts => (raw['charts'] as Map<String, dynamic>?) ?? const {};
 
   String get periodFrom => (raw['period'] as Map<String, dynamic>?)?['from'] as String? ?? '';
   String get periodTo => (raw['period'] as Map<String, dynamic>?)?['to'] as String? ?? '';

@@ -5,6 +5,7 @@ import '../../../app/routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/staff_providers.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 /// Phone-entry step of Staff-mode login — any signed-in Staff member
 /// (caretaker/cook/security/etc.), not the hostel owner. See
@@ -69,7 +70,7 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
               const SizedBox(height: 4),
               const Text(
                 'Sign in with your registered staff mobile number to scan gate passes.',
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 24),
               TextFormField(

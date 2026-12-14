@@ -8,6 +8,7 @@ import '../../payments/screens/record_payment_screen.dart';
 import 'add_edit_tenant_screen.dart';
 import '../../../shared/utils/error_message.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 final _tenantDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(tenantRepositoryProvider).get(id);
@@ -44,8 +45,8 @@ class TenantDetailScreen extends ConsumerWidget {
             children: [
               Text(tenant.name, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 4),
-              Text(tenant.email, style: const TextStyle(color: Colors.grey)),
-              if (tenant.phone != null) Text(tenant.phone!, style: const TextStyle(color: Colors.grey)),
+              Text(tenant.email, style: const TextStyle(color: AppColors.textSecondary)),
+              if (tenant.phone != null) Text(tenant.phone!, style: const TextStyle(color: AppColors.textSecondary)),
               const SizedBox(height: 16),
               if (tenant.activeBooking != null) ...[
                 AppListCard(
@@ -107,7 +108,7 @@ class TenantDetailScreen extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 140, child: Text(label, style: const TextStyle(color: Colors.grey))),
+          SizedBox(width: 140, child: Text(label, style: const TextStyle(color: AppColors.textSecondary))),
           Expanded(child: Text(value)),
         ],
       ),

@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/repositories/gate_pass_scan_source.dart';
 import '../../../data/models/gate_pass_scan_result.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 class GatePassScanResultScreen extends ConsumerStatefulWidget {
   const GatePassScanResultScreen({super.key, required this.qrToken, required this.source});
@@ -75,11 +76,11 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(LucideIcons.circle_x, size: 72, color: Colors.red),
+                    const Icon(LucideIcons.circle_x, size: 72, color: AppColors.danger),
                     const SizedBox(height: 16),
                     const Text('Invalid QR Code', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
-                    Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+                    Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
                     const SizedBox(height: 24),
                     ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Scan Another')),
                   ],
@@ -90,10 +91,10 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
 
           final pass = snapshot.data!;
           final statusColor = switch (pass.status) {
-            'approved' => Colors.blue,
-            'checked_out' => Colors.orange,
-            'returned' => Colors.green,
-            _ => Colors.red,
+            'approved' => AppColors.info,
+            'checked_out' => AppColors.warning,
+            'returned' => AppColors.success,
+            _ => AppColors.danger,
           };
 
           return ListView(
@@ -124,7 +125,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
               ),
               const SizedBox(height: 20),
               Text(pass.tenantName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-              Text('Room ${pass.roomNumber}', style: TextStyle(color: Colors.grey[700])),
+              Text('Room ${pass.roomNumber}', style: TextStyle(color: AppColors.textSecondary)),
               const SizedBox(height: 16),
               _row('Type', pass.typeLabel),
               if (pass.reason != null && pass.reason!.isNotEmpty) _row('Reason', pass.reason!),
@@ -162,7 +163,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                 Center(
                   child: Text(
                     'No action available for this pass right now.',
-                    style: TextStyle(color: Colors.grey[600]),
+                    style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
               const SizedBox(height: 12),
@@ -183,7 +184,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 120, child: Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 13))),
+          SizedBox(width: 120, child: Text(label, style: TextStyle(color: AppColors.textSecondary, fontSize: 13))),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
         ],
       ),

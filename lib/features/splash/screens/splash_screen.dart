@@ -50,7 +50,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1E3A8A), AppColors.primary, Color(0xFF3B82F6)],
+            colors: [Color(0xFFE2733C), AppColors.primary, AppColors.primaryDark],
           ),
         ),
         child: Center(

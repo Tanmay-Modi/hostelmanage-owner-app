@@ -7,6 +7,7 @@ import '../../settings/screens/settings_screen.dart';
 import 'edit_profile_screen.dart';
 import '../../../shared/utils/error_message.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -29,7 +30,7 @@ class ProfileScreen extends ConsumerWidget {
             orElse: () => const SizedBox.shrink(),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.log_out, color: Colors.red),
+            icon: const Icon(LucideIcons.log_out, color: AppColors.danger),
             tooltip: 'Log out',
             onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),
           ),
@@ -46,8 +47,8 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Text(profile.name, style: Theme.of(context).textTheme.titleLarge),
-              Text(profile.email, style: const TextStyle(color: Colors.grey)),
-              if (profile.phone != null) Text(profile.phone!, style: const TextStyle(color: Colors.grey)),
+              Text(profile.email, style: const TextStyle(color: AppColors.textSecondary)),
+              if (profile.phone != null) Text(profile.phone!, style: const TextStyle(color: AppColors.textSecondary)),
               const SizedBox(height: 24),
               if (profile.property != null) ...[
                 Text('Property', style: Theme.of(context).textTheme.titleMedium),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_theme.dart';
 
 class CreateInvoiceScreen extends ConsumerStatefulWidget {
   const CreateInvoiceScreen({super.key, required this.bookingId, required this.tenantName, this.suggestedAmount});
@@ -75,7 +76,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Tenant: ${widget.tenantName}', style: const TextStyle(color: Colors.grey)),
+            Text('Tenant: ${widget.tenantName}', style: const TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 16),
             TextFormField(
               controller: _amount,

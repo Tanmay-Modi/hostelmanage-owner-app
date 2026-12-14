@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/theme/app_theme.dart';
 
 enum _Channel { none, smtp2go, smtp }
 
@@ -142,7 +143,7 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
             children: [
               const Text(
                 'Only one email channel can be active at a time.',
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
               RadioListTile<_Channel>(

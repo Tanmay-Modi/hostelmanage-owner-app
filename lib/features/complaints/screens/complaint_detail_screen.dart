@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 final _complaintDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(complaintRepositoryProvider).get(id);
@@ -104,7 +105,7 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('${complaint.tenantName} · ${complaint.category}', style: const TextStyle(color: Colors.grey)),
+                    Text('${complaint.tenantName} · ${complaint.category}', style: const TextStyle(color: AppColors.textSecondary)),
                     const SizedBox(height: 16),
                     if (complaint.description != null) Text(complaint.description!),
                     if (complaint.resolution != null) ...[
@@ -134,7 +135,7 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
                             padding: const EdgeInsets.all(10),
                             constraints: const BoxConstraints(maxWidth: 280),
                             decoration: BoxDecoration(
-                              color: r.fromOwner ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1) : Colors.grey.shade100,
+                              color: r.fromOwner ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1) : AppColors.sunken,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Column(

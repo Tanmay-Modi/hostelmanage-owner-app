@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/gate_pass.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/theme/app_theme.dart';
 
 final _gatePassDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(gatePassRepositoryProvider).get(id);
@@ -79,7 +80,7 @@ class _GatePassDetailScreenState extends ConsumerState<GatePassDetailScreen> {
           ],
         ),
         const SizedBox(height: 4),
-        Text('${gatePass.typeLabel} · Room ${gatePass.roomNumber}', style: const TextStyle(color: Colors.grey)),
+        Text('${gatePass.typeLabel} · Room ${gatePass.roomNumber}', style: const TextStyle(color: AppColors.textSecondary)),
         const SizedBox(height: 16),
         if (gatePass.reason != null) _infoRow('Reason', gatePass.reason!),
         _infoRow('Exit', '${gatePass.exitDate} ${gatePass.exitTime}'),
@@ -146,7 +147,7 @@ class _GatePassDetailScreenState extends ConsumerState<GatePassDetailScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: Colors.grey))),
+          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: AppColors.textSecondary))),
           Expanded(child: Text(value)),
         ],
       ),

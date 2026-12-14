@@ -9,7 +9,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/utils/error_message.dart';
 import '../../../shared/widgets/fade_in_item.dart';
 import '../../../shared/widgets/icon_tile.dart';
+import '../../../shared/widgets/segmented_control.dart';
 import '../../../shared/widgets/stat_tile.dart';
+import '../../../shared/widgets/trend_chart.dart';
 import '../../beds/screens/beds_screen.dart';
 import '../../bookings/screens/booking_requests_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
@@ -240,6 +242,8 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.lg),
+            const _TrendChartSection(),
           ],
         ),
       ),
@@ -345,6 +349,109 @@ class _HeroSubStat extends StatelessWidget {
       children: [
         Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
         Text(value, style: kTabularNums.copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
+      ],
+    );
+  }
+}
+
+/// Dashboard's "Rent collected / Occupancy" chart — a segmented toggle
+/// between a revenue-vs-expense bar chart and an occupancy-trend line
+/// chart, both over the trailing 6 months of real report data.
+class _TrendChartSection extends ConsumerStatefulWidget {
+  const _TrendChartSection();
+
+  @override
+  ConsumerState<_TrendChartSection> createState() => _TrendChartSectionState();
+}
+
+class _TrendChartSectionState extends ConsumerState<_TrendChartSection> {
+  String _mode = 'revenue';
+
+  @override
+  Widget build(BuildContext context) {
+    final chartsAsync = ref.watch(propertyChartsReportProvider);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: AppShadows.card,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SegmentedControl(
+              options: const [
+                SegmentedOption(label: 'Rent Collected', value: 'revenue'),
+                SegmentedOption(label: 'Occupancy', value: 'occupancy'),
+              ],
+              selected: _mode,
+              onChanged: (v) => setState(() => _mode = v),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            chartsAsync.maybeWhen(
+              data: (report) {
+                if (report == null) return const SizedBox.shrink();
+                final charts = report.charts;
+
+                if (_mode == 'revenue') {
+                  final buckets = ((charts['revenue_vs_expense'] as List?) ?? [])
+                      .map((e) => ChartBucket(
+                            label: (e['label'] as String?) ?? '',
+                            primary: (e['revenue'] as num?)?.toDouble() ?? 0,
+                            secondary: (e['expense'] as num?)?.toDouble() ?? 0,
+                          ))
+                      .toList();
+                  final max = (charts['revenue_vs_expense_max'] as num?)?.toDouble() ?? 0;
+                  if (buckets.isEmpty) return const SizedBox.shrink();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RevenueExpenseBarChart(buckets: buckets, maxValue: max),
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        children: [
+                          _LegendDot(color: AppColors.primary, label: 'Revenue'),
+                          const SizedBox(width: AppSpacing.md),
+                          _LegendDot(color: AppColors.textTertiary, label: 'Expense'),
+                        ],
+                      ),
+                    ],
+                  );
+                }
+
+                final buckets = ((charts['occupancy_trend'] as List?) ?? [])
+                    .map((e) => ChartBucket(label: (e['label'] as String?) ?? '', primary: (e['occupied'] as num?)?.toDouble() ?? 0))
+                    .toList();
+                final max = (charts['occupancy_trend_max'] as num?)?.toDouble() ?? 0;
+                if (buckets.isEmpty) return const SizedBox.shrink();
+                return TrendLineChart(buckets: buckets, maxValue: max);
+              },
+              orElse: () => const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
       ],
     );
   }

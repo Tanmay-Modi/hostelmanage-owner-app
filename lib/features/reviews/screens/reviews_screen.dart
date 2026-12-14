@@ -7,6 +7,7 @@ import '../../../data/models/review.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 class ReviewsScreen extends ConsumerStatefulWidget {
   const ReviewsScreen({super.key});
@@ -75,7 +76,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       children: [
                         Row(
                           children: [
-                            const Icon(LucideIcons.star, color: Colors.amber, size: 18),
+                            const Icon(LucideIcons.star, color: AppColors.warning, size: 18),
                             Text(' ${review.rating.toStringAsFixed(1)} · ${review.tenantName}'),
                           ],
                         ),
@@ -88,7 +89,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(color: AppColors.sunken, borderRadius: BorderRadius.circular(8)),
                         child: Text('Your reply: ${review.adminReply}', style: const TextStyle(fontStyle: FontStyle.italic)),
                       ),
                     ],

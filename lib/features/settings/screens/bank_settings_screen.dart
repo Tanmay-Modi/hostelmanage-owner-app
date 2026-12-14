@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/theme/app_theme.dart';
 
 class BankSettingsScreen extends ConsumerStatefulWidget {
   const BankSettingsScreen({super.key});
@@ -78,7 +79,7 @@ class _BankSettingsScreenState extends ConsumerState<BankSettingsScreen> {
               children: [
                 const Text(
                   'Used for payouts, and shown to tenants when Bank Transfer is enabled as a payment method.',
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

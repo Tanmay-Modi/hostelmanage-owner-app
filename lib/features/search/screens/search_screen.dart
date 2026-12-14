@@ -14,6 +14,7 @@ import '../../payments/screens/payments_screen.dart';
 import '../../rooms/screens/room_detail_screen.dart';
 import '../../tenants/screens/tenant_detail_screen.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 const _categoryIcons = {
   'Tenants': LucideIcons.user,
@@ -117,7 +118,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ? Center(
                   child: Text(
                     _lastQuery.length < 2 ? 'Type at least 2 characters to search' : 'No results for "$_lastQuery"',
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: AppColors.textSecondary),
                   ),
                 )
               : ListView(
@@ -127,7 +128,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                         child: Text(
                           group.category,
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.grey[600], fontWeight: FontWeight.w700),
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w700),
                         ),
                       ),
                       for (final item in group.items)

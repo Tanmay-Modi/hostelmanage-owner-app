@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/visitor_request.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../core/theme/app_theme.dart';
 
 class VisitorRequestDetailScreen extends ConsumerStatefulWidget {
   const VisitorRequestDetailScreen({super.key, required this.requestId});
@@ -90,7 +91,7 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
           ),
           const SizedBox(height: 4),
           Text('Visiting ${request.tenantName}${request.roomNumber != null ? ' · Room ${request.roomNumber}' : ''}',
-              style: const TextStyle(color: Colors.grey)),
+              style: const TextStyle(color: AppColors.textSecondary)),
           const SizedBox(height: 16),
           _infoRow('Phone', request.visitorPhone),
           _infoRow('Relationship', request.relationship),
@@ -148,7 +149,7 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: Colors.grey))),
+          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: AppColors.textSecondary))),
           Expanded(child: Text(value)),
         ],
       ),

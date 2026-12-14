@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/theme/app_theme.dart';
 
 const _methodLabels = {
   'upi': 'UPI',
@@ -73,7 +74,7 @@ class _PaymentMethodsSettingsScreenState extends ConsumerState<PaymentMethodsSet
             children: [
               const Text(
                 'Choose which payment options tenants see on the booking-payment screen. Cash is always available.',
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
               SwitchListTile(

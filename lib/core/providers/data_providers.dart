@@ -180,6 +180,19 @@ final propertyReportProvider = FutureProvider.autoDispose((ref) async {
   return ref.watch(reportRepositoryProvider).summary(propertyId);
 });
 
+/// Same summary endpoint as [propertyReportProvider] but over a trailing
+/// 6-month window — [propertyReportProvider] defaults to "this month" (a
+/// single bucket), which isn't enough data points for the Dashboard's
+/// revenue/occupancy trend chart.
+final propertyChartsReportProvider = FutureProvider.autoDispose((ref) async {
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return null;
+  final now = DateTime.now();
+  final from = DateTime(now.year, now.month - 5, 1);
+  String fmt(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  return ref.watch(reportRepositoryProvider).summary(propertyId, from: fmt(from), to: fmt(now));
+});
+
 final paymentVerificationRepositoryProvider =
     Provider<PaymentVerificationRepository>((ref) => PaymentVerificationRepository(ref.watch(apiClientProvider)));
 

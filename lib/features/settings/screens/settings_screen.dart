@@ -14,6 +14,7 @@ import 'sms_settings_screen.dart';
 import 'whatsapp_settings_screen.dart';
 import '../../../shared/utils/error_message.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 /// Mobile counterpart of the web's Hostel Settings page — lets an owner
 /// configure GST, bank payout details, payment methods, Razorpay, outgoing
@@ -117,7 +118,7 @@ class SettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.grey[600], fontWeight: FontWeight.w700),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w700),
       ),
     );
   }

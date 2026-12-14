@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 final _supportTicketDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(supportTicketRepositoryProvider).get(id);
@@ -80,7 +81,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
                             padding: const EdgeInsets.all(10),
                             constraints: const BoxConstraints(maxWidth: 280),
                             decoration: BoxDecoration(
-                              color: r.fromSuperAdmin ? Colors.grey.shade100 : Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                              color: r.fromSuperAdmin ? AppColors.sunken : Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Column(

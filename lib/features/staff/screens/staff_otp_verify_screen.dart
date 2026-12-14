@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/staff_providers.dart';
+import '../../../core/theme/app_theme.dart';
 
 class StaffOtpVerifyScreen extends ConsumerStatefulWidget {
   const StaffOtpVerifyScreen({super.key, required this.phone});
@@ -69,7 +70,7 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Enter the 6-digit code sent to', style: TextStyle(color: Colors.grey[700])),
+              Text('Enter the 6-digit code sent to', style: TextStyle(color: AppColors.textSecondary)),
               const SizedBox(height: 2),
               Text(widget.phone, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 24),

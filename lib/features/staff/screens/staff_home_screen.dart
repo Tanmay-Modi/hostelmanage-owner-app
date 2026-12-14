@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/staff_providers.dart';
 import 'qr_scanner_screen.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../core/theme/app_theme.dart';
 
 /// Landing screen for a signed-in Staff member (whatever their actual role —
 /// caretaker, cook, security, etc.; see Staff::getRole()). Only gate-pass
@@ -22,7 +23,7 @@ class StaffHomeScreen extends ConsumerWidget {
         title: const Text('Staff'),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.log_out, color: Colors.red),
+            icon: const Icon(LucideIcons.log_out, color: AppColors.danger),
             tooltip: 'Sign out',
             onPressed: () => ref.read(staffSessionControllerProvider.notifier).logout(),
           ),
@@ -39,7 +40,7 @@ class StaffHomeScreen extends ConsumerWidget {
               if (staff != null) ...[
                 Text('Signed in as ${staff.fullName}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
-                Text(staff.role, style: TextStyle(color: Colors.grey[600])),
+                Text(staff.role, style: TextStyle(color: AppColors.textSecondary)),
                 const SizedBox(height: 32),
               ],
               SizedBox(
