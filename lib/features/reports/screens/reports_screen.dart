@@ -5,6 +5,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/fade_in_item.dart';
 import '../../../shared/widgets/stat_tile.dart';
+import '../../../shared/utils/error_message.dart';
 
 class ReportsScreen extends ConsumerWidget {
   const ReportsScreen({super.key});
@@ -58,7 +59,7 @@ class ReportsScreen extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('Could not load report: $error')),
+          error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load report.'))),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../invoices/screens/create_invoice_screen.dart';
 import '../../payments/screens/record_payment_screen.dart';
 import 'add_edit_tenant_screen.dart';
+import '../../../shared/utils/error_message.dart';
 
 final _tenantDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(tenantRepositoryProvider).get(id);
@@ -94,7 +95,7 @@ class TenantDetailScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load tenant: $error')),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load tenant.'))),
       ),
     );
   }

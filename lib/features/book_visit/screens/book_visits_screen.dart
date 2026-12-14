@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/visit_booking.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'book_visit_form_screen.dart';
@@ -36,6 +37,17 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
+  }
+
+  Future<void> _confirmReject(VisitBooking visit) async {
+    final confirmed = await confirmDelete(
+      context,
+      title: 'Reject this visit booking?',
+      message: '${visit.visitorName}\'s visit request will be rejected.',
+      confirmLabel: 'Reject',
+    );
+    if (!confirmed) return;
+    await _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).reject(visit.id));
   }
 
   @override
@@ -75,7 +87,7 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).approve(visit.id))),
-            IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).reject(visit.id))),
+            IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _confirmReject(visit)),
           ],
         );
       case 'approved':

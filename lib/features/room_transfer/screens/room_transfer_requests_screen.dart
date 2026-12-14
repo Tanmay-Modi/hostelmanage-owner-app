@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/models/bed.dart';
 import '../../../data/models/room_transfer_request.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/utils/error_message.dart';
 
 class RoomTransferRequestsScreen extends ConsumerStatefulWidget {
   const RoomTransferRequestsScreen({super.key});
@@ -20,7 +23,14 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
   String? _busyId;
 
   Future<void> _approve(RoomTransferRequest request) async {
-    final beds = await ref.read(availableBedsProvider.future);
+    List<Bed> beds;
+    try {
+      beds = await ref.read(availableBedsProvider.future);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not load available beds.'))));
+      return;
+    }
     if (!mounted) return;
     if (beds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No available beds to transfer into.')));
@@ -55,6 +65,14 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
   }
 
   Future<void> _reject(RoomTransferRequest request) async {
+    final confirmed = await confirmDelete(
+      context,
+      title: 'Reject this transfer request?',
+      message: '${request.tenantName}\'s room transfer request will be rejected.',
+      confirmLabel: 'Reject',
+    );
+    if (!confirmed) return;
+
     setState(() => _busyId = request.id);
     try {
       await ref.read(roomTransferRepositoryProvider).reject(request.id);

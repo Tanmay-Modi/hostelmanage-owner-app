@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/utils/error_message.dart';
 
 const _slotLabels = {
   'aadhaar_front': 'Aadhaar (Front)',
@@ -34,6 +36,16 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
   bool _busy = false;
 
   Future<void> _review(String slotKey, String currentDocNumber, String status) async {
+    if (status == 'rejected') {
+      final confirmed = await confirmDelete(
+        context,
+        title: 'Reject this document?',
+        message: 'The tenant will need to resubmit ${_slotLabels[slotKey] ?? slotKey}.',
+        confirmLabel: 'Reject',
+      );
+      if (!confirmed) return;
+    }
+
     setState(() => _busy = true);
     try {
       await ref.read(kycRepositoryProvider).reviewSlot(
@@ -120,7 +132,7 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load document: $error')),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load document.'))),
       ),
     );
   }

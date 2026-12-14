@@ -1,18 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/staff.dart';
+import '../../../shared/utils/error_message.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import 'staff_form_screen.dart';
 
-class StaffScreen extends ConsumerWidget {
+class StaffScreen extends ConsumerStatefulWidget {
   const StaffScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StaffScreen> createState() => _StaffScreenState();
+}
+
+class _StaffScreenState extends ConsumerState<StaffScreen> {
+  String? _busyId;
+
+  Future<void> _delete(Staff staff) async {
+    final confirmed = await confirmDelete(context, title: 'Remove ${staff.fullName}?');
+    if (!confirmed) return;
+
+    setState(() => _busyId = staff.id);
+    try {
+      await ref.read(staffRepositoryProvider).delete(staff.id);
+      ref.invalidate(staffProvider);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not remove staff member.'))));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final staffAsync = ref.watch(staffProvider);
 
     return Scaffold(
@@ -31,20 +59,20 @@ class StaffScreen extends ConsumerWidget {
           emptyIcon: Icons.badge_outlined,
           emptyMessage: 'No staff members yet. Tap + to add one.',
           separator: false,
-          itemBuilder: (context, staff) => AppListCard(
-            leading: const AppListIcon(icon: Icons.badge_outlined),
-            title: staff.fullName,
-            subtitle: '${staff.role}${staff.phone != null ? ' · ${staff.phone}' : ''}',
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline, size: 20),
-              onPressed: () async {
-                final confirmed = await confirmDelete(context, title: 'Remove ${staff.fullName}?');
-                if (!confirmed) return;
-                await ref.read(staffRepositoryProvider).delete(staff.id);
-                ref.invalidate(staffProvider);
-              },
-            ),
-          ),
+          itemBuilder: (context, staff) {
+            final isBusy = _busyId == staff.id;
+            return AppListCard(
+              leading: const AppListIcon(icon: Icons.badge_outlined),
+              title: staff.fullName,
+              subtitle: '${staff.role}${staff.phone != null ? ' · ${staff.phone}' : ''}',
+              trailing: isBusy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : IconButton(
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      onPressed: () => _delete(staff),
+                    ),
+            );
+          },
         ),
       ),
     );

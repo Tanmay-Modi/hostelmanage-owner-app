@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/tenant.dart';
+import '../../../shared/utils/error_message.dart';
 
 const _paymentMethods = {
   'cash': 'Cash',
@@ -87,7 +88,7 @@ class _RecordDepositScreenState extends ConsumerState<RecordDepositScreen> {
                 validator: (v) => v == null ? 'Select a tenant' : null,
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (e, _) => Text('Could not load tenants: $e'),
+              error: (e, _) => Text(friendlyErrorMessage(e, 'Could not load tenants.')),
             ),
             const SizedBox(height: 12),
             TextFormField(

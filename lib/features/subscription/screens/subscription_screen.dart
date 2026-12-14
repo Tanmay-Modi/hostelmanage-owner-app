@@ -5,6 +5,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/utils/error_message.dart';
 
 class SubscriptionScreen extends ConsumerWidget {
   const SubscriptionScreen({super.key});
@@ -17,7 +18,7 @@ class SubscriptionScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Subscription')),
       body: statusAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Failed to load subscription: $err')),
+        error: (err, _) => Center(child: Text(friendlyErrorMessage(err, 'Failed to load subscription.'))),
         data: (status) {
           final plan = status.plan;
           return RefreshIndicator(

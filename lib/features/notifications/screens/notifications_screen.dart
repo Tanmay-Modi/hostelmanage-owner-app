@@ -4,35 +4,59 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/app_notification.dart';
+import '../../../shared/utils/error_message.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notificationsAsync = ref.watch(notificationsProvider);
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
+}
 
-    Future<void> onTapNotification(AppNotification notification) async {
-      if (!notification.isRead) {
-        await ref.read(notificationRepositoryProvider).markRead(notification.id);
-        ref.invalidate(notificationsProvider);
-        ref.invalidate(unreadNotificationCountProvider);
-      }
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  bool _markingAllRead = false;
+
+  Future<void> _onTapNotification(AppNotification notification) async {
+    if (notification.isRead) return;
+    try {
+      await ref.read(notificationRepositoryProvider).markRead(notification.id);
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(unreadNotificationCountProvider);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not mark notification as read.'))));
     }
+  }
+
+  Future<void> _markAllRead() async {
+    setState(() => _markingAllRead = true);
+    try {
+      await ref.read(notificationRepositoryProvider).markAllRead();
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(unreadNotificationCountProvider);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not mark all notifications as read.'))));
+    } finally {
+      if (mounted) setState(() => _markingAllRead = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final notificationsAsync = ref.watch(notificationsProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
           TextButton(
-            onPressed: () async {
-              await ref.read(notificationRepositoryProvider).markAllRead();
-              ref.invalidate(notificationsProvider);
-              ref.invalidate(unreadNotificationCountProvider);
-            },
-            child: const Text('Mark all read'),
+            onPressed: _markingAllRead ? null : _markAllRead,
+            child: _markingAllRead
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Mark all read'),
           ),
         ],
       ),
@@ -52,7 +76,7 @@ class NotificationsScreen extends ConsumerWidget {
             title: notification.title,
             titleStyle: TextStyle(fontWeight: notification.isRead ? FontWeight.normal : FontWeight.w700),
             subtitle: notification.description,
-            onTap: () => onTapNotification(notification),
+            onTap: () => _onTapNotification(notification),
           ),
         ),
       ),

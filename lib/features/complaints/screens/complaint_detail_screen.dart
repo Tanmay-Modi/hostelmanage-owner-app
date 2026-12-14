@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/utils/error_message.dart';
 
 final _complaintDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(complaintRepositoryProvider).get(id);
@@ -167,7 +168,7 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load complaint: $error')),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load complaint.'))),
       ),
     );
   }

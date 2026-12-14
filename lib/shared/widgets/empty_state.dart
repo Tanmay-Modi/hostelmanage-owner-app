@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
 import 'fade_in_item.dart';
+import '../utils/error_message.dart';
 
 /// Standard "nothing here" state for every list screen — icon + message +
 /// optional action, instead of a bare "No data" text.
@@ -84,7 +85,7 @@ class AsyncListView<T> extends StatelessWidget {
               );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => EmptyState(icon: Icons.error_outline, message: 'Could not load: $error'),
+      error: (error, _) => EmptyState(icon: Icons.error_outline, message: friendlyErrorMessage(error, 'Could not load.')),
     );
   }
 }

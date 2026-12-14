@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/gate_pass.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/utils/error_message.dart';
 
 final _gatePassDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(gatePassRepositoryProvider).get(id);
@@ -61,7 +62,7 @@ class _GatePassDetailScreenState extends ConsumerState<GatePassDetailScreen> {
       body: gatePassAsync.when(
         data: (gatePass) => _buildBody(context, gatePass),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load gate pass: $error')),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load gate pass.'))),
       ),
     );
   }

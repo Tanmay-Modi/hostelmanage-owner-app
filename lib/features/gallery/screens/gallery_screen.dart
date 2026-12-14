@@ -7,6 +7,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/gallery_image.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/utils/error_message.dart';
 
 class GalleryScreen extends ConsumerStatefulWidget {
   const GalleryScreen({super.key});
@@ -48,7 +49,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       ),
       body: imagesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Failed to load gallery: $err')),
+        error: (err, _) => Center(child: Text(friendlyErrorMessage(err, 'Failed to load gallery.'))),
         data: (images) {
           if (images.isEmpty) {
             return const EmptyState(icon: Icons.photo_library_outlined, message: 'No photos yet. Tap the camera button to upload.');

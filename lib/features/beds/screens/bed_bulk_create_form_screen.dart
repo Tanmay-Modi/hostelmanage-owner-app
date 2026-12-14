@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/room.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../shared/utils/error_message.dart';
 
 class BedBulkCreateFormScreen extends ConsumerStatefulWidget {
   const BedBulkCreateFormScreen({super.key});
@@ -43,7 +44,7 @@ class _BedBulkCreateFormScreenState extends ConsumerState<BedBulkCreateFormScree
 
     return roomsAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (err, _) => Scaffold(body: Center(child: Text('Could not load rooms: $err'))),
+      error: (err, _) => Scaffold(body: Center(child: Text(friendlyErrorMessage(err, 'Could not load rooms.')))),
       data: (rooms) {
         _selectedRoom ??= rooms.isNotEmpty ? rooms.first : null;
 

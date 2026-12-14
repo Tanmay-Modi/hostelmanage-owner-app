@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'room_form_dialog.dart';
+import '../../../shared/utils/error_message.dart';
 
 final _roomDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(roomRepositoryProvider).get(id);
@@ -116,7 +117,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
           ],
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load room: $error')),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load room.'))),
       ),
     );
   }
