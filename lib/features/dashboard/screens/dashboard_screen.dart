@@ -114,9 +114,12 @@ class DashboardScreen extends ConsumerWidget {
           ref.invalidate(moveOutRequestsProvider);
           return ref.refresh(myPropertiesProvider.future);
         },
-        child: ListView(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             Text('Welcome back,', style: const TextStyle(color: AppColors.textSecondary, fontSize: 14)),
             Text(session?.name ?? '', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: AppSpacing.md),
@@ -192,6 +195,7 @@ class DashboardScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             const _TrendChartSection(),
           ],
+          ),
         ),
       ),
     );
