@@ -1,6 +1,7 @@
 class MoveOutRequest {
   const MoveOutRequest({
     required this.id,
+    this.tenantId,
     required this.tenantName,
     required this.roomNumber,
     required this.moveOutStatus,
@@ -13,6 +14,7 @@ class MoveOutRequest {
   factory MoveOutRequest.fromJson(Map<String, dynamic> json) {
     return MoveOutRequest(
       id: json['id'] as String,
+      tenantId: json['tenant_id'] as String?,
       tenantName: json['tenant_name'] as String? ?? '',
       roomNumber: json['room_number'] as String? ?? '',
       moveOutStatus: json['move_out_status'] as String? ?? '',
@@ -24,6 +26,7 @@ class MoveOutRequest {
   }
 
   final String id;
+  final String? tenantId;
   final String tenantName;
   final String roomNumber;
   final String moveOutStatus;

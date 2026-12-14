@@ -1,6 +1,7 @@
 class Payment {
   const Payment({
     required this.id,
+    this.tenantId,
     required this.tenantName,
     required this.roomNumber,
     required this.amount,
@@ -15,6 +16,7 @@ class Payment {
   factory Payment.fromJson(Map<String, dynamic> json) {
     return Payment(
       id: json['id'] as String,
+      tenantId: json['tenant_id'] as String?,
       tenantName: json['tenant_name'] as String? ?? '',
       roomNumber: json['room_number'] as String? ?? '',
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
@@ -28,6 +30,7 @@ class Payment {
   }
 
   final String id;
+  final String? tenantId;
   final String tenantName;
   final String roomNumber;
   final double amount;

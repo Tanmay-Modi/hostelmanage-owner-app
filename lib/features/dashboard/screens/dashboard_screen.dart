@@ -6,31 +6,49 @@ import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/providers/property_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/models/bed.dart';
+import '../../../data/models/payment.dart';
 import '../../../shared/utils/error_message.dart';
 import '../../../shared/widgets/fade_in_item.dart';
 import '../../../shared/widgets/icon_tile.dart';
 import '../../../shared/widgets/segmented_control.dart';
-import '../../../shared/widgets/stat_tile.dart';
 import '../../../shared/widgets/trend_chart.dart';
 import '../../beds/screens/beds_screen.dart';
-import '../../bookings/screens/booking_requests_screen.dart';
+import '../../complaints/screens/complaints_screen.dart';
+import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
+import '../../move_out/screens/move_outs_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../payments/screens/payments_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../properties/screens/hostels_screen.dart';
 import '../../reports/screens/reports_screen.dart';
-import '../../rooms/screens/rooms_screen.dart';
+import '../../rooms/screens/room_form_dialog.dart';
 import '../../search/screens/search_screen.dart';
-import '../../tenants/screens/tenants_screen.dart';
-import '../widgets/quick_action_card.dart';
+import '../../tenants/screens/add_edit_tenant_screen.dart';
+
+const _monthNames = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
 class _QuickAction {
-  const _QuickAction({required this.icon, required this.label, required this.builder});
+  const _QuickAction({required this.icon, required this.tileColor, required this.label, required this.onTap});
 
   final IconData icon;
+  final TileColor tileColor;
   final String label;
-  final Widget Function() builder;
+  final VoidCallback onTap;
+}
+
+class _AttentionItem {
+  const _AttentionItem({required this.icon, required this.tileColor, required this.label, required this.count, this.onTap});
+
+  final IconData icon;
+  final TileColor tileColor;
+  final String label;
+  final int count;
+  final VoidCallback? onTap;
 }
 
 /// Home tab — greeting + property switcher, this-month hero stats, the most
@@ -40,31 +58,25 @@ class _QuickAction {
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
-  static const _quickActions = <_QuickAction>[
-    _QuickAction(icon: LucideIcons.users, label: 'Tenants', builder: _tenants),
-    _QuickAction(icon: LucideIcons.wallet, label: 'Payments', builder: _payments),
-    _QuickAction(icon: LucideIcons.door_closed, label: 'Rooms', builder: _rooms),
-    _QuickAction(icon: LucideIcons.bed, label: 'Beds', builder: _beds),
-    _QuickAction(icon: LucideIcons.calendar_check, label: 'Bookings', builder: _bookings),
-    _QuickAction(icon: LucideIcons.chart_column, label: 'Reports', builder: _reports),
-  ];
-
-  static Widget _tenants() => const TenantsScreen();
-  static Widget _payments() => const PaymentsScreen();
-  static Widget _rooms() => const RoomsScreen();
-  static Widget _beds() => const BedsScreen();
-  static Widget _bookings() => const BookingRequestsScreen();
-  static Widget _reports() => const ReportsScreen();
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionControllerProvider).session;
     final propertiesAsync = ref.watch(myPropertiesProvider);
     final unreadAsync = ref.watch(unreadNotificationCountProvider);
     final reportAsync = ref.watch(propertyReportProvider);
-    final pendingBookingsAsync = ref.watch(pendingBookingsProvider);
-    final moveOutsAsync = ref.watch(moveOutRequestsProvider);
+    final paymentsAsync = ref.watch(paymentsProvider);
+    final bedsAsync = ref.watch(bedsProvider);
     final kycDocsAsync = ref.watch(kycDocumentsProvider);
+    final complaintsAsync = ref.watch(complaintsProvider);
+    final gatePassesAsync = ref.watch(gatePassesProvider);
+    final moveOutsAsync = ref.watch(moveOutRequestsProvider);
+
+    final payments = paymentsAsync.maybeWhen(data: (l) => l, orElse: () => const <Payment>[]);
+    final overdue = payments.where((p) => p.status == 'overdue').toList();
+    final overdueAmount = overdue.fold<double>(0, (s, p) => s + p.amount);
+    final beds = bedsAsync.maybeWhen(data: (l) => l, orElse: () => const <Bed>[]);
+
+    final now = DateTime.now();
 
     return Scaffold(
       appBar: AppBar(
@@ -94,9 +106,12 @@ class DashboardScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () {
           ref.invalidate(propertyReportProvider);
-          ref.invalidate(pendingBookingsProvider);
-          ref.invalidate(moveOutRequestsProvider);
+          ref.invalidate(paymentsProvider);
+          ref.invalidate(bedsProvider);
           ref.invalidate(kycDocumentsProvider);
+          ref.invalidate(complaintsProvider);
+          ref.invalidate(gatePassesProvider);
+          ref.invalidate(moveOutRequestsProvider);
           return ref.refresh(myPropertiesProvider.future);
         },
         child: ListView(
@@ -128,125 +143,246 @@ class DashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             reportAsync.maybeWhen(
-              data: (report) => report == null ? const SizedBox.shrink() : _HeroCard(report: report, onViewPayments: () {
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaymentsScreen()));
-              }),
+              data: (report) => report == null
+                  ? const SizedBox.shrink()
+                  : _HeroCard(
+                      monthName: _monthNames[now.month - 1],
+                      day: now.day,
+                      daysInMonth: DateTime(now.year, now.month + 1, 0).day,
+                      revenue: report.revenue,
+                      overdueCount: overdue.length,
+                      overdueAmount: overdueAmount,
+                      onViewPayments: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaymentsScreen())),
+                    ),
               orElse: () => const SizedBox.shrink(),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            reportAsync.maybeWhen(
-              data: (report) {
-                if (report == null) return const SizedBox.shrink();
-                final occupancy = report.occupancy;
-                return Row(
-                  children: [
-                    Expanded(
-                      child: FadeInItem(
-                        index: 0,
-                        child: StatTile(
-                          icon: LucideIcons.door_closed,
-                          tileColor: TileColor.blue,
-                          label: 'Occupancy Rate',
-                          value: '${occupancy['occupancy_rate'] ?? 0}%',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: FadeInItem(
-                        index: 1,
-                        child: StatTile(
-                          icon: LucideIcons.bed,
-                          tileColor: TileColor.green,
-                          label: 'Occupied Beds',
-                          value: '${occupancy['occupied_beds'] ?? 0}/${occupancy['total_beds'] ?? 0}',
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-              orElse: () => const SizedBox.shrink(),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _TintedStatTile(
+                    background: AppColors.mint,
+                    accent: AppColors.success,
+                    label: 'Occupancy',
+                    value: beds.isEmpty ? '—' : '${(beds.where((b) => b.status == 'occupied').length / beds.length * 100).round()}%',
+                    sublabel: '${beds.where((b) => b.status == 'occupied').length} of ${beds.length} beds filled',
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BedsScreen())),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _TintedStatTile(
+                    background: AppColors.butter,
+                    accent: AppColors.warning,
+                    label: 'Free Beds',
+                    value: '${beds.where((b) => b.status == 'available').length}',
+                    sublabel: '${beds.where((b) => b.status == 'maintenance').length} under repair',
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BedsScreen())),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.lg),
             Text('Quick Actions', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: AppSpacing.sm,
-              mainAxisSpacing: AppSpacing.sm,
-              childAspectRatio: 1,
-              children: [
-                for (final (i, action) in _quickActions.indexed)
-                  FadeInItem(
-                    index: i,
-                    child: QuickActionCard(
-                      icon: action.icon,
-                      label: action.label,
-                      accent: AppColors.primary,
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => action.builder())),
-                    ),
-                  ),
-              ],
-            ),
+            _buildQuickActions(context, ref),
             const SizedBox(height: AppSpacing.lg),
-            Text('Needs Attention', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.sm),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: AppSpacing.sm,
-              mainAxisSpacing: AppSpacing.sm,
-              childAspectRatio: 1.3,
-              children: [
-                reportAsync.maybeWhen(
-                  data: (report) => StatTile(
-                    icon: LucideIcons.triangle_exclamation_point,
-                    valueColor: AppColors.danger,
-                    label: 'Open Complaints',
-                    value: '${report?.complaints['pending'] ?? 0}',
-                  ),
-                  orElse: () => const StatTile(icon: LucideIcons.triangle_exclamation_point, valueColor: AppColors.danger, label: 'Open Complaints', value: '—'),
-                ),
-                pendingBookingsAsync.maybeWhen(
-                  data: (list) => StatTile(
-                    icon: LucideIcons.calendar_clock,
-                    valueColor: AppColors.warning,
-                    label: 'Bookings Pending',
-                    value: '${list.length}',
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BookingRequestsScreen())),
-                  ),
-                  orElse: () => const StatTile(icon: LucideIcons.calendar_clock, valueColor: AppColors.warning, label: 'Bookings Pending', value: '—'),
-                ),
-                kycDocsAsync.maybeWhen(
-                  data: (list) => StatTile(
-                    icon: LucideIcons.file_check,
-                    valueColor: AppColors.info,
-                    label: 'KYC Pending',
-                    value: '${list.where((d) => d.overallStatus != 'verified').length}',
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KycScreen())),
-                  ),
-                  orElse: () => const StatTile(icon: LucideIcons.file_check, valueColor: AppColors.info, label: 'KYC Pending', value: '—'),
-                ),
-                moveOutsAsync.maybeWhen(
-                  data: (list) => StatTile(
-                    icon: LucideIcons.door_open,
-                    valueColor: AppColors.textSecondary,
-                    label: 'On Notice',
-                    value: '${list.length}',
-                  ),
-                  orElse: () => const StatTile(icon: LucideIcons.door_open, valueColor: AppColors.textSecondary, label: 'On Notice', value: '—'),
-                ),
-              ],
-            ),
+            _buildNeedsAttention(context, reportAsync, overdue, overdueAmount, kycDocsAsync, complaintsAsync, gatePassesAsync, moveOutsAsync),
             const SizedBox(height: AppSpacing.lg),
             const _TrendChartSection(),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _addRoom(BuildContext context, WidgetRef ref) async {
+    final result = await showRoomFormDialog(context);
+    if (result == null) return;
+
+    try {
+      final propertyId = await ref.read(myFirstPropertyIdProvider.future);
+      if (propertyId == null) return;
+      await ref.read(roomRepositoryProvider).create(
+            propertyId: propertyId,
+            roomNumber: result.roomNumber,
+            type: result.type,
+            monthlyRent: result.monthlyRent,
+            securityDeposit: result.securityDeposit,
+            floor: result.floor,
+            description: result.description,
+            isAc: result.isAc,
+          );
+      ref.invalidate(roomsProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Room added.')));
+      }
+    } on Exception catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not add the room.'))));
+      }
+    }
+  }
+
+  Widget _buildQuickActions(BuildContext context, WidgetRef ref) {
+    final actions = <_QuickAction>[
+      _QuickAction(
+        icon: LucideIcons.user_plus,
+        tileColor: TileColor.indigo,
+        label: 'Add Tenant',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddEditTenantScreen())),
+      ),
+      _QuickAction(
+        icon: LucideIcons.wallet,
+        tileColor: TileColor.green,
+        label: 'Payments',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaymentsScreen())),
+      ),
+      _QuickAction(
+        icon: LucideIcons.qr_code,
+        tileColor: TileColor.violet,
+        label: 'Gate Pass',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GatePassesScreen())),
+      ),
+      _QuickAction(
+        icon: LucideIcons.door_closed,
+        tileColor: TileColor.blue,
+        label: 'Add Room',
+        onTap: () => _addRoom(context, ref),
+      ),
+      _QuickAction(
+        icon: LucideIcons.chart_column,
+        tileColor: TileColor.teal,
+        label: 'Reports',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportsScreen())),
+      ),
+    ];
+
+    return SizedBox(
+      height: 92,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: actions.length,
+        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
+        itemBuilder: (context, i) {
+          final action = actions[i];
+          return FadeInItem(
+            index: i,
+            child: SizedBox(
+              width: 72,
+              child: InkWell(
+                onTap: action.onTap,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconTile(icon: action.icon, tileColor: action.tileColor, size: 56),
+                    const SizedBox(height: 6),
+                    Text(action.label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildNeedsAttention(
+    BuildContext context,
+    AsyncValue reportAsync,
+    List<Payment> overdue,
+    double overdueAmount,
+    AsyncValue kycDocsAsync,
+    AsyncValue complaintsAsync,
+    AsyncValue gatePassesAsync,
+    AsyncValue moveOutsAsync,
+  ) {
+    final items = <_AttentionItem>[
+      _AttentionItem(
+        icon: LucideIcons.triangle_exclamation_point,
+        tileColor: TileColor.red,
+        label: 'Overdue Rent',
+        count: overdue.length,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaymentsScreen())),
+      ),
+      _AttentionItem(
+        icon: LucideIcons.file_check,
+        tileColor: TileColor.amber,
+        label: 'KYC to Verify',
+        count: kycDocsAsync.maybeWhen(data: (l) => l.where((d) => d.overallStatus != 'verified').length, orElse: () => 0),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KycScreen())),
+      ),
+      _AttentionItem(
+        icon: LucideIcons.wrench,
+        tileColor: TileColor.blue,
+        label: 'Complaints',
+        count: complaintsAsync.maybeWhen(data: (l) => l.where((c) => c.status == 'open' || c.status == 'pending').length, orElse: () => 0),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ComplaintsScreen())),
+      ),
+      _AttentionItem(
+        icon: LucideIcons.qr_code,
+        tileColor: TileColor.violet,
+        label: 'Gate Passes',
+        count: gatePassesAsync.maybeWhen(data: (l) => l.where((g) => g.status == 'pending').length, orElse: () => 0),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GatePassesScreen())),
+      ),
+      _AttentionItem(
+        icon: LucideIcons.log_out,
+        tileColor: TileColor.slate,
+        label: 'Check-outs',
+        count: moveOutsAsync.maybeWhen(data: (l) => l.length, orElse: () => 0),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MoveOutsScreen())),
+      ),
+    ].where((a) => a.count > 0).toList();
+
+    if (items.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Needs Attention', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg), boxShadow: AppShadows.card),
+            child: const Row(
+              children: [
+                IconTile(icon: LucideIcons.circle_check, tileColor: TileColor.green),
+                SizedBox(width: AppSpacing.sm),
+                Expanded(child: Text('All caught up! Nothing needs your attention right now.')),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Needs Attention', style: Theme.of(context).textTheme.titleMedium),
+            Text('${items.fold<int>(0, (s, a) => s + a.count)} items', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: AppSpacing.sm,
+          mainAxisSpacing: AppSpacing.sm,
+          childAspectRatio: 1.4,
+          children: [
+            for (final item in items)
+              _AttentionTile(item: item),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -285,14 +421,31 @@ class _PropertySwitcherPill extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.report, required this.onViewPayments});
+  const _HeroCard({
+    required this.monthName,
+    required this.day,
+    required this.daysInMonth,
+    required this.revenue,
+    required this.overdueCount,
+    required this.overdueAmount,
+    required this.onViewPayments,
+  });
 
-  final dynamic report;
+  final String monthName;
+  final int day;
+  final int daysInMonth;
+  final Map<String, dynamic> revenue;
+  final int overdueCount;
+  final double overdueAmount;
   final VoidCallback onViewPayments;
 
   @override
   Widget build(BuildContext context) {
-    final revenue = report.revenue as Map;
+    final collected = (revenue['rent_collected'] as num?)?.toDouble() ?? 0;
+    final expected = (revenue['expected_rent'] as num?)?.toDouble() ?? 0;
+    final pending = (revenue['pending_rent'] as num?)?.toDouble() ?? 0;
+    final pendingNotOverdue = (pending - overdueAmount).clamp(0, double.infinity);
+    final pct = expected > 0 ? (collected / expected * 100) : 0.0;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -308,21 +461,53 @@ class _HeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('This Month\'s Rent Collected', style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w700, fontSize: 13)),
-          const SizedBox(height: 4),
-          Text(
-            '₹${revenue['rent_collected'] ?? 0}',
-            style: kTabularNums.copyWith(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('$monthName rent', style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w800, fontSize: 15)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(AppRadius.pill)),
+                child: Text('Day $day of $daysInMonth', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+              ),
+            ],
           ),
+          const SizedBox(height: AppSpacing.md),
+          const Text('Collected so far', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(
+            '₹${collected.toStringAsFixed(0)}',
+            style: kTabularNums.copyWith(fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+          ),
+          if (expected > 0)
+            Text(
+              'of ₹${expected.toStringAsFixed(0)} expected · ${pct.round()}%',
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+          const SizedBox(height: AppSpacing.md),
+          if (expected > 0)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                height: 12,
+                child: Row(
+                  children: [
+                    Expanded(flex: (collected / expected * 1000).round().clamp(0, 1000), child: Container(color: AppColors.primaryBtn)),
+                    Expanded(flex: (pendingNotOverdue / expected * 1000).round().clamp(0, 1000), child: Container(color: AppColors.warning)),
+                    Expanded(flex: (overdueAmount / expected * 1000).round().clamp(0, 1000), child: Container(color: AppColors.danger)),
+                    Expanded(
+                      flex: (1000 - (collected / expected * 1000).round() - (pendingNotOverdue / expected * 1000).round() - (overdueAmount / expected * 1000).round())
+                          .clamp(0, 1000),
+                      child: Container(color: Colors.white.withValues(alpha: 0.4)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              Expanded(
-                child: _HeroSubStat(label: 'Pending', value: '₹${revenue['pending_rent'] ?? 0}'),
-              ),
-              Expanded(
-                child: _HeroSubStat(label: 'Expected', value: '₹${revenue['expected_rent'] ?? 0}'),
-              ),
+              Expanded(child: _HeroSubStat(label: 'Due Soon', value: '₹${pendingNotOverdue.toStringAsFixed(0)}', color: AppColors.warning)),
+              Expanded(child: _HeroSubStat(label: 'Overdue ($overdueCount)', value: '₹${overdueAmount.toStringAsFixed(0)}', color: AppColors.danger)),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -337,22 +522,121 @@ class _HeroCard extends StatelessWidget {
 }
 
 class _HeroSubStat extends StatelessWidget {
-  const _HeroSubStat({required this.label, required this.value});
+  const _HeroSubStat({required this.label, required this.value, required this.color});
 
   final String label;
   final String value;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+        Row(
+          children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+            const SizedBox(width: 6),
+            Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+          ],
+        ),
         Text(value, style: kTabularNums.copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
       ],
     );
   }
 }
+
+class _TintedStatTile extends StatelessWidget {
+  const _TintedStatTile({
+    required this.background,
+    required this.accent,
+    required this.label,
+    required this.value,
+    required this.sublabel,
+    this.onTap,
+  });
+
+  final Color background;
+  final Color accent;
+  final String label;
+  final String value;
+  final String sublabel;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppRadius.lg)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(label, style: TextStyle(color: accent, fontWeight: FontWeight.w700, fontSize: 13)),
+                Icon(LucideIcons.chevron_right, size: 16, color: accent),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(value, style: kTabularNums.copyWith(fontSize: 28, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 2),
+            Text(sublabel, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AttentionTile extends StatelessWidget {
+  const _AttentionTile({required this.item});
+
+  final _AttentionItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _attentionPalette[item.tileColor]!;
+    return InkWell(
+      onTap: item.onTap,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(color: palette.$1, borderRadius: BorderRadius.circular(AppRadius.lg)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.5), shape: BoxShape.circle),
+                  child: Icon(item.icon, size: 18, color: palette.$2),
+                ),
+                Text('${item.count}', style: kTabularNums.copyWith(fontSize: 26, fontWeight: FontWeight.w900, color: palette.$2)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(item.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+const _attentionPalette = <TileColor, (Color, Color)>{
+  TileColor.red: (AppColors.blush, AppColors.danger),
+  TileColor.amber: (AppColors.butter, AppColors.warning),
+  TileColor.blue: (AppColors.sky, AppColors.blue),
+  TileColor.violet: (AppColors.lilac, AppColors.violet),
+  TileColor.slate: (AppColors.sunken, AppColors.textSecondary),
+};
 
 /// Dashboard's "Rent collected / Occupancy" chart — a segmented toggle
 /// between a revenue-vs-expense bar chart and an occupancy-trend line
@@ -371,69 +655,84 @@ class _TrendChartSectionState extends ConsumerState<_TrendChartSection> {
   Widget build(BuildContext context) {
     final chartsAsync = ref.watch(propertyChartsReportProvider);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            SegmentedControl(
-              options: const [
-                SegmentedOption(label: 'Rent Collected', value: 'revenue'),
-                SegmentedOption(label: 'Occupancy', value: 'occupancy'),
-              ],
-              selected: _mode,
-              onChanged: (v) => setState(() => _mode = v),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            chartsAsync.maybeWhen(
-              data: (report) {
-                if (report == null) return const SizedBox.shrink();
-                final charts = report.charts;
-
-                if (_mode == 'revenue') {
-                  final buckets = ((charts['revenue_vs_expense'] as List?) ?? [])
-                      .map((e) => ChartBucket(
-                            label: (e['label'] as String?) ?? '',
-                            primary: (e['revenue'] as num?)?.toDouble() ?? 0,
-                            secondary: (e['expense'] as num?)?.toDouble() ?? 0,
-                          ))
-                      .toList();
-                  final max = (charts['revenue_vs_expense_max'] as num?)?.toDouble() ?? 0;
-                  if (buckets.isEmpty) return const SizedBox.shrink();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      RevenueExpenseBarChart(buckets: buckets, maxValue: max),
-                      const SizedBox(height: AppSpacing.sm),
-                      Row(
-                        children: [
-                          _LegendDot(color: AppColors.primary, label: 'Revenue'),
-                          const SizedBox(width: AppSpacing.md),
-                          _LegendDot(color: AppColors.textTertiary, label: 'Expense'),
-                        ],
-                      ),
-                    ],
-                  );
-                }
-
-                final buckets = ((charts['occupancy_trend'] as List?) ?? [])
-                    .map((e) => ChartBucket(label: (e['label'] as String?) ?? '', primary: (e['occupied'] as num?)?.toDouble() ?? 0))
-                    .toList();
-                final max = (charts['occupancy_trend_max'] as num?)?.toDouble() ?? 0;
-                if (buckets.isEmpty) return const SizedBox.shrink();
-                return TrendLineChart(buckets: buckets, maxValue: max);
-              },
-              orElse: () => const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
+            Text('Trends', style: Theme.of(context).textTheme.titleMedium),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportsScreen())),
+              child: const Text('Reports'),
             ),
           ],
         ),
-      ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            boxShadow: AppShadows.card,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SegmentedControl(
+                  options: const [
+                    SegmentedOption(label: 'Rent Collected', value: 'revenue'),
+                    SegmentedOption(label: 'Occupancy', value: 'occupancy'),
+                  ],
+                  selected: _mode,
+                  onChanged: (v) => setState(() => _mode = v),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                chartsAsync.maybeWhen(
+                  data: (report) {
+                    if (report == null) return const SizedBox.shrink();
+                    final charts = report.charts;
+
+                    if (_mode == 'revenue') {
+                      final buckets = ((charts['revenue_vs_expense'] as List?) ?? [])
+                          .map((e) => ChartBucket(
+                                label: (e['label'] as String?) ?? '',
+                                primary: (e['revenue'] as num?)?.toDouble() ?? 0,
+                                secondary: (e['expense'] as num?)?.toDouble() ?? 0,
+                              ))
+                          .toList();
+                      final max = (charts['revenue_vs_expense_max'] as num?)?.toDouble() ?? 0;
+                      if (buckets.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          RevenueExpenseBarChart(buckets: buckets, maxValue: max),
+                          const SizedBox(height: AppSpacing.sm),
+                          Row(
+                            children: [
+                              _LegendDot(color: AppColors.primary, label: 'Revenue'),
+                              const SizedBox(width: AppSpacing.md),
+                              _LegendDot(color: AppColors.textTertiary, label: 'Expense'),
+                            ],
+                          ),
+                        ],
+                      );
+                    }
+
+                    final buckets = ((charts['occupancy_trend'] as List?) ?? [])
+                        .map((e) => ChartBucket(label: (e['label'] as String?) ?? '', primary: (e['occupied'] as num?)?.toDouble() ?? 0))
+                        .toList();
+                    final max = (charts['occupancy_trend_max'] as num?)?.toDouble() ?? 0;
+                    if (buckets.isEmpty) return const SizedBox.shrink();
+                    return TrendLineChart(buckets: buckets, maxValue: max);
+                  },
+                  orElse: () => const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

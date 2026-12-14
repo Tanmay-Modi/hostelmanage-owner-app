@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/models/payment.dart';
 import '../../../data/models/tenant.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/avatar_circle.dart';
@@ -16,6 +17,31 @@ import '../../../shared/utils/error_message.dart';
 import '../../payments/screens/record_payment_screen.dart';
 import 'add_edit_tenant_screen.dart';
 import 'tenant_detail_screen.dart';
+
+enum _RentStatus { paid, due, overdue, unknown }
+
+/// A tenant's current rent status, derived from their most recent payment
+/// record (by due date) — there's no dedicated "current status" field on
+/// the tenant itself, so this mirrors what the payments list already knows.
+_RentStatus _rentStatusOf(Tenant tenant, List<Payment> payments) {
+  final mine = payments.where((p) => p.tenantId == tenant.id).toList()..sort((a, b) => b.dueDate.compareTo(a.dueDate));
+  if (mine.isEmpty) return _RentStatus.unknown;
+  switch (mine.first.status) {
+    case 'paid':
+    case 'waived':
+    case 'refunded':
+      return _RentStatus.paid;
+    case 'overdue':
+      return _RentStatus.overdue;
+    default:
+      return _RentStatus.due;
+  }
+}
+
+Payment? _latestPaymentOf(Tenant tenant, List<Payment> payments) {
+  final mine = payments.where((p) => p.tenantId == tenant.id).toList()..sort((a, b) => b.dueDate.compareTo(a.dueDate));
+  return mine.isEmpty ? null : mine.first;
+}
 
 class TenantsScreen extends ConsumerStatefulWidget {
   const TenantsScreen({super.key});
@@ -38,14 +64,18 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
     await launchUrl(Uri.parse('https://wa.me/$digits'), mode: LaunchMode.externalApplication);
   }
 
-  List<Tenant> _applyFilter(List<Tenant> tenants) {
+  List<Tenant> _applyFilter(List<Tenant> tenants, List<Payment> payments, Set<String> onNoticeIds) {
     switch (_filter) {
-      case 'active':
-        return tenants.where((t) => t.isActive).toList();
-      case 'inactive':
-        return tenants.where((t) => !t.isActive).toList();
+      case 'paid':
+        return tenants.where((t) => _rentStatusOf(t, payments) == _RentStatus.paid).toList();
+      case 'due':
+        return tenants.where((t) => _rentStatusOf(t, payments) == _RentStatus.due).toList();
+      case 'overdue':
+        return tenants.where((t) => _rentStatusOf(t, payments) == _RentStatus.overdue).toList();
       case 'kyc_pending':
         return tenants.where((t) => t.kycStatus != 'verified').toList();
+      case 'on_notice':
+        return tenants.where((t) => onNoticeIds.contains(t.id)).toList();
       default:
         return tenants;
     }
@@ -54,6 +84,8 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
   @override
   Widget build(BuildContext context) {
     final tenantsAsync = ref.watch(tenantsProvider);
+    final paymentsAsync = ref.watch(paymentsProvider);
+    final moveOutsAsync = ref.watch(moveOutRequestsProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Tenants')),
@@ -65,7 +97,12 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
       ),
       body: tenantsAsync.when(
         data: (tenants) {
-          final filtered = _applyFilter(tenants);
+          final payments = paymentsAsync.maybeWhen(data: (list) => list, orElse: () => const <Payment>[]);
+          final onNoticeIds = moveOutsAsync.maybeWhen(
+            data: (list) => list.map((m) => m.tenantId).whereType<String>().toSet(),
+            orElse: () => const <String>{},
+          );
+          final filtered = _applyFilter(tenants, payments, onNoticeIds);
 
           return RefreshIndicator(
             onRefresh: () => ref.refresh(tenantsProvider.future),
@@ -75,9 +112,11 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                 FilterChips(
                   items: [
                     FilterChipItem(label: 'All', value: 'all', count: tenants.length),
-                    FilterChipItem(label: 'Active', value: 'active', count: tenants.where((t) => t.isActive).length),
-                    FilterChipItem(label: 'Inactive', value: 'inactive', count: tenants.where((t) => !t.isActive).length),
+                    FilterChipItem(label: 'Paid', value: 'paid', count: tenants.where((t) => _rentStatusOf(t, payments) == _RentStatus.paid).length),
+                    FilterChipItem(label: 'Due', value: 'due', count: tenants.where((t) => _rentStatusOf(t, payments) == _RentStatus.due).length),
+                    FilterChipItem(label: 'Overdue', value: 'overdue', count: tenants.where((t) => _rentStatusOf(t, payments) == _RentStatus.overdue).length),
                     FilterChipItem(label: 'KYC Pending', value: 'kyc_pending', count: tenants.where((t) => t.kycStatus != 'verified').length),
+                    FilterChipItem(label: 'On Notice', value: 'on_notice', count: tenants.where((t) => onNoticeIds.contains(t.id)).length),
                   ],
                   selected: _filter,
                   onSelected: (v) => setState(() => _filter = v),
@@ -90,6 +129,10 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
                             final tenant = filtered[index];
+                            final rentStatus = _rentStatusOf(tenant, payments);
+                            final latestPayment = _latestPaymentOf(tenant, payments);
+                            final onNotice = onNoticeIds.contains(tenant.id);
+
                             return SwipeableRow(
                               itemKey: tenant.id,
                               actions: [
@@ -122,11 +165,29 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                               child: AppListCard(
                                 leading: AvatarCircle(name: tenant.name),
                                 title: tenant.name,
-                                subtitle: tenant.activeBooking != null ? 'Room ${tenant.activeBooking!.roomNumber}' : (tenant.phone ?? tenant.email),
-                                trailing: StatusChip(
-                                  label: tenant.isActive ? 'Active' : 'Inactive',
-                                  color: tenant.isActive ? AppColors.success : AppColors.textSecondary,
-                                ),
+                                subtitle: (tenant.activeBooking != null ? 'Room ${tenant.activeBooking!.roomNumber}' : (tenant.phone ?? tenant.email)) +
+                                    (onNotice ? ' · On Notice' : ''),
+                                trailing: (rentStatus == _RentStatus.due || rentStatus == _RentStatus.overdue) && latestPayment != null
+                                    ? Column(
+                                        crossAxisAlignment: CrossAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            '₹${latestPayment.amount.toStringAsFixed(0)}',
+                                            style: kTabularNums.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: rentStatus == _RentStatus.overdue ? AppColors.danger : AppColors.warning,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Due ${latestPayment.dueDate}',
+                                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                          ),
+                                        ],
+                                      )
+                                    : StatusChip(
+                                        label: rentStatus == _RentStatus.paid ? 'Paid' : 'No dues yet',
+                                        color: rentStatus == _RentStatus.paid ? AppColors.success : AppColors.textSecondary,
+                                      ),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute(builder: (_) => TenantDetailScreen(tenantId: tenant.id)),
                                 ),
