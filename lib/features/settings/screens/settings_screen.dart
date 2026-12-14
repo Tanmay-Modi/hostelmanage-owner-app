@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
+import '../../../core/providers/theme_providers.dart';
 import '../../../data/models/hostel_settings.dart';
 import 'bank_settings_screen.dart';
 import 'email_settings_screen.dart';
@@ -23,6 +24,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(hostelSettingsProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -32,6 +34,15 @@ class SettingsScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
+              _sectionLabel(context, 'Appearance'),
+              SwitchListTile(
+                secondary: const Icon(Icons.dark_mode_outlined),
+                title: const Text('Dark Mode'),
+                value: themeMode == ThemeMode.dark,
+                onChanged: (enabled) => ref
+                    .read(themeModeProvider.notifier)
+                    .setThemeMode(enabled ? ThemeMode.dark : ThemeMode.light),
+              ),
               _sectionLabel(context, 'General'),
               ListTile(
                 leading: const Icon(Icons.language_outlined),
