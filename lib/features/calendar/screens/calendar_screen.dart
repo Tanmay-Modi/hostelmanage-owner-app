@@ -5,6 +5,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/calendar_event.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 final _calendarViewProvider = StateProvider.autoDispose<String>((ref) => 'week');
 
@@ -14,15 +15,15 @@ class CalendarScreen extends ConsumerWidget {
   IconData _iconFor(String type) {
     switch (type) {
       case 'move_in':
-        return Icons.login_outlined;
+        return LucideIcons.log_in;
       case 'move_out':
-        return Icons.logout_outlined;
+        return LucideIcons.log_out;
       case 'booking':
-        return Icons.event_available_outlined;
+        return LucideIcons.calendar_check;
       case 'payment':
-        return Icons.payments_outlined;
+        return LucideIcons.wallet;
       default:
-        return Icons.event_note_outlined;
+        return LucideIcons.calendar_days;
     }
   }
 
@@ -53,7 +54,7 @@ class CalendarScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(calendarEventsProvider(view).future),
         child: AsyncListView<CalendarEvent>(
           asyncValue: eventsAsync,
-          emptyIcon: Icons.event_note_outlined,
+          emptyIcon: LucideIcons.calendar_days,
           emptyMessage: 'No events in this period.',
           separator: false,
           itemBuilder: (context, event) => AppListCard(

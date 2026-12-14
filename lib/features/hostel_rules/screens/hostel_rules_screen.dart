@@ -7,6 +7,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import 'hostel_rule_form_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class HostelRulesScreen extends ConsumerWidget {
   const HostelRulesScreen({super.key});
@@ -26,17 +27,17 @@ class HostelRulesScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Hostel Rules')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(context, ref),
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(hostelRulesProvider.future),
         child: AsyncListView<HostelRule>(
           asyncValue: rulesAsync,
-          emptyIcon: Icons.rule_outlined,
+          emptyIcon: LucideIcons.scroll_text,
           emptyMessage: 'No hostel rules yet. Tap + to add one.',
           separator: false,
           itemBuilder: (context, rule) => AppListCard(
-            leading: AppListIcon(icon: Icons.rule_outlined, color: rule.isActive ? Colors.deepPurple : Colors.grey),
+            leading: AppListIcon(icon: LucideIcons.scroll_text, color: rule.isActive ? Colors.deepPurple : Colors.grey),
             title: rule.title,
             subtitle: rule.description,
             onTap: () => _openForm(context, ref, rule: rule),

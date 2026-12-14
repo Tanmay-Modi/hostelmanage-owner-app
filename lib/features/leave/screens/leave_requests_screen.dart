@@ -8,6 +8,7 @@ import '../../../data/models/leave_request.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class LeaveRequestsScreen extends StatelessWidget {
   const LeaveRequestsScreen({super.key});
@@ -71,13 +72,13 @@ class _TenantLeaveTabState extends ConsumerState<_TenantLeaveTab> {
       onRefresh: () => ref.refresh(tenantLeaveRequestsProvider.future),
       child: AsyncListView<LeaveRequest>(
         asyncValue: leavesAsync,
-        emptyIcon: Icons.event_busy_outlined,
+        emptyIcon: LucideIcons.calendar_x,
         emptyMessage: 'No tenant leave requests.',
         separator: false,
         itemBuilder: (context, request) {
           final isBusy = _busyId == request.id;
           return AppListCard(
-            leading: const AppListIcon(icon: Icons.event_busy_outlined),
+            leading: const AppListIcon(icon: LucideIcons.calendar_x),
             title: request.name,
             subtitle: '${request.fromDate} → ${request.toDate} (${request.totalDays}d) · ${request.reason}',
             trailing: isBusy
@@ -86,8 +87,8 @@ class _TenantLeaveTabState extends ConsumerState<_TenantLeaveTab> {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request)),
-                          IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request)),
+                          IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _approve(request)),
+                          IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _reject(request)),
                         ],
                       )
                     : StatusChip(label: request.status, color: statusColor(request.status)),
@@ -156,13 +157,13 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
       onRefresh: () => ref.refresh(staffLeaveRequestsProvider.future),
       child: AsyncListView<LeaveRequest>(
         asyncValue: leavesAsync,
-        emptyIcon: Icons.event_busy_outlined,
+        emptyIcon: LucideIcons.calendar_x,
         emptyMessage: 'No staff leave requests.',
         separator: false,
         itemBuilder: (context, request) {
           final isBusy = _busyId == request.id;
           return AppListCard(
-            leading: const AppListIcon(icon: Icons.event_busy_outlined),
+            leading: const AppListIcon(icon: LucideIcons.calendar_x),
             title: request.name,
             subtitle: '${request.fromDate} → ${request.toDate} (${request.totalDays}d) · ${request.reason}',
             trailing: isBusy
@@ -171,8 +172,8 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request)),
-                          IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request)),
+                          IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _approve(request)),
+                          IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _reject(request)),
                         ],
                       )
                     : StatusChip(label: request.status, color: statusColor(request.status)),

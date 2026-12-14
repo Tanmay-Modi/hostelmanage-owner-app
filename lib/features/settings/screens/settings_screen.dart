@@ -13,6 +13,7 @@ import 'razorpay_settings_screen.dart';
 import 'sms_settings_screen.dart';
 import 'whatsapp_settings_screen.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 /// Mobile counterpart of the web's Hostel Settings page — lets an owner
 /// configure GST, bank payout details, payment methods, Razorpay, outgoing
@@ -36,7 +37,7 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               _sectionLabel(context, 'Appearance'),
               SwitchListTile(
-                secondary: const Icon(Icons.dark_mode_outlined),
+                secondary: const Icon(LucideIcons.moon),
                 title: const Text('Dark Mode'),
                 value: themeMode == ThemeMode.dark,
                 onChanged: (enabled) => ref
@@ -45,61 +46,61 @@ class SettingsScreen extends ConsumerWidget {
               ),
               _sectionLabel(context, 'General'),
               ListTile(
-                leading: const Icon(Icons.language_outlined),
+                leading: const Icon(LucideIcons.globe),
                 title: const Text('Localization'),
                 subtitle: Text('${settings.currency} · ${settings.timezone}'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _push(context, ref, const LocalizationSettingsScreen()),
               ),
               _sectionLabel(context, 'Billing'),
               ListTile(
-                leading: const Icon(Icons.receipt_long_outlined),
+                leading: const Icon(LucideIcons.receipt),
                 title: const Text('GST Details'),
                 subtitle: Text(settings.gstin ?? 'Not set'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _push(context, ref, const GstSettingsScreen()),
               ),
               ListTile(
-                leading: const Icon(Icons.account_balance_outlined),
+                leading: const Icon(LucideIcons.landmark),
                 title: const Text('Bank Details'),
                 subtitle: Text(settings.hasBankDetails ? 'Configured' : 'Not set'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _push(context, ref, const BankSettingsScreen()),
               ),
               ListTile(
-                leading: const Icon(Icons.payments_outlined),
+                leading: const Icon(LucideIcons.wallet),
                 title: const Text('Payment Methods'),
                 subtitle: const Text('Which payment options tenants see'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _push(context, ref, const PaymentMethodsSettingsScreen()),
               ),
               ListTile(
-                leading: const Icon(Icons.credit_card_outlined),
+                leading: const Icon(LucideIcons.credit_card),
                 title: const Text('Razorpay'),
                 subtitle: Text(settings.razorpayEnabled ? 'Enabled' : 'Disabled'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _push(context, ref, const RazorpaySettingsScreen()),
               ),
               _sectionLabel(context, 'Notifications'),
               ListTile(
-                leading: const Icon(Icons.email_outlined),
+                leading: const Icon(LucideIcons.mail),
                 title: const Text('Email (SMTP)'),
                 subtitle: Text(settings.smtpEnabled || settings.smtp2goEnabled ? 'Enabled' : 'Disabled'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _push(context, ref, const EmailSettingsScreen()),
               ),
               ListTile(
-                leading: const Icon(Icons.sms_outlined),
+                leading: const Icon(LucideIcons.message_square),
                 title: const Text('SMS'),
                 subtitle: Text(settings.smsEnabled ? 'Enabled' : 'Disabled'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _push(context, ref, const SmsSettingsScreen()),
               ),
               ListTile(
-                leading: const Icon(Icons.chat_outlined),
+                leading: const Icon(LucideIcons.message_circle),
                 title: const Text('WhatsApp'),
                 subtitle: Text(settings.whatsappEnabled ? 'Enabled' : 'Disabled'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _push(context, ref, const WhatsappSettingsScreen()),
               ),
             ],

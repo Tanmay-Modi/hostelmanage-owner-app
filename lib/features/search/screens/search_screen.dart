@@ -13,16 +13,17 @@ import '../../notices/screens/notices_screen.dart';
 import '../../payments/screens/payments_screen.dart';
 import '../../rooms/screens/room_detail_screen.dart';
 import '../../tenants/screens/tenant_detail_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 const _categoryIcons = {
-  'Tenants': Icons.person_outline,
-  'Floors': Icons.layers_outlined,
-  'Rooms': Icons.meeting_room_outlined,
-  'Beds': Icons.bed_outlined,
-  'Bookings': Icons.event_available_outlined,
-  'Complaints': Icons.report_problem_outlined,
-  'Notices': Icons.campaign_outlined,
-  'Payments': Icons.payments_outlined,
+  'Tenants': LucideIcons.user,
+  'Floors': LucideIcons.layers,
+  'Rooms': LucideIcons.door_closed,
+  'Beds': LucideIcons.bed,
+  'Bookings': LucideIcons.calendar_check,
+  'Complaints': LucideIcons.triangle_exclamation_point,
+  'Notices': LucideIcons.megaphone,
+  'Payments': LucideIcons.wallet,
 };
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -102,7 +103,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         actions: [
           if (_controller.text.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.clear),
+              icon: const Icon(LucideIcons.x),
               onPressed: () {
                 _controller.clear();
                 _onChanged('');
@@ -131,7 +132,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ),
                       for (final item in group.items)
                         ListTile(
-                          leading: Icon(_categoryIcons[group.category] ?? Icons.search),
+                          leading: Icon(_categoryIcons[group.category] ?? LucideIcons.search),
                           title: Text(item.label),
                           subtitle: item.sublabel != null ? Text(item.sublabel!) : null,
                           onTap: () => _openItem(context, group.category, item),

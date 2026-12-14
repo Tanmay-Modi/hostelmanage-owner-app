@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/staff_providers.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 /// Phone-entry step of Staff-mode login — any signed-in Staff member
 /// (caretaker/cook/security/etc.), not the hostel owner. See
@@ -62,7 +63,7 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.qr_code_scanner, size: 56, color: Colors.indigo),
+              const Icon(LucideIcons.scan_line, size: 56, color: Colors.indigo),
               const SizedBox(height: 16),
               const Text('Staff Sign In', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),

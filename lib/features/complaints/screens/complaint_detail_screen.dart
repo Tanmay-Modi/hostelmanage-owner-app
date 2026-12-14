@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 final _complaintDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(complaintRepositoryProvider).get(id);
@@ -159,7 +160,7 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
                           decoration: const InputDecoration(hintText: 'Write a reply...'),
                         ),
                       ),
-                      IconButton(icon: const Icon(Icons.send), onPressed: _busy ? null : _sendReply),
+                      IconButton(icon: const Icon(LucideIcons.send), onPressed: _busy ? null : _sendReply),
                     ],
                   ),
                 ),

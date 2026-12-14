@@ -10,6 +10,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'book_visit_form_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class BookVisitsScreen extends ConsumerStatefulWidget {
   const BookVisitsScreen({super.key});
@@ -56,18 +57,18 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Visit Bookings')),
-      floatingActionButton: FloatingActionButton(onPressed: _openForm, child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(onPressed: _openForm, child: const Icon(LucideIcons.plus)),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(bookVisitsProvider.future),
         child: AsyncListView<VisitBooking>(
           asyncValue: visitsAsync,
-          emptyIcon: Icons.event_outlined,
+          emptyIcon: LucideIcons.calendar,
           emptyMessage: 'No visits scheduled yet. Tap + to schedule one.',
           separator: false,
           itemBuilder: (context, visit) {
             final isBusy = _busyId == visit.id;
             return AppListCard(
-              leading: const AppListIcon(icon: Icons.event_outlined),
+              leading: const AppListIcon(icon: LucideIcons.calendar),
               title: visit.visitorName,
               subtitle: '${visit.mobileNumber} · ${visit.visitDate} ${visit.visitTime}',
               trailing: isBusy
@@ -86,8 +87,8 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).approve(visit.id))),
-            IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _confirmReject(visit)),
+            IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).approve(visit.id))),
+            IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _confirmReject(visit)),
           ],
         );
       case 'approved':

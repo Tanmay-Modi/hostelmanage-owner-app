@@ -7,6 +7,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'visitor_request_detail_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class VisitorRequestsScreen extends ConsumerWidget {
   const VisitorRequestsScreen({super.key});
@@ -21,11 +22,11 @@ class VisitorRequestsScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(visitorRequestsProvider.future),
         child: AsyncListView<VisitorRequest>(
           asyncValue: requestsAsync,
-          emptyIcon: Icons.how_to_reg_outlined,
+          emptyIcon: LucideIcons.user_check,
           emptyMessage: 'No visitor requests yet.',
           separator: false,
           itemBuilder: (context, request) => AppListCard(
-            leading: const AppListIcon(icon: Icons.how_to_reg_outlined),
+            leading: const AppListIcon(icon: LucideIcons.user_check),
             title: '${request.visitorName} → ${request.tenantName}',
             subtitle: '${request.visitDate} · ${request.arrivalTime}-${request.departureTime}',
             trailing: StatusChip(label: request.status, color: statusColor(request.status)),

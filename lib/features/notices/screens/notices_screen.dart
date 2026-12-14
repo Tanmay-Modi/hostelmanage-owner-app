@@ -8,6 +8,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'notice_form_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class NoticesScreen extends ConsumerWidget {
   const NoticesScreen({super.key});
@@ -23,17 +24,17 @@ class NoticesScreen extends ConsumerWidget {
           final posted = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const NoticeFormScreen()));
           if (posted == true) ref.invalidate(noticesProvider);
         },
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(noticesProvider.future),
         child: AsyncListView<Notice>(
           asyncValue: noticesAsync,
-          emptyIcon: Icons.campaign_outlined,
+          emptyIcon: LucideIcons.megaphone,
           emptyMessage: 'No notices posted yet. Tap + to post one.',
           separator: false,
           itemBuilder: (context, notice) => AppListCard(
-            leading: const AppListIcon(icon: Icons.campaign_outlined),
+            leading: const AppListIcon(icon: LucideIcons.megaphone),
             title: notice.title,
             subtitle: '${noticeTypes[notice.type] ?? notice.type} · ${noticePriorities[notice.priority] ?? notice.priority} priority',
             trailing: Row(
@@ -41,7 +42,7 @@ class NoticesScreen extends ConsumerWidget {
               children: [
                 StatusChip(label: notice.isExpired ? 'Expired' : notice.status, color: statusColor(notice.isExpired ? 'expired' : notice.status)),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 20),
+                  icon: const Icon(LucideIcons.trash, size: 20),
                   onPressed: () async {
                     final confirmed = await confirmDelete(context, title: 'Delete this notice?');
                     if (!confirmed) return;

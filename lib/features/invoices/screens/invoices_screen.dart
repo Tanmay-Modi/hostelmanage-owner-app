@@ -7,6 +7,7 @@ import '../../../data/models/invoice.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class InvoicesScreen extends ConsumerWidget {
   const InvoicesScreen({super.key});
@@ -21,11 +22,11 @@ class InvoicesScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(invoicesProvider.future),
         child: AsyncListView<Invoice>(
           asyncValue: invoicesAsync,
-          emptyIcon: Icons.receipt_long_outlined,
+          emptyIcon: LucideIcons.receipt,
           emptyMessage: 'No invoices yet.',
           separator: false,
           itemBuilder: (context, invoice) => AppListCard(
-            leading: const AppListIcon(icon: Icons.receipt_long_outlined),
+            leading: const AppListIcon(icon: LucideIcons.receipt),
             title: invoice.invoiceNumber,
             subtitle: '${invoice.tenantName} · Due ${invoice.dueDate}',
             trailing: Column(

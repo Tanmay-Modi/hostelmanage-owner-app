@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import 'staff_form_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class StaffScreen extends ConsumerStatefulWidget {
   const StaffScreen({super.key});
@@ -50,25 +51,25 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
           final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const StaffFormScreen()));
           if (saved == true) ref.invalidate(staffProvider);
         },
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(staffProvider.future),
         child: AsyncListView<Staff>(
           asyncValue: staffAsync,
-          emptyIcon: Icons.badge_outlined,
+          emptyIcon: LucideIcons.badge_check,
           emptyMessage: 'No staff members yet. Tap + to add one.',
           separator: false,
           itemBuilder: (context, staff) {
             final isBusy = _busyId == staff.id;
             return AppListCard(
-              leading: const AppListIcon(icon: Icons.badge_outlined),
+              leading: const AppListIcon(icon: LucideIcons.badge_check),
               title: staff.fullName,
               subtitle: '${staff.role}${staff.phone != null ? ' · ${staff.phone}' : ''}',
               trailing: isBusy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 20),
+                      icon: const Icon(LucideIcons.trash, size: 20),
                       onPressed: () => _delete(staff),
                     ),
             );

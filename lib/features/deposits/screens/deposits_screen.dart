@@ -7,6 +7,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'record_deposit_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class DepositsScreen extends ConsumerWidget {
   const DepositsScreen({super.key});
@@ -21,17 +22,17 @@ class DepositsScreen extends ConsumerWidget {
         onPressed: () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => const RecordDepositScreen()))
             .then((_) => ref.invalidate(depositsProvider)),
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(depositsProvider.future),
         child: AsyncListView<Deposit>(
           asyncValue: depositsAsync,
-          emptyIcon: Icons.savings_outlined,
+          emptyIcon: LucideIcons.piggy_bank,
           emptyMessage: 'No deposits recorded yet. Tap + to add one.',
           separator: false,
           itemBuilder: (context, deposit) => AppListCard(
-            leading: const AppListIcon(icon: Icons.savings_outlined),
+            leading: const AppListIcon(icon: LucideIcons.piggy_bank),
             title: deposit.tenantName,
             subtitle: 'Collected ${deposit.collectedOn} via ${deposit.paymentMethod}',
             trailing: Column(

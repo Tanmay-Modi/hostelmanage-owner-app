@@ -8,6 +8,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'ac_meter_form_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class AcMetersScreen extends ConsumerWidget {
   const AcMetersScreen({super.key});
@@ -39,17 +40,17 @@ class AcMetersScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('AC Meters')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(context, ref),
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(acMetersProvider.future),
         child: AsyncListView<AcMeter>(
           asyncValue: metersAsync,
-          emptyIcon: Icons.ac_unit_outlined,
+          emptyIcon: LucideIcons.wind,
           emptyMessage: 'No AC meter readings yet. Tap + to add one.',
           separator: false,
           itemBuilder: (context, meter) => AppListCard(
-            leading: const AppListIcon(icon: Icons.ac_unit_outlined),
+            leading: const AppListIcon(icon: LucideIcons.wind),
             title: '${meter.meterCode} — Room ${meter.roomNumber}',
             subtitle: '${meter.unitsConsumed.toStringAsFixed(1)} units · ${meter.readingDate}',
             onTap: () => _openForm(context, ref, existing: meter),

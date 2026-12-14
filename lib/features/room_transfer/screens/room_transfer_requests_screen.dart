@@ -11,6 +11,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class RoomTransferRequestsScreen extends ConsumerStatefulWidget {
   const RoomTransferRequestsScreen({super.key});
@@ -95,13 +96,13 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
         onRefresh: () => ref.refresh(roomTransferRequestsProvider.future),
         child: AsyncListView<RoomTransferRequest>(
           asyncValue: requestsAsync,
-          emptyIcon: Icons.swap_horiz,
+          emptyIcon: LucideIcons.arrow_left_right,
           emptyMessage: 'No room transfer requests.',
           separator: false,
           itemBuilder: (context, request) {
             final isBusy = _busyId == request.id;
             return AppListCard(
-              leading: const AppListIcon(icon: Icons.swap_horiz),
+              leading: const AppListIcon(icon: LucideIcons.arrow_left_right),
               title: request.tenantName,
               subtitle: 'From Room ${request.currentRoomNumber}${request.requestedRoomType != null ? ' → ${request.requestedRoomType}' : ''}',
               trailing: isBusy
@@ -110,8 +111,8 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
                       ? Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request)),
-                            IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request)),
+                            IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _approve(request)),
+                            IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _reject(request)),
                           ],
                         )
                       : StatusChip(label: request.statusLabel, color: statusColor(request.status)),

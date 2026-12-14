@@ -8,6 +8,7 @@ import '../../../data/models/gallery_image.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class GalleryScreen extends ConsumerStatefulWidget {
   const GalleryScreen({super.key});
@@ -45,14 +46,14 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
         onPressed: _uploading ? null : _pickAndUpload,
         child: _uploading
             ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-            : const Icon(Icons.add_a_photo_outlined),
+            : const Icon(LucideIcons.camera),
       ),
       body: imagesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text(friendlyErrorMessage(err, 'Failed to load gallery.'))),
         data: (images) {
           if (images.isEmpty) {
-            return const EmptyState(icon: Icons.photo_library_outlined, message: 'No photos yet. Tap the camera button to upload.');
+            return const EmptyState(icon: LucideIcons.image, message: 'No photos yet. Tap the camera button to upload.');
           }
           return RefreshIndicator(
             onRefresh: () => ref.refresh(galleryImagesProvider.future),
@@ -84,7 +85,7 @@ class _GalleryTile extends ConsumerWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(image.imageUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black12, child: Icon(Icons.broken_image_outlined))),
+          Image.network(image.imageUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black12, child: Icon(LucideIcons.image_off))),
           if (image.isCover)
             const Positioned(
               top: 6,
@@ -95,7 +96,7 @@ class _GalleryTile extends ConsumerWidget {
             top: 2,
             right: 2,
             child: PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, color: Colors.white),
+              icon: const Icon(LucideIcons.ellipsis_vertical, color: Colors.white),
               onSelected: (action) async {
                 if (action == 'cover') {
                   await ref.read(galleryRepositoryProvider).setCover(image.id);

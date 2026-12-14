@@ -7,6 +7,7 @@ import '../../invoices/screens/create_invoice_screen.dart';
 import '../../payments/screens/record_payment_screen.dart';
 import 'add_edit_tenant_screen.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 final _tenantDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(tenantRepositoryProvider).get(id);
@@ -27,7 +28,7 @@ class TenantDetailScreen extends ConsumerWidget {
         actions: [
           tenantAsync.maybeWhen(
             data: (tenant) => IconButton(
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(LucideIcons.pencil),
               onPressed: () => Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => AddEditTenantScreen(tenant: tenant)))
                   .then((_) => ref.invalidate(_tenantDetailProvider(tenantId))),
@@ -48,7 +49,7 @@ class TenantDetailScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               if (tenant.activeBooking != null) ...[
                 AppListCard(
-                  leading: const AppListIcon(icon: Icons.meeting_room_outlined),
+                  leading: const AppListIcon(icon: LucideIcons.door_closed),
                   title: 'Room ${tenant.activeBooking!.roomNumber}',
                   subtitle: 'Checked in ${tenant.activeBooking!.checkIn}',
                   trailing: Text('₹${tenant.activeBooking!.monthlyRent.toStringAsFixed(0)}/mo'),

@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../settings/screens/settings_screen.dart';
 import 'edit_profile_screen.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -20,7 +21,7 @@ class ProfileScreen extends ConsumerWidget {
         actions: [
           profileAsync.maybeWhen(
             data: (profile) => IconButton(
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(LucideIcons.pencil),
               onPressed: () => Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => EditProfileScreen(profile: profile)))
                   .then((_) => ref.invalidate(ownerProfileProvider)),
@@ -28,7 +29,7 @@ class ProfileScreen extends ConsumerWidget {
             orElse: () => const SizedBox.shrink(),
           ),
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.red),
+            icon: const Icon(LucideIcons.log_out, color: Colors.red),
             tooltip: 'Log out',
             onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),
           ),
@@ -69,10 +70,10 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: 24),
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.settings_outlined),
+                  leading: const Icon(LucideIcons.settings),
                   title: const Text('Settings'),
                   subtitle: const Text('GST, bank, payments, email, SMS, WhatsApp'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(LucideIcons.chevron_right),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
                 ),
               ),

@@ -7,6 +7,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'kyc_detail_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class KycScreen extends ConsumerWidget {
   const KycScreen({super.key});
@@ -21,11 +22,11 @@ class KycScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(kycDocumentsProvider.future),
         child: AsyncListView<KycDocument>(
           asyncValue: kycAsync,
-          emptyIcon: Icons.badge_outlined,
+          emptyIcon: LucideIcons.badge_check,
           emptyMessage: 'No KYC documents yet.',
           separator: false,
           itemBuilder: (context, doc) => AppListCard(
-            leading: const AppListIcon(icon: Icons.badge_outlined),
+            leading: const AppListIcon(icon: LucideIcons.badge_check),
             title: doc.tenantName,
             trailing: StatusChip(label: doc.overallStatus, color: statusColor(doc.overallStatus)),
             onTap: () => Navigator.of(context)

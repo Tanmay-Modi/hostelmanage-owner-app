@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/bed_occupancy_grid.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'room_form_dialog.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 final _roomDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(roomRepositoryProvider).get(id);
@@ -84,8 +87,8 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
       appBar: AppBar(
         title: const Text('Room Detail'),
         actions: [
-          IconButton(icon: const Icon(Icons.edit_outlined), onPressed: _edit),
-          IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
+          IconButton(icon: const Icon(LucideIcons.pencil), onPressed: _edit),
+          IconButton(icon: const Icon(LucideIcons.trash), onPressed: _delete),
         ],
       ),
       body: roomAsync.when(
@@ -111,7 +114,30 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
               const SizedBox(height: 12),
               Text(room.description!),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.lg),
+            Consumer(
+              builder: (context, ref, _) {
+                final bedsAsync = ref.watch(bedsProvider);
+                return bedsAsync.maybeWhen(
+                  data: (allBeds) {
+                    final roomBeds = allBeds.where((b) => b.roomId == room.id).toList();
+                    if (roomBeds.isEmpty) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Beds', style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: AppSpacing.sm),
+                        BedOccupancyGrid(beds: roomBeds),
+                        const SizedBox(height: AppSpacing.sm),
+                        const BedOccupancyLegend(),
+                        const SizedBox(height: AppSpacing.lg),
+                      ],
+                    );
+                  },
+                  orElse: () => const SizedBox.shrink(),
+                );
+              },
+            ),
             if (room.status != 'maintenance')
               OutlinedButton(onPressed: _setMaintenance, child: const Text('Mark as Under Maintenance')),
           ],

@@ -7,6 +7,7 @@ import '../../../data/models/app_notification.dart';
 import '../../../shared/utils/error_message.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -64,13 +65,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         onRefresh: () => ref.refresh(notificationsProvider.future),
         child: AsyncListView<AppNotification>(
           asyncValue: notificationsAsync,
-          emptyIcon: Icons.notifications_none,
+          emptyIcon: LucideIcons.bell,
           emptyMessage: 'No notifications yet.',
           separator: false,
           itemBuilder: (context, notification) => AppListCard(
             highlighted: !notification.isRead,
             leading: AppListIcon(
-              icon: notification.isRead ? Icons.notifications_none : Icons.notifications_active,
+              icon: notification.isRead ? LucideIcons.bell : LucideIcons.bell_ring,
               color: notification.isRead ? AppColors.textSecondary : AppColors.primary,
             ),
             title: notification.title,

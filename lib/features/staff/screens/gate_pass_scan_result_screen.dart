@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/repositories/gate_pass_scan_source.dart';
 import '../../../data/models/gate_pass_scan_result.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class GatePassScanResultScreen extends ConsumerStatefulWidget {
   const GatePassScanResultScreen({super.key, required this.qrToken, required this.source});
@@ -74,7 +75,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.cancel_outlined, size: 72, color: Colors.red),
+                    const Icon(LucideIcons.circle_x, size: 72, color: Colors.red),
                     const SizedBox(height: 16),
                     const Text('Invalid QR Code', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
@@ -107,7 +108,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.verified_outlined, color: statusColor),
+                    Icon(LucideIcons.shield_check, color: statusColor),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -137,7 +138,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    icon: const Icon(Icons.logout),
+                    icon: const Icon(LucideIcons.log_out),
                     label: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: _acting ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Check Out'),
@@ -149,7 +150,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    icon: const Icon(Icons.login),
+                    icon: const Icon(LucideIcons.log_in),
                     label: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: _acting ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Check In'),

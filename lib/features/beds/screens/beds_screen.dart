@@ -9,6 +9,7 @@ import '../../../shared/widgets/status_chip.dart';
 import 'bed_bulk_create_form_screen.dart';
 import 'bed_create_form_screen.dart';
 import 'bed_detail_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class BedsScreen extends ConsumerWidget {
   const BedsScreen({super.key});
@@ -20,12 +21,12 @@ class BedsScreen extends ConsumerWidget {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.bed_outlined),
+              leading: const Icon(LucideIcons.bed),
               title: const Text('Add a single bed'),
               onTap: () => Navigator.pop(ctx, 'single'),
             ),
             ListTile(
-              leading: const Icon(Icons.library_add_outlined),
+              leading: const Icon(LucideIcons.layers),
               title: const Text('Add multiple beds (bulk)'),
               onTap: () => Navigator.pop(ctx, 'bulk'),
             ),
@@ -52,17 +53,17 @@ class BedsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Beds')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddMenu(context, ref),
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(bedsProvider.future),
         child: AsyncListView<Bed>(
           asyncValue: bedsAsync,
-          emptyIcon: Icons.bed_outlined,
+          emptyIcon: LucideIcons.bed,
           emptyMessage: 'No beds found for your property. Tap + to add one.',
           separator: false,
           itemBuilder: (context, bed) => AppListCard(
-            leading: const AppListIcon(icon: Icons.bed_outlined),
+            leading: const AppListIcon(icon: LucideIcons.bed),
             title: 'Room ${bed.roomNumber} — Bed ${bed.bedCode}',
             subtitle: '₹${bed.monthlyRent.toStringAsFixed(0)}/mo',
             trailing: StatusChip(label: bed.status ?? '', color: statusColor(bed.status ?? '')),

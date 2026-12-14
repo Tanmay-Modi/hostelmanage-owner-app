@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class SubscriptionScreen extends ConsumerWidget {
   const SubscriptionScreen({super.key});
@@ -59,7 +60,7 @@ class SubscriptionScreen extends ConsumerWidget {
                   const Padding(padding: EdgeInsets.all(16), child: Text('No payments recorded yet.'))
                 else
                   ...status.payments.map((p) => AppListCard(
-                        leading: const AppListIcon(icon: Icons.workspace_premium_outlined),
+                        leading: const AppListIcon(icon: LucideIcons.crown),
                         title: '₹${p.amount.toStringAsFixed(0)}',
                         subtitle: p.paidAt ?? '—',
                         trailing: StatusChip(label: p.status, color: statusColor(p.status)),

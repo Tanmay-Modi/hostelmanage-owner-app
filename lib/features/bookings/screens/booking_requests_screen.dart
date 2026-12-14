@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/booking.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class BookingRequestsScreen extends ConsumerStatefulWidget {
   const BookingRequestsScreen({super.key});
@@ -68,13 +69,13 @@ class _BookingRequestsScreenState extends ConsumerState<BookingRequestsScreen> {
         onRefresh: () => ref.refresh(pendingBookingsProvider.future),
         child: AsyncListView<Booking>(
           asyncValue: bookingsAsync,
-          emptyIcon: Icons.event_available_outlined,
+          emptyIcon: LucideIcons.calendar_check,
           emptyMessage: 'No pending booking requests.',
           separator: false,
           itemBuilder: (context, booking) {
             final isBusy = _busyId == booking.id;
             return AppListCard(
-              leading: const AppListIcon(icon: Icons.event_available_outlined),
+              leading: const AppListIcon(icon: LucideIcons.calendar_check),
               title: booking.tenantName,
               subtitle: 'Room ${booking.roomNumber} · Check-in ${booking.checkIn} · ₹${booking.monthlyRent.toStringAsFixed(0)}/mo',
               trailing: isBusy
@@ -82,8 +83,8 @@ class _BookingRequestsScreenState extends ConsumerState<BookingRequestsScreen> {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(booking)),
-                        IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(booking)),
+                        IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _approve(booking)),
+                        IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _reject(booking)),
                       ],
                     ),
             );

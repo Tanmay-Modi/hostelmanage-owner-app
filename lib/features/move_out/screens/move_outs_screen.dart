@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/move_out_request.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class MoveOutsScreen extends ConsumerStatefulWidget {
   const MoveOutsScreen({super.key});
@@ -68,13 +69,13 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
         onRefresh: () => ref.refresh(moveOutRequestsProvider.future),
         child: AsyncListView<MoveOutRequest>(
           asyncValue: requestsAsync,
-          emptyIcon: Icons.logout_outlined,
+          emptyIcon: LucideIcons.log_out,
           emptyMessage: 'No pending move-out requests.',
           separator: false,
           itemBuilder: (context, request) {
             final isBusy = _busyId == request.id;
             return AppListCard(
-              leading: const AppListIcon(icon: Icons.logout_outlined),
+              leading: const AppListIcon(icon: LucideIcons.log_out),
               title: request.tenantName,
               subtitle: 'Room ${request.roomNumber} · Requested for ${request.requestedDate ?? '-'}',
               trailing: isBusy
@@ -82,8 +83,8 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request.id)),
-                        IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request.id)),
+                        IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _approve(request.id)),
+                        IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _reject(request.id)),
                       ],
                     ),
             );

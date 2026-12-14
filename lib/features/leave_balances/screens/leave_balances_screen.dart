@@ -5,6 +5,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/leave_balance.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class LeaveBalancesScreen extends ConsumerWidget {
   const LeaveBalancesScreen({super.key});
@@ -19,11 +20,11 @@ class LeaveBalancesScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(leaveBalancesProvider.future),
         child: AsyncListView<LeaveBalance>(
           asyncValue: balancesAsync,
-          emptyIcon: Icons.event_busy_outlined,
+          emptyIcon: LucideIcons.calendar_x,
           emptyMessage: 'No leave balances configured yet.',
           separator: false,
           itemBuilder: (context, balance) => AppListCard(
-            leading: const AppListIcon(icon: Icons.event_busy_outlined),
+            leading: const AppListIcon(icon: LucideIcons.calendar_x),
             title: '${balance.staffName} · ${balance.leaveType}',
             subtitle: 'Allocated: ${balance.allocated.toStringAsFixed(0)} · Used: ${balance.used.toStringAsFixed(0)} · Pending: ${balance.pending.toStringAsFixed(0)}',
             trailing: Text(

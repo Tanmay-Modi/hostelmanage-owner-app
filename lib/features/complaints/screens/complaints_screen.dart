@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/complaint.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/icon_tile.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'complaint_detail_screen.dart';
 
@@ -21,11 +23,14 @@ class ComplaintsScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(complaintsProvider.future),
         child: AsyncListView<Complaint>(
           asyncValue: complaintsAsync,
-          emptyIcon: Icons.report_problem_outlined,
+          emptyIcon: LucideIcons.triangle_exclamation_point,
           emptyMessage: 'No complaints yet.',
           separator: false,
           itemBuilder: (context, complaint) => AppListCard(
-            leading: const AppListIcon(icon: Icons.report_problem_outlined),
+            leading: IconTile(
+              icon: LucideIcons.triangle_exclamation_point,
+              tileColor: complaint.status == 'open' || complaint.status == 'pending' ? TileColor.red : TileColor.slate,
+            ),
             title: complaint.subject,
             subtitle: '${complaint.tenantName} · ${complaint.category}',
             trailing: StatusChip(label: complaint.statusLabel, color: statusColor(complaint.status)),

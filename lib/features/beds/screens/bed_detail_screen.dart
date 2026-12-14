@@ -10,6 +10,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'bed_edit_form_screen.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 final _bedDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(bedRepositoryProvider).get(id);
@@ -135,7 +136,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(LucideIcons.pencil),
                   onPressed: () async {
                     final saved = await Navigator.of(context).push<bool>(
                       MaterialPageRoute(builder: (_) => BedEditFormScreen(bed: bed)),
@@ -143,7 +144,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
                     if (saved == true) _refresh();
                   },
                 ),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
+                IconButton(icon: const Icon(LucideIcons.trash), onPressed: _delete),
               ],
             ),
             orElse: () => const SizedBox.shrink(),
@@ -167,7 +168,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
               if (bed.activeTenantName != null) ...[
                 const SizedBox(height: AppSpacing.md),
                 AppListCard(
-                  leading: const AppListIcon(icon: Icons.person_outline),
+                  leading: const AppListIcon(icon: LucideIcons.user),
                   title: 'Current tenant',
                   subtitle: bed.activeTenantName!,
                 ),

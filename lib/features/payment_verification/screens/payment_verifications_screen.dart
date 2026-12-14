@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/payment_verification.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class PaymentVerificationsScreen extends ConsumerStatefulWidget {
   const PaymentVerificationsScreen({super.key});
@@ -68,13 +69,13 @@ class _PaymentVerificationsScreenState extends ConsumerState<PaymentVerification
         onRefresh: () => ref.refresh(paymentVerificationsProvider.future),
         child: AsyncListView<PaymentVerificationItem>(
           asyncValue: itemsAsync,
-          emptyIcon: Icons.verified_outlined,
+          emptyIcon: LucideIcons.shield_check,
           emptyMessage: 'No payments awaiting verification.',
           separator: false,
           itemBuilder: (context, item) {
             final isBusy = _busyId == item.id;
             return AppListCard(
-              leading: const AppListIcon(icon: Icons.verified_outlined),
+              leading: const AppListIcon(icon: LucideIcons.shield_check),
               title: item.tenantName,
               subtitle: 'Room ${item.roomNumber} · ₹${item.amount.toStringAsFixed(0)} via ${item.paymentMethod ?? '-'}'
                   '${item.transactionId != null ? ' · Txn ${item.transactionId}' : ''}',
@@ -83,8 +84,8 @@ class _PaymentVerificationsScreenState extends ConsumerState<PaymentVerification
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(item)),
-                        IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(item)),
+                        IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _approve(item)),
+                        IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _reject(item)),
                       ],
                     ),
             );

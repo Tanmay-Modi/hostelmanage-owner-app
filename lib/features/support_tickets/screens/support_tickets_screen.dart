@@ -8,6 +8,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'support_ticket_detail_screen.dart';
 import 'support_ticket_form_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class SupportTicketsScreen extends ConsumerWidget {
   const SupportTicketsScreen({super.key});
@@ -23,17 +24,17 @@ class SupportTicketsScreen extends ConsumerWidget {
           final created = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const SupportTicketFormScreen()));
           if (created == true) ref.invalidate(supportTicketsProvider);
         },
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(supportTicketsProvider.future),
         child: AsyncListView<SupportTicket>(
           asyncValue: ticketsAsync,
-          emptyIcon: Icons.support_agent_outlined,
+          emptyIcon: LucideIcons.life_buoy,
           emptyMessage: 'No support tickets yet. Tap + to raise one.',
           separator: false,
           itemBuilder: (context, ticket) => AppListCard(
-            leading: const AppListIcon(icon: Icons.support_agent_outlined),
+            leading: const AppListIcon(icon: LucideIcons.life_buoy),
             title: ticket.title,
             subtitle: 'Priority: ${supportTicketPriorities[ticket.priority] ?? ticket.priority}',
             trailing: StatusChip(label: ticket.status, color: statusColor(ticket.status)),

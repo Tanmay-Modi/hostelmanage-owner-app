@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import 'floor_form_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class FloorsScreen extends ConsumerWidget {
   const FloorsScreen({super.key});
@@ -27,17 +28,17 @@ class FloorsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Floors')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(context, ref),
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(floorsProvider.future),
         child: AsyncListView<Floor>(
           asyncValue: floorsAsync,
-          emptyIcon: Icons.layers_outlined,
+          emptyIcon: LucideIcons.layers,
           emptyMessage: 'No floors yet. Tap + to add one.',
           separator: false,
           itemBuilder: (context, floor) => AppListCard(
-            leading: const AppListIcon(icon: Icons.layers_outlined, color: Colors.indigo),
+            leading: const AppListIcon(icon: LucideIcons.layers, color: Colors.indigo),
             title: floor.label,
             subtitle: '${floor.roomCount} room${floor.roomCount == 1 ? '' : 's'}'
                 '${floor.totalRooms != null ? ' of ${floor.totalRooms}' : ''}',

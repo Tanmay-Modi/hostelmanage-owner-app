@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/repositories/gate_pass_scan_source.dart';
 import 'gate_pass_scan_result_screen.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 /// Scans a tenant's gate-pass QR code and hands off to
 /// [GatePassScanResultScreen], which actually validates it against the
@@ -68,7 +69,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             icon: ValueListenableBuilder(
               valueListenable: _controller,
               builder: (context, state, child) {
-                return Icon(state.torchState == TorchState.on ? Icons.flash_on : Icons.flash_off);
+                return Icon(state.torchState == TorchState.on ? LucideIcons.zap : LucideIcons.zap_off);
               },
             ),
             onPressed: () => _controller.toggleTorch(),

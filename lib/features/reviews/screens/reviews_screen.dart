@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/review.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class ReviewsScreen extends ConsumerStatefulWidget {
   const ReviewsScreen({super.key});
@@ -57,7 +58,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
         onRefresh: () => ref.refresh(reviewsProvider.future),
         child: AsyncListView<Review>(
           asyncValue: reviewsAsync,
-          emptyIcon: Icons.star_outline,
+          emptyIcon: LucideIcons.star,
           emptyMessage: 'No reviews yet.',
           separator: false,
           itemBuilder: (context, review) {
@@ -74,7 +75,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.star, color: Colors.amber, size: 18),
+                            const Icon(LucideIcons.star, color: Colors.amber, size: 18),
                             Text(' ${review.rating.toStringAsFixed(1)} · ${review.tenantName}'),
                           ],
                         ),

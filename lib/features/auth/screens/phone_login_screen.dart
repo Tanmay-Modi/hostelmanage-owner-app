@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/auth_hero_header.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class PhoneLoginScreen extends ConsumerStatefulWidget {
   const PhoneLoginScreen({super.key});
@@ -127,7 +128,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Mobile number',
                         hintText: '9876543210',
-                        prefixIcon: Icon(Icons.phone_outlined),
+                        prefixIcon: Icon(LucideIcons.phone),
                       ),
                       validator: (value) {
                         final digits = (value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
@@ -140,9 +141,9 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        _channelOption(value: 'whatsapp', icon: Icons.chat_bubble_outline, label: 'WhatsApp', recommended: true),
+                        _channelOption(value: 'whatsapp', icon: LucideIcons.message_circle, label: 'WhatsApp', recommended: true),
                         const SizedBox(width: 10),
-                        _channelOption(value: 'sms', icon: Icons.sms_outlined, label: 'SMS'),
+                        _channelOption(value: 'sms', icon: LucideIcons.message_square, label: 'SMS'),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),

@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/floor.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 import '../../../shared/utils/error_message.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 class FloorFormScreen extends ConsumerStatefulWidget {
   const FloorFormScreen({super.key, this.floor});
@@ -121,7 +122,7 @@ class _FloorFormScreenState extends ConsumerState<FloorFormScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text('Amenities', style: TextStyle(fontWeight: FontWeight.w600)),
-            TextButton.icon(onPressed: _addNewAmenity, icon: const Icon(Icons.add, size: 18), label: const Text('New')),
+            TextButton.icon(onPressed: _addNewAmenity, icon: const Icon(LucideIcons.plus, size: 18), label: const Text('New')),
           ],
         ),
         amenitiesAsync.when(
