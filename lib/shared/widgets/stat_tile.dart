@@ -1,36 +1,75 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import 'icon_tile.dart';
 
-/// A single "stat at a glance" card — big value, small label, optional icon.
-/// Used by the Dashboard's stats strip and the Reports summary grid.
+/// A single "stat at a glance" card — icon chip, big tabular-nums value,
+/// small muted label, optional tap-through chevron. Used by the Dashboard's
+/// occupancy/vacancy tiles, "needs attention" alerts, the Operations hub
+/// counts, and the Reports summary grid.
 class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.label, required this.value, this.icon, this.valueColor});
+  const StatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.icon,
+    this.tileColor = TileColor.indigo,
+    this.valueColor,
+    this.onTap,
+  });
 
   final String label;
   final String value;
   final IconData? icon;
+  final TileColor tileColor;
+
+  /// Overrides the value text color (and the icon chip's tint) — used for a
+  /// "needs attention" tile that should always read as a warning/danger
+  /// regardless of [tileColor].
   final Color? valueColor;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 18, color: valueColor ?? AppColors.primary),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            Text(
-              value,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: valueColor ?? AppColors.primary),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: AppShadows.card,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    if (icon != null)
+                      valueColor != null
+                          ? IconTile.custom(icon: icon!, color: valueColor!, size: 36)
+                          : IconTile(icon: icon!, tileColor: tileColor, size: 36),
+                    if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.textTertiary, size: 20),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  value,
+                  style: kTabularNums.copyWith(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: valueColor ?? AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-          ],
+          ),
         ),
       ),
     );

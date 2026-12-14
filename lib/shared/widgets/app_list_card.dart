@@ -31,34 +31,40 @@ class AppListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-      child: Card(
-        color: highlighted ? AppColors.primary.withValues(alpha: 0.05) : null,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                if (leading != null) ...[leading!, const SizedBox(width: AppSpacing.md)],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: titleStyle ?? const TextStyle(fontWeight: FontWeight.w600)),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(subtitle!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: highlighted ? AppColors.primarySoft : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          boxShadow: AppShadows.card,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  if (leading != null) ...[leading!, const SizedBox(width: AppSpacing.md)],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: titleStyle ?? const TextStyle(fontWeight: FontWeight.w700)),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(subtitle!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                if (trailing != null) ...[const SizedBox(width: AppSpacing.sm), trailing!],
-                if (onTap != null && trailing == null) ...[
-                  const SizedBox(width: AppSpacing.sm),
-                  const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
+                  if (trailing != null) ...[const SizedBox(width: AppSpacing.sm), trailing!],
+                  if (onTap != null && trailing == null) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -78,9 +84,9 @@ class AppListIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
       child: Icon(icon, color: color, size: 20),
     );
   }
