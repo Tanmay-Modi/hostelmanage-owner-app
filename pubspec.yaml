@@ -44,8 +44,8 @@ dependencies:
   google_fonts: ^6.2.1
   image_picker: ^1.2.4
   mobile_scanner: ^7.1.2
-  lucide_icons: ^0.257.0
   flutter_slidable: ^5.2.0
+  flutter_lucide: ^1.91.0
 
 dev_dependencies:
   flutter_test:

@@ -42,13 +42,23 @@ import '../repositories/tenant_repository.dart';
 import '../repositories/visit_booking_repository.dart';
 import '../repositories/visitor_request_repository.dart';
 import 'auth_providers.dart';
+import 'property_providers.dart';
 
-/// The single property this app assumes an owner has (see [paymentsProvider]'s
-/// doc comment) — resolved once here so every property-scoped repository
-/// call shares the same lookup instead of re-deriving it.
+/// The property every property-scoped repository call is currently scoped
+/// to — the owner's explicitly chosen "active" property (set via the
+/// Hostels screen's "Switch to this hostel" action) when one is set and
+/// still among the owner's properties, otherwise the first property
+/// returned by the API. Resolved once here so every call site shares the
+/// same lookup instead of re-deriving it.
 final myFirstPropertyIdProvider = FutureProvider.autoDispose((ref) async {
   final properties = await ref.watch(myPropertiesProvider.future);
-  return properties.isEmpty ? null : properties.first.id;
+  if (properties.isEmpty) return null;
+
+  final active = ref.watch(activePropertyControllerProvider);
+  if (active != null && properties.any((p) => p.id == active)) {
+    return active;
+  }
+  return properties.first.id;
 });
 
 final tenantRepositoryProvider = Provider<TenantRepository>((ref) => TenantRepository(ref.watch(apiClientProvider)));
@@ -99,14 +109,11 @@ final tenantsProvider = FutureProvider.autoDispose((ref) => ref.watch(tenantRepo
 
 final roomsProvider = FutureProvider.autoDispose((ref) => ref.watch(roomRepositoryProvider).list());
 
-/// Payments are scoped to a property, so this depends on [myPropertiesProvider]
-/// resolving first and uses the first property — same single-property
-/// assumption the dashboard already makes (owners with multiple properties
-/// aren't supported by this app yet).
+/// Payments are scoped to a property — see [myFirstPropertyIdProvider].
 final paymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) async {
-  final properties = await ref.watch(myPropertiesProvider.future);
-  if (properties.isEmpty) return const <Payment>[];
-  return ref.watch(paymentRepositoryProvider).listByProperty(properties.first.id);
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return const <Payment>[];
+  return ref.watch(paymentRepositoryProvider).listByProperty(propertyId);
 });
 
 final invoicesProvider = FutureProvider.autoDispose((ref) => ref.watch(invoiceRepositoryProvider).list());

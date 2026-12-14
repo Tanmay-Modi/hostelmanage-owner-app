@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
-import '../../gate_pass/screens/gate_passes_screen.dart';
+import '../../more/screens/more_hub_screen.dart';
+import '../../operations/screens/operations_hub_screen.dart';
 import '../../payments/screens/payments_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
 
@@ -19,22 +22,61 @@ class _OwnerShellState extends State<OwnerShell> {
     DashboardScreen(),
     TenantsScreen(),
     PaymentsScreen(),
-    GatePassesScreen(),
+    OperationsHubScreen(),
+    MoreHubScreen(),
+  ];
+
+  static const _tabs = [
+    (icon: LucideIcons.house, label: 'Home'),
+    (icon: LucideIcons.users, label: 'Tenants'),
+    (icon: LucideIcons.wallet, label: 'Payments'),
+    (icon: LucideIcons.layout_grid, label: 'Operations'),
+    (icon: LucideIcons.menu, label: 'More'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Dashboard'),
-          NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Tenants'),
-          NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: 'Payments'),
-          NavigationDestination(icon: Icon(Icons.qr_code_outlined), selectedIcon: Icon(Icons.qr_code), label: 'Gate Pass'),
-        ],
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+          child: Container(
+            height: 64,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.xxl),
+              boxShadow: AppShadows.raised,
+            ),
+            child: Row(
+              children: [
+                for (final (i, tab) in _tabs.indexed)
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadius.xxl),
+                      onTap: () => setState(() => _index = i),
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 180),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: _index == i ? AppColors.primary : AppColors.textTertiary,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(tab.icon, size: 22, color: _index == i ? AppColors.primary : AppColors.textTertiary),
+                            const SizedBox(height: 4),
+                            Text(tab.label),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
