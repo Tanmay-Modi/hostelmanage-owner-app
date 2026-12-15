@@ -1,17 +1,28 @@
 import 'package:flutter/material.dart';
 
-/// 8 rotating pastel background/foreground pairs — assigned per-person by a
-/// stable hash of their name/id, so every tenant/staff member gets a
+/// 8 rotating pastel background/foreground pairs (spec A4) — assigned per
+/// person by a stable hash of their name, so every tenant/staff member gets a
 /// consistent distinct color across the app without needing a photo.
-const _avatarPalettes = <(Color, Color)>[
-  (Color(0xFFE6F0F7), Color(0xFF2F6690)), // blue
-  (Color(0xFFE3F4EA), Color(0xFF1E7149)), // green
-  (Color(0xFFFFF3D6), Color(0xFF9A520A)), // amber
-  (Color(0xFFFDEBE8), Color(0xFFB42318)), // red
-  (Color(0xFFF1E9F6), Color(0xFF7F3F70)), // violet
-  (Color(0xFFE2F3F1), Color(0xFF1F6F69)), // teal
-  (Color(0xFFFFE9DA), Color(0xFF8F3714)), // peach
-  (Color(0xFFFBE7EC), Color(0xFF9A3B52)), // blush
+const _avatarPalettesLight = <(Color, Color)>[
+  (Color(0xFFFCE3D3), Color(0xFF8F3714)),
+  (Color(0xFFE2EEF6), Color(0xFF2F5A7D)),
+  (Color(0xFFDFF1E6), Color(0xFF1E6B44)),
+  (Color(0xFFFFEBC7), Color(0xFF86500F)),
+  (Color(0xFFF9E1E7), Color(0xFF8C2F47)),
+  (Color(0xFFEEE3F4), Color(0xFF6A3A7E)),
+  (Color(0xFFDDF1EE), Color(0xFF1E6660)),
+  (Color(0xFFF6E6DA), Color(0xFF7A4A2A)),
+];
+
+const _avatarPalettesDark = <(Color, Color)>[
+  (Color(0xFF5A2E1B), Color(0xFFFCE3D3)),
+  (Color(0xFF23415A), Color(0xFFE2EEF6)),
+  (Color(0xFF1D4A33), Color(0xFFDFF1E6)),
+  (Color(0xFF5A3E12), Color(0xFFFFEBC7)),
+  (Color(0xFF5A2333), Color(0xFFF9E1E7)),
+  (Color(0xFF45284F), Color(0xFFEEE3F4)),
+  (Color(0xFF1D4A46), Color(0xFFDDF1EE)),
+  (Color(0xFF4F3322), Color(0xFFF6E6DA)),
 ];
 
 /// Circular initials avatar — used instead of a generic person icon wherever
@@ -24,7 +35,8 @@ class AvatarCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _avatarPalettes[name.hashCode.abs() % _avatarPalettes.length];
+    final palettes = Theme.of(context).brightness == Brightness.dark ? _avatarPalettesDark : _avatarPalettesLight;
+    final palette = palettes[name.hashCode.abs() % palettes.length];
     final initials = _initialsOf(name);
 
     return Container(

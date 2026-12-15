@@ -54,6 +54,15 @@ class AppColors {
   // `--glass` — translucent overlay for icon chips sitting on top of a
   // tinted/gradient background (e.g. the hero card, Needs Attention tiles).
   static const glass = Color(0xB3FFFFFF); // rgba(255,255,255,.7)
+
+  // `--navy` — the "dark" solid button variant's background (inverts in dark theme).
+  static const navy = Color(0xFF2B1D14);
+
+  // `--tabbar-bg` — floating tab bar's translucent backdrop (behind a blur).
+  static const tabbarBg = Color(0xE6FFFFFF); // rgba(255,255,255,.90)
+
+  // `--overlay` — scrim behind sheets/dialogs.
+  static const overlay = Color(0x5C2B1D14); // rgba(43,29,20,.36)
 }
 
 /// Dark-theme counterpart of [AppColors] — same warm hue family, inverted for
@@ -101,6 +110,13 @@ class AppColorsDark {
   static const blueSoft = Color(0xFF1E2B33);
 
   static const glass = Color(0x17FFEBD7); // rgba(255,235,215,.09)
+
+  // `.btn-dark` inverts in dark theme: light background, dark text.
+  static const navy = Color(0xFFF6EEE6);
+
+  static const tabbarBg = Color(0xEB211913); // rgba(33,25,19,.92)
+
+  static const overlay = Color(0x8C000000); // rgba(0,0,0,.55)
 }
 
 /// 8px-based spacing scale — use instead of ad hoc `EdgeInsets`/`SizedBox` values.
@@ -127,6 +143,39 @@ class AppRadius {
   static const xl = 28.0;
   static const xxl = 34.0; // bottom-sheet top corners
   static const pill = 999.0;
+}
+
+/// Shared easing curves + durations (spec A10) — use these instead of
+/// ad hoc `Curves.*`/one-off `Duration`s so every animation in the app moves
+/// the same way.
+class AppMotion {
+  const AppMotion._();
+
+  static const ease = Cubic(0.2, 0.8, 0.2, 1.0);
+  static const spring = Cubic(0.32, 0.72, 0.0, 1.0);
+
+  static const push = Duration(milliseconds: 340);
+  static const pop = Duration(milliseconds: 300);
+  static const tabFade = Duration(milliseconds: 220);
+  static const sheet = Duration(milliseconds: 380);
+  static const dialog = Duration(milliseconds: 240);
+  static const toastIn = Duration(milliseconds: 320);
+  static const toastOut = Duration(milliseconds: 220);
+  static const themeCrossFade = Duration(milliseconds: 300);
+  static const press = Duration(milliseconds: 140);
+}
+
+/// Fixed (theme-independent) swipe-action colors (spec A3) — a swipeable
+/// row's revealed action buttons keep the same color in light and dark mode,
+/// unlike most of the app's palette.
+class AppSwipeColors {
+  const AppSwipeColors._();
+
+  static const blue = Color(0xFF2F6690);
+  static const amber = Color(0xFFC9771C);
+  static const green = Color(0xFF2E8A57);
+  static const red = Color(0xFFC2362B);
+  static const slate = Color(0xFF7A685B);
 }
 
 /// Soft, warm-tinted elevation — the prototype's single biggest visual
@@ -367,6 +416,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     required this.blue,
     required this.blueSoft,
     required this.glass,
+    required this.navy,
+    required this.tabbarBg,
+    required this.overlay,
   });
 
   final Color primary;
@@ -404,6 +456,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
   final Color blue;
   final Color blueSoft;
   final Color glass;
+  final Color navy;
+  final Color tabbarBg;
+  final Color overlay;
 
   static const light = AppThemeColors(
     primary: AppColors.primary,
@@ -441,6 +496,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     blue: AppColors.blue,
     blueSoft: AppColors.blueSoft,
     glass: AppColors.glass,
+    navy: AppColors.navy,
+    tabbarBg: AppColors.tabbarBg,
+    overlay: AppColors.overlay,
   );
 
   static const dark = AppThemeColors(
@@ -479,6 +537,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     blue: AppColorsDark.blue,
     blueSoft: AppColorsDark.blueSoft,
     glass: AppColorsDark.glass,
+    navy: AppColorsDark.navy,
+    tabbarBg: AppColorsDark.tabbarBg,
+    overlay: AppColorsDark.overlay,
   );
 
   @override
@@ -524,6 +585,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       blue: c(blue, other.blue),
       blueSoft: c(blueSoft, other.blueSoft),
       glass: c(glass, other.glass),
+      navy: c(navy, other.navy),
+      tabbarBg: c(tabbarBg, other.tabbarBg),
+      overlay: c(overlay, other.overlay),
     );
   }
 }

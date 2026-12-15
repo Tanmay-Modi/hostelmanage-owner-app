@@ -128,6 +128,7 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                       : ListView.builder(
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
+                            final colors = context.colors;
                             final tenant = filtered[index];
                             final rentStatus = _rentStatusOf(tenant, payments);
                             final latestPayment = _latestPaymentOf(tenant, payments);
@@ -139,20 +140,20 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                                 SwipeableAction(
                                   icon: LucideIcons.phone,
                                   label: 'Call',
-                                  color: AppColors.blue,
+                                  color: AppSwipeColors.blue,
                                   onTap: () => _call(tenant.phone),
                                 ),
                                 SwipeableAction(
                                   icon: LucideIcons.message_circle,
                                   label: 'WhatsApp',
-                                  color: AppColors.success,
+                                  color: AppSwipeColors.green,
                                   onTap: () => _whatsapp(tenant.phone),
                                 ),
                                 if (tenant.activeBooking != null)
                                   SwipeableAction(
                                     icon: LucideIcons.wallet,
                                     label: 'Payment',
-                                    color: AppColors.primary,
+                                    color: AppSwipeColors.amber,
                                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                                       builder: (_) => RecordPaymentScreen(
                                         bookingId: tenant.activeBooking!.id,
@@ -175,18 +176,18 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                                             '₹${latestPayment.amount.toStringAsFixed(0)}',
                                             style: kTabularNums.copyWith(
                                               fontWeight: FontWeight.w700,
-                                              color: rentStatus == _RentStatus.overdue ? AppColors.danger : AppColors.warning,
+                                              color: rentStatus == _RentStatus.overdue ? colors.danger : colors.warning,
                                             ),
                                           ),
                                           Text(
                                             'Due ${latestPayment.dueDate}',
-                                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                            style: TextStyle(fontSize: 11, color: colors.textSecondary),
                                           ),
                                         ],
                                       )
                                     : StatusChip(
                                         label: rentStatus == _RentStatus.paid ? 'Paid' : 'No dues yet',
-                                        color: rentStatus == _RentStatus.paid ? AppColors.success : AppColors.textSecondary,
+                                        color: rentStatus == _RentStatus.paid ? colors.success : colors.textSecondary,
                                       ),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute(builder: (_) => TenantDetailScreen(tenantId: tenant.id)),
