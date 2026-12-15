@@ -2,6 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_avatar.dart';
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_icon_button.dart';
+import '../../../shared/widgets/app_list.dart';
+import '../../../shared/widgets/count_badge.dart';
+import '../../../shared/widgets/overline_label.dart';
+import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/widgets/tone_tile.dart';
 
 /// Debug-only showcase of every design token built in Phase C (spec §2-3):
 /// every color, every named text style, and every ported icon, in both
@@ -56,6 +66,8 @@ class _UiKitScreenState extends State<UiKitScreen> {
                 _iconGrid(context, colors),
                 _Section('Logo — AppLogo'),
                 const Row(children: [AppLogo(size: 48), SizedBox(width: 16), AppLogo(size: 76)]),
+                _Section('Components — Phase D (a)'),
+                _componentsDemo(context),
                 const SizedBox(height: AppSpacing.xl),
               ],
             ),
@@ -183,6 +195,108 @@ class _UiKitScreenState extends State<UiKitScreen> {
     );
   }
 
+  Widget _componentsDemo(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const OverlineLabel('AppButton — all variants'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            AppButton(label: 'Primary', onPressed: () {}),
+            AppButton(label: 'Dark', variant: AppButtonVariant.dark, onPressed: () {}),
+            AppButton(label: 'Soft', variant: AppButtonVariant.soft, onPressed: () {}),
+            AppButton(label: 'Ghost', variant: AppButtonVariant.ghost, onPressed: () {}),
+            AppButton(label: 'Danger', variant: AppButtonVariant.danger, onPressed: () {}),
+            AppButton(label: 'Danger solid', variant: AppButtonVariant.dangerSolid, onPressed: () {}),
+            AppButton(label: 'Success', variant: AppButtonVariant.success, onPressed: () {}),
+            AppButton(label: 'Plain', variant: AppButtonVariant.plain, onPressed: () {}),
+            AppButton(label: 'Disabled', onPressed: null),
+            const _LoadingButtonDemo(),
+          ],
+        ),
+        const SizedBox(height: 12),
+        const OverlineLabel('AppButton sizes + ButtonRow'),
+        AppButtonRow(children: [
+          AppButton(label: 'md', size: AppButtonSize.md, onPressed: () {}),
+          AppButton(label: 'sm', size: AppButtonSize.sm, onPressed: () {}),
+          AppButton(label: 'With icon', icon: const AppIconView(AppIcon.plus, size: 18), onPressed: () {}),
+        ]),
+        const SizedBox(height: 16),
+        const OverlineLabel('AppIconButton + CountBadge'),
+        Row(
+          children: [
+            AppIconButton(icon: const AppIconView(AppIcon.search, size: 20), onPressed: () {}),
+            const SizedBox(width: 12),
+            AppIconButton(icon: const AppIconView(AppIcon.bell, size: 20), filled: true, badgeCount: 5, onPressed: () {}),
+          ],
+        ),
+        const SizedBox(height: 16),
+        const OverlineLabel('AppCard'),
+        AppCard(
+          onTap: () {},
+          child: Text('Tappable AppCard (press to feel the 0.975 scale)', style: AppText.body(context)),
+        ),
+        const SizedBox(height: 16),
+        const OverlineLabel('ToneTile (all 8 tones)'),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: AppTone.values
+              .map((t) => ToneTile(icon: const AppIconView(AppIcon.home, size: 19), tone: t))
+              .toList(),
+        ),
+        const SizedBox(height: 16),
+        const OverlineLabel('AppAvatar sizes'),
+        const Row(children: [
+          AppAvatar.sm(name: 'Aarav Shah'),
+          SizedBox(width: 10),
+          AppAvatar(name: 'Priya Mehta'),
+          SizedBox(width: 10),
+          AppAvatar(name: 'Home Header', size: 46),
+          SizedBox(width: 10),
+          AppAvatar(name: 'More Card', size: 54, fontSize: 18),
+          SizedBox(width: 10),
+          AppAvatar.lg(name: 'Ramesh Bhai'),
+        ]),
+        const SizedBox(height: 16),
+        const OverlineLabel('StatusBadge + SoonBadge'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            StatusBadge(label: 'Paid', tone: AppTone.green, icon: Icons.check),
+            StatusBadge(label: 'Due', tone: AppTone.amber),
+            StatusBadge(label: 'Overdue', tone: AppTone.red),
+            StatusBadge(label: 'Mini', tone: AppTone.blue, mini: true),
+            const SoonBadge(),
+          ],
+        ),
+        const SizedBox(height: 16),
+        const OverlineLabel('SectionHeader + AppList/AppListRow'),
+        SectionHeader(title: 'Recent activity', linkLabel: 'See all', onLinkTap: () {}),
+        AppList(children: [
+          AppListRow(
+            leading: ToneTile(icon: const AppIconView(AppIcon.rupee, size: 19), tone: AppTone.green),
+            title: 'Aarav Shah paid ₹6,500',
+            subtitle: 'Just now',
+            showChevron: true,
+            onTap: () {},
+          ),
+          AppListRow(
+            leading: ToneTile(icon: const AppIconView(AppIcon.wrench, size: 19), tone: AppTone.blue),
+            title: 'New complaint raised',
+            subtitle: 'Room 204 · 2h ago',
+            showChevron: true,
+            onTap: () {},
+            showSeparator: false,
+          ),
+        ]),
+      ],
+    );
+  }
+
   Widget _toneGrid(BuildContext context) {
     return Wrap(
       spacing: 10,
@@ -273,6 +387,31 @@ class _Section extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.sm),
       child: Text(title, style: AppText.sectionTitle(context)),
+    );
+  }
+}
+
+class _LoadingButtonDemo extends StatefulWidget {
+  const _LoadingButtonDemo();
+
+  @override
+  State<_LoadingButtonDemo> createState() => _LoadingButtonDemoState();
+}
+
+class _LoadingButtonDemoState extends State<_LoadingButtonDemo> {
+  bool _loading = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppButton(
+      label: 'Tap for loading',
+      loading: _loading,
+      onPressed: () {
+        setState(() => _loading = true);
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted) setState(() => _loading = false);
+        });
+      },
     );
   }
 }
