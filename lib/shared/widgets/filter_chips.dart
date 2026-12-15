@@ -31,6 +31,7 @@ class FilterChips extends StatelessWidget {
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
         itemBuilder: (context, index) {
+          final colors = context.colors;
           final item = items[index];
           final active = item.value == selected;
           return GestureDetector(
@@ -39,7 +40,7 @@ class FilterChips extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: active ? AppColors.primary : AppColors.sunken,
+                color: active ? colors.primary : colors.sunken,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
               child: Row(
@@ -48,7 +49,7 @@ class FilterChips extends StatelessWidget {
                   Text(
                     item.label,
                     style: TextStyle(
-                      color: active ? Colors.white : AppColors.textPrimary,
+                      color: active ? Colors.white : colors.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),
@@ -58,13 +59,13 @@ class FilterChips extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                       decoration: BoxDecoration(
-                        color: active ? Colors.white.withValues(alpha: 0.25) : AppColors.surface,
+                        color: active ? Colors.white.withValues(alpha: 0.25) : colors.surface,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
                       child: Text(
                         '${item.count}',
                         style: TextStyle(
-                          color: active ? Colors.white : AppColors.textSecondary,
+                          color: active ? Colors.white : colors.textSecondary,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),

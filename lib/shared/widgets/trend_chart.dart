@@ -20,6 +20,7 @@ class RevenueExpenseBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final safeMax = maxValue <= 0 ? 1.0 : maxValue;
 
     return SizedBox(
@@ -38,15 +39,15 @@ class RevenueExpenseBarChart extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        _Bar(heightFraction: bucket.primary / safeMax, color: AppColors.primary),
+                        _Bar(heightFraction: bucket.primary / safeMax, color: colors.primary),
                         if (bucket.secondary != null) ...[
                           const SizedBox(width: 3),
-                          _Bar(heightFraction: bucket.secondary! / safeMax, color: AppColors.textTertiary),
+                          _Bar(heightFraction: bucket.secondary! / safeMax, color: colors.textTertiary),
                         ],
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(bucket.label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                    Text(bucket.label, style: TextStyle(fontSize: 11, color: colors.textSecondary)),
                   ],
                 ),
               ),
@@ -88,6 +89,7 @@ class TrendLineChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final safeMax = maxValue <= 0 ? 1.0 : maxValue;
     final values = buckets.map((b) => b.primary / safeMax).toList();
 
@@ -102,7 +104,12 @@ class TrendLineChart extends StatelessWidget {
               curve: Curves.easeOutCubic,
               builder: (context, t, _) => CustomPaint(
                 size: Size.infinite,
-                painter: _LinePainter(values: values, progress: t),
+                painter: _LinePainter(
+                  values: values,
+                  progress: t,
+                  lineColor: colors.success,
+                  fillColor: colors.successSoft,
+                ),
               ),
             ),
           ),
@@ -110,7 +117,7 @@ class TrendLineChart extends StatelessWidget {
           Row(
             children: [
               for (final bucket in buckets)
-                Expanded(child: Text(bucket.label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary))),
+                Expanded(child: Text(bucket.label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: colors.textSecondary))),
             ],
           ),
         ],
@@ -120,17 +127,19 @@ class TrendLineChart extends StatelessWidget {
 }
 
 class _LinePainter extends CustomPainter {
-  _LinePainter({required this.values, required this.progress});
+  _LinePainter({required this.values, required this.progress, required this.lineColor, required this.fillColor});
 
   final List<double> values;
   final double progress;
+  final Color lineColor;
+  final Color fillColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
     if (values.length == 1) {
       final point = Offset(size.width / 2, size.height * (1 - values.first));
-      canvas.drawCircle(point, 4, Paint()..color = AppColors.success);
+      canvas.drawCircle(point, 4, Paint()..color = lineColor);
       return;
     }
 
@@ -148,7 +157,7 @@ class _LinePainter extends CustomPainter {
     final partial = metric.extractPath(0, metric.length * progress);
 
     final linePaint = Paint()
-      ..color = AppColors.success
+      ..color = lineColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
@@ -158,13 +167,17 @@ class _LinePainter extends CustomPainter {
       ..lineTo(points.last.dx * progress, size.height)
       ..lineTo(points.first.dx, size.height)
       ..close();
-    canvas.drawPath(fillPath, Paint()..color = AppColors.successSoft.withValues(alpha: 0.6));
+    canvas.drawPath(fillPath, Paint()..color = fillColor.withValues(alpha: 0.6));
 
     for (final p in points) {
-      canvas.drawCircle(p, 4, Paint()..color = AppColors.success);
+      canvas.drawCircle(p, 4, Paint()..color = lineColor);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _LinePainter oldDelegate) => oldDelegate.progress != progress || oldDelegate.values != values;
+  bool shouldRepaint(covariant _LinePainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.values != values ||
+      oldDelegate.lineColor != lineColor ||
+      oldDelegate.fillColor != fillColor;
 }

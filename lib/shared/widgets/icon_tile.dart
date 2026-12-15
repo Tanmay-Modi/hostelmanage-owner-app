@@ -13,16 +13,19 @@ class _TilePalette {
   final Color foreground;
 }
 
-const _tilePalettes = <TileColor, _TilePalette>{
-  TileColor.indigo: _TilePalette(AppColors.lilac, AppColors.primaryDark),
-  TileColor.blue: _TilePalette(AppColors.sky, AppColors.blue),
-  TileColor.green: _TilePalette(AppColors.mint, AppColors.success),
-  TileColor.amber: _TilePalette(AppColors.butter, AppColors.warning),
-  TileColor.red: _TilePalette(AppColors.blush, AppColors.danger),
-  TileColor.violet: _TilePalette(AppColors.violetSoft, AppColors.violet),
-  TileColor.teal: _TilePalette(AppColors.tealSoft, AppColors.teal),
-  TileColor.slate: _TilePalette(AppColors.sunken, AppColors.textSecondary),
-};
+_TilePalette _tilePalette(BuildContext context, TileColor tileColor) {
+  final colors = context.colors;
+  return switch (tileColor) {
+    TileColor.indigo => _TilePalette(colors.lilac, colors.primaryDark),
+    TileColor.blue => _TilePalette(colors.sky, colors.blue),
+    TileColor.green => _TilePalette(colors.mint, colors.success),
+    TileColor.amber => _TilePalette(colors.butter, colors.warning),
+    TileColor.red => _TilePalette(colors.blush, colors.danger),
+    TileColor.violet => _TilePalette(colors.violetSoft, colors.violet),
+    TileColor.teal => _TilePalette(colors.tealSoft, colors.teal),
+    TileColor.slate => _TilePalette(colors.sunken, colors.textSecondary),
+  };
+}
 
 /// A 42px circular icon chip — soft tint background + saturated icon color.
 /// The single most-reused visual atom in the redesign: every list row
@@ -44,8 +47,9 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = color ?? _tilePalettes[tileColor]!.foreground;
-    final bg = color != null ? color!.withValues(alpha: 0.12) : _tilePalettes[tileColor]!.background;
+    final palette = tileColor != null ? _tilePalette(context, tileColor!) : null;
+    final fg = color ?? palette!.foreground;
+    final bg = color != null ? color!.withValues(alpha: 0.12) : palette!.background;
 
     return Container(
       width: size,

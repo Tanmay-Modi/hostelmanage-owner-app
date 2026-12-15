@@ -41,7 +41,7 @@ class DepositsScreen extends ConsumerWidget {
               children: [
                 Text('₹${deposit.amount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
-                StatusChip(label: deposit.status, color: statusColor(deposit.status)),
+                StatusChip(label: deposit.status, color: statusColor(context, deposit.status)),
               ],
             ),
           ),

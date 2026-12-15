@@ -17,13 +17,14 @@ class StaffHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(staffSessionControllerProvider);
     final staff = state.session;
+    final colors = context.colors;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Staff'),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.log_out, color: AppColors.danger),
+            icon: Icon(LucideIcons.log_out, color: colors.danger),
             tooltip: 'Sign out',
             onPressed: () => ref.read(staffSessionControllerProvider.notifier).logout(),
           ),
@@ -40,7 +41,7 @@ class StaffHomeScreen extends ConsumerWidget {
               if (staff != null) ...[
                 Text('Signed in as ${staff.fullName}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
-                Text(staff.role, style: TextStyle(color: AppColors.textSecondary)),
+                Text(staff.role, style: TextStyle(color: colors.textSecondary)),
                 const SizedBox(height: 32),
               ],
               SizedBox(

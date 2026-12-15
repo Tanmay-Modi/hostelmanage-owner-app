@@ -3,17 +3,18 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/bed.dart';
 
-Color _dotColor(String? status) {
+Color _dotColor(BuildContext context, String? status) {
+  final colors = context.colors;
   switch (status) {
     case 'occupied':
-      return AppColors.danger;
+      return colors.danger;
     case 'reserved':
-      return AppColors.warning;
+      return colors.warning;
     case 'maintenance':
-      return AppColors.textTertiary;
+      return colors.textTertiary;
     case 'available':
     default:
-      return AppColors.success;
+      return colors.success;
   }
 }
 
@@ -42,7 +43,7 @@ class BedOccupancyGrid extends StatelessWidget {
               child: Container(
                 width: 14,
                 height: 14,
-                decoration: BoxDecoration(color: _dotColor(bed.status), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: _dotColor(context, bed.status), shape: BoxShape.circle),
               ),
             ),
           ),
@@ -57,14 +58,15 @@ class BedOccupancyLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Wrap(
       spacing: 14,
       runSpacing: 6,
-      children: const [
-        _LegendItem(color: AppColors.success, label: 'Available'),
-        _LegendItem(color: AppColors.warning, label: 'Reserved'),
-        _LegendItem(color: AppColors.danger, label: 'Occupied'),
-        _LegendItem(color: AppColors.textTertiary, label: 'Maintenance'),
+      children: [
+        _LegendItem(color: colors.success, label: 'Available'),
+        _LegendItem(color: colors.warning, label: 'Reserved'),
+        _LegendItem(color: colors.danger, label: 'Occupied'),
+        _LegendItem(color: colors.textTertiary, label: 'Maintenance'),
       ],
     );
   }
@@ -83,7 +85,7 @@ class _LegendItem extends StatelessWidget {
       children: [
         Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+        Text(label, style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
       ],
     );
   }

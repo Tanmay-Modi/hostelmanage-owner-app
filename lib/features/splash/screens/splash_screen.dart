@@ -41,16 +41,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     });
 
     final state = ref.watch(sessionControllerProvider);
+    final colors = context.colors;
 
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFE2733C), AppColors.primary, AppColors.primaryDark],
+            colors: [const Color(0xFFE2733C), colors.primary, colors.primaryDark],
           ),
         ),
         child: Center(
@@ -62,7 +63,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 height: 64,
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.lg)),
                 alignment: Alignment.center,
-                child: const Text('H', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 28)),
+                child: Text('H', style: TextStyle(color: colors.primary, fontWeight: FontWeight.w800, fontSize: 28)),
               ),
               const SizedBox(height: AppSpacing.md),
               const Text('Hostel Manage', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
@@ -72,7 +73,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 const SizedBox(height: AppSpacing.md),
                 ElevatedButton(
                   onPressed: () => ref.read(sessionControllerProvider.notifier).retryBootstrap(),
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.primary),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: colors.primary),
                   child: const Text('Retry'),
                 ),
               ] else

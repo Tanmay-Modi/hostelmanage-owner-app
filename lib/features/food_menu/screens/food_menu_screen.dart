@@ -62,6 +62,7 @@ class _FoodMenuScreenState extends ConsumerState<FoodMenuScreen> {
                     itemCount: _weekDays.length,
                     separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
                     itemBuilder: (context, index) {
+                      final colors = context.colors;
                       final day = _weekDays[index];
                       final active = day == _selectedDay;
                       return GestureDetector(
@@ -70,14 +71,14 @@ class _FoodMenuScreenState extends ConsumerState<FoodMenuScreen> {
                           duration: const Duration(milliseconds: 180),
                           width: 52,
                           decoration: BoxDecoration(
-                            color: active ? AppColors.primary : AppColors.sunken,
+                            color: active ? colors.primary : colors.sunken,
                             borderRadius: BorderRadius.circular(AppRadius.pill),
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             day,
                             style: TextStyle(
-                              color: active ? Colors.white : AppColors.textPrimary,
+                              color: active ? Colors.white : colors.textPrimary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

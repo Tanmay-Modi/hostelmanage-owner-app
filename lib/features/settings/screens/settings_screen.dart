@@ -118,7 +118,7 @@ class SettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w700),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: context.colors.textSecondary, fontWeight: FontWeight.w700),
       ),
     );
   }

@@ -24,7 +24,7 @@ class PaymentDetailScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(payment.tenantName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                  StatusChip(label: payment.statusLabel, color: statusColor(payment.status)),
+                  StatusChip(label: payment.statusLabel, color: statusColor(context, payment.status)),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -63,7 +63,7 @@ class _KvRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+          Text(label, style: TextStyle(color: context.colors.textSecondary, fontWeight: FontWeight.w600)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
       ),

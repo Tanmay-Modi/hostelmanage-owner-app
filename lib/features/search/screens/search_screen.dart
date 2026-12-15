@@ -118,7 +118,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ? Center(
                   child: Text(
                     _lastQuery.length < 2 ? 'Type at least 2 characters to search' : 'No results for "$_lastQuery"',
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.colors.textSecondary),
                   ),
                 )
               : ListView(
@@ -128,7 +128,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                         child: Text(
                           group.category,
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w700),
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(color: context.colors.textSecondary, fontWeight: FontWeight.w700),
                         ),
                       ),
                       for (final item in group.items)

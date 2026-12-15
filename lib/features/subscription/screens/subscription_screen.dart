@@ -40,7 +40,7 @@ class SubscriptionScreen extends ConsumerWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(plan.planName ?? plan.plan, style: Theme.of(context).textTheme.titleLarge),
-                              StatusChip(label: plan.status, color: statusColor(plan.status)),
+                              StatusChip(label: plan.status, color: statusColor(context, plan.status)),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -63,7 +63,7 @@ class SubscriptionScreen extends ConsumerWidget {
                         leading: const AppListIcon(icon: LucideIcons.crown),
                         title: '₹${p.amount.toStringAsFixed(0)}',
                         subtitle: p.paidAt ?? '—',
-                        trailing: StatusChip(label: p.status, color: statusColor(p.status)),
+                        trailing: StatusChip(label: p.status, color: statusColor(context, p.status)),
                       )),
               ],
             ),

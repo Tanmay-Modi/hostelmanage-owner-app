@@ -55,7 +55,7 @@ class AppFormScaffold extends StatelessWidget {
               Expanded(
                 child: OutlinedButton(
                   onPressed: isSaving ? null : onSecondary,
-                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: const BorderSide(color: AppColors.danger)),
+                  style: OutlinedButton.styleFrom(foregroundColor: context.colors.danger, side: BorderSide(color: context.colors.danger)),
                   child: Text(secondaryLabel!),
                 ),
               ),
@@ -87,7 +87,7 @@ class FormSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm, top: AppSpacing.sm),
-      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.textSecondary)),
+      child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: context.colors.textSecondary)),
     );
   }
 }

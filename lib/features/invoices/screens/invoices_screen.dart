@@ -37,7 +37,7 @@ class InvoicesScreen extends ConsumerWidget {
                 const SizedBox(height: 4),
                 StatusChip(
                   label: invoice.isOverdue ? 'Overdue' : invoice.statusLabel,
-                  color: invoice.isOverdue ? AppColors.danger : statusColor(invoice.status),
+                  color: invoice.isOverdue ? context.colors.danger : statusColor(context, invoice.status),
                 ),
               ],
             ),

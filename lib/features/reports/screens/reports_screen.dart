@@ -28,11 +28,12 @@ class ReportsScreen extends ConsumerWidget {
             final profit = report.profit;
             final payments = report.payments;
             final complaints = report.complaints;
+            final colors = context.colors;
 
             return ListView(
               padding: const EdgeInsets.all(AppSpacing.md),
               children: [
-                Text('${report.periodFrom} — ${report.periodTo}', style: const TextStyle(color: AppColors.textSecondary)),
+                Text('${report.periodFrom} — ${report.periodTo}', style: TextStyle(color: colors.textSecondary)),
                 const SizedBox(height: AppSpacing.md),
                 GridView.count(
                   crossAxisCount: 2,
@@ -45,12 +46,12 @@ class ReportsScreen extends ConsumerWidget {
                     for (final (i, tile) in <StatTile>[
                       StatTile(label: 'Occupancy Rate', value: '${occupancy['occupancy_rate'] ?? 0}%'),
                       StatTile(label: 'Occupied Beds', value: '${occupancy['occupied_beds'] ?? 0}/${occupancy['total_beds'] ?? 0}'),
-                      StatTile(label: 'Rent Collected', value: '₹${revenue['rent_collected'] ?? 0}', valueColor: AppColors.success),
-                      StatTile(label: 'Pending Rent', value: '₹${revenue['pending_rent'] ?? 0}', valueColor: AppColors.warning),
-                      StatTile(label: 'Net Profit', value: '₹${profit['net_profit'] ?? 0}', valueColor: AppColors.success),
-                      StatTile(label: 'Total Expenses', value: '₹${profit['total_expenses'] ?? 0}', valueColor: AppColors.danger),
+                      StatTile(label: 'Rent Collected', value: '₹${revenue['rent_collected'] ?? 0}', valueColor: colors.success),
+                      StatTile(label: 'Pending Rent', value: '₹${revenue['pending_rent'] ?? 0}', valueColor: colors.warning),
+                      StatTile(label: 'Net Profit', value: '₹${profit['net_profit'] ?? 0}', valueColor: colors.success),
+                      StatTile(label: 'Total Expenses', value: '₹${profit['total_expenses'] ?? 0}', valueColor: colors.danger),
                       StatTile(label: 'Unpaid Tenants', value: '${payments['unpaid_tenants'] ?? 0}'),
-                      StatTile(label: 'Open Complaints', value: '${complaints['pending'] ?? 0}', valueColor: AppColors.danger),
+                      StatTile(label: 'Open Complaints', value: '${complaints['pending'] ?? 0}', valueColor: colors.danger),
                     ].indexed)
                       FadeInItem(index: i, child: tile),
                   ],

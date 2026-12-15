@@ -37,7 +37,7 @@ class SupportTicketsScreen extends ConsumerWidget {
             leading: const AppListIcon(icon: LucideIcons.life_buoy),
             title: ticket.title,
             subtitle: 'Priority: ${supportTicketPriorities[ticket.priority] ?? ticket.priority}',
-            trailing: StatusChip(label: ticket.status, color: statusColor(ticket.status)),
+            trailing: StatusChip(label: ticket.status, color: statusColor(context, ticket.status)),
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => SupportTicketDetailScreen(ticketId: ticket.id)))
                 .then((_) => ref.invalidate(supportTicketsProvider)),

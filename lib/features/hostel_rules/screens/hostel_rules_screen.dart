@@ -38,7 +38,7 @@ class HostelRulesScreen extends ConsumerWidget {
           emptyMessage: 'No hostel rules yet. Tap + to add one.',
           separator: false,
           itemBuilder: (context, rule) => AppListCard(
-            leading: AppListIcon(icon: LucideIcons.scroll_text, color: rule.isActive ? AppColors.violet : AppColors.textSecondary),
+            leading: AppListIcon(icon: LucideIcons.scroll_text, color: rule.isActive ? context.colors.violet : context.colors.textSecondary),
             title: rule.title,
             subtitle: rule.description,
             onTap: () => _openForm(context, ref, rule: rule),

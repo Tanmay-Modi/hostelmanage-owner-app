@@ -22,9 +22,10 @@ class AuthHeroHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       width: double.infinity,
-      color: AppColors.background,
+      color: colors.background,
       child: Stack(
         children: [
           Positioned(
@@ -49,8 +50,8 @@ class AuthHeroHeader extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                       child: IconButton(
                         onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
-                        style: IconButton.styleFrom(backgroundColor: AppColors.surface.withValues(alpha: 0.7)),
+                        icon: Icon(Icons.arrow_back, color: colors.textPrimary),
+                        style: IconButton.styleFrom(backgroundColor: colors.surface.withValues(alpha: 0.7)),
                       ),
                     ),
                   Row(
@@ -58,11 +59,11 @@ class AuthHeroHeader extends StatelessWidget {
                       Container(
                         width: 44,
                         height: 44,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFFE2733C), AppColors.primary],
+                            colors: [const Color(0xFFE2733C), colors.primary],
                           ),
                           shape: BoxShape.circle,
                         ),
@@ -70,13 +71,13 @@ class AuthHeroHeader extends StatelessWidget {
                         child: const Text('H', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 20)),
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      const Column(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Hostel Manage', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 16)),
+                          Text('Hostel Manage', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 16)),
                           Text(
                             'HOSTEL MANAGEMENT CLOUD',
-                            style: TextStyle(color: AppColors.textTertiary, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+                            style: TextStyle(color: colors.textTertiary, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.2),
                           ),
                         ],
                       ),
@@ -86,7 +87,7 @@ class AuthHeroHeader extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: colors.textPrimary,
                       fontSize: compact ? 20 : 30,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.3,
@@ -94,7 +95,7 @@ class AuthHeroHeader extends StatelessWidget {
                   ),
                   if (!compact && subtitle != null) ...[
                     const SizedBox(height: 6),
-                    Text(subtitle!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 15)),
+                    Text(subtitle!, style: TextStyle(color: colors.textSecondary, fontSize: 15)),
                   ],
                 ],
               ),

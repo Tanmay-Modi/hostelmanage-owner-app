@@ -37,7 +37,7 @@ class PaymentsScreen extends ConsumerWidget {
               children: [
                 Text('₹${payment.amount.toStringAsFixed(0)}', style: kTabularNums.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                StatusChip(label: payment.statusLabel, color: statusColor(payment.status)),
+                StatusChip(label: payment.statusLabel, color: statusColor(context, payment.status)),
               ],
             ),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PaymentDetailScreen(payment: payment))),

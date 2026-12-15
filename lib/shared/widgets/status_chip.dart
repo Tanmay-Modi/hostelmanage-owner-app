@@ -21,7 +21,8 @@ class StatusChip extends StatelessWidget {
   }
 }
 
-Color statusColor(String status) {
+Color statusColor(BuildContext context, String status) {
+  final colors = context.colors;
   switch (status) {
     case 'paid':
     case 'approved':
@@ -32,30 +33,30 @@ Color statusColor(String status) {
     case 'resolved':
     case 'completed':
     case 'refunded':
-      return AppColors.success;
+      return colors.success;
     case 'held':
     case 'partially_refunded':
-      return AppColors.info;
+      return colors.info;
     case 'pending':
     case 'awaiting_verification':
     case 'reserved':
     case 'open':
     case 'not_submitted':
-      return AppColors.warning;
+      return colors.warning;
     case 'overdue':
     case 'rejected':
     case 'expired':
     case 'maintenance':
-      return AppColors.danger;
+      return colors.danger;
     case 'checked_out':
     case 'occupied':
     case 'billed':
     case 'in_progress':
     case 'checked_in':
-      return AppColors.info;
+      return colors.info;
     case 'closed':
-      return AppColors.textSecondary;
+      return colors.textSecondary;
     default:
-      return AppColors.textSecondary;
+      return colors.textSecondary;
   }
 }

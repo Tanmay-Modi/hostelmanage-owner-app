@@ -33,7 +33,7 @@ class ComplaintsScreen extends ConsumerWidget {
             ),
             title: complaint.subject,
             subtitle: '${complaint.tenantName} · ${complaint.category}',
-            trailing: StatusChip(label: complaint.statusLabel, color: statusColor(complaint.status)),
+            trailing: StatusChip(label: complaint.statusLabel, color: statusColor(context, complaint.status)),
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => ComplaintDetailScreen(complaintId: complaint.id)))
                 .then((_) => ref.invalidate(complaintsProvider)),

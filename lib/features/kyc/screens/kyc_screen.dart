@@ -28,7 +28,7 @@ class KycScreen extends ConsumerWidget {
           itemBuilder: (context, doc) => AppListCard(
             leading: const AppListIcon(icon: LucideIcons.badge_check),
             title: doc.tenantName,
-            trailing: StatusChip(label: doc.overallStatus, color: statusColor(doc.overallStatus)),
+            trailing: StatusChip(label: doc.overallStatus, color: statusColor(context, doc.overallStatus)),
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => KycDetailScreen(documentId: doc.id)))
                 .then((_) => ref.invalidate(kycDocumentsProvider)),

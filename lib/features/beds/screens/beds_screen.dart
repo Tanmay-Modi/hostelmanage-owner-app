@@ -66,7 +66,7 @@ class BedsScreen extends ConsumerWidget {
             leading: const AppListIcon(icon: LucideIcons.bed),
             title: 'Room ${bed.roomNumber} — Bed ${bed.bedCode}',
             subtitle: '₹${bed.monthlyRent.toStringAsFixed(0)}/mo',
-            trailing: StatusChip(label: bed.status ?? '', color: statusColor(bed.status ?? '')),
+            trailing: StatusChip(label: bed.status ?? '', color: statusColor(context, bed.status ?? '')),
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => BedDetailScreen(bedId: bed.id)))
                 .then((_) => ref.invalidate(bedsProvider)),

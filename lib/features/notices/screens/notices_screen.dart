@@ -40,7 +40,7 @@ class NoticesScreen extends ConsumerWidget {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                StatusChip(label: notice.isExpired ? 'Expired' : notice.status, color: statusColor(notice.isExpired ? 'expired' : notice.status)),
+                StatusChip(label: notice.isExpired ? 'Expired' : notice.status, color: statusColor(context, notice.isExpired ? 'expired' : notice.status)),
                 IconButton(
                   icon: const Icon(LucideIcons.trash, size: 20),
                   onPressed: () async {

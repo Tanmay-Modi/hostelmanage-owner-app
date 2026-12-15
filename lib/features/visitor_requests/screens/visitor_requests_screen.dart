@@ -29,7 +29,7 @@ class VisitorRequestsScreen extends ConsumerWidget {
             leading: const AppListIcon(icon: LucideIcons.user_check),
             title: '${request.visitorName} → ${request.tenantName}',
             subtitle: '${request.visitDate} · ${request.arrivalTime}-${request.departureTime}',
-            trailing: StatusChip(label: request.status, color: statusColor(request.status)),
+            trailing: StatusChip(label: request.status, color: statusColor(context, request.status)),
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => VisitorRequestDetailScreen(requestId: request.id)))
                 .then((_) => ref.invalidate(visitorRequestsProvider)),

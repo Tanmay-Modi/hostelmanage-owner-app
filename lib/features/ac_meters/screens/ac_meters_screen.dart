@@ -63,7 +63,7 @@ class AcMetersScreen extends ConsumerWidget {
                   children: [
                     Text('₹${meter.totalAmount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
-                    StatusChip(label: meter.status, color: statusColor(meter.status)),
+                    StatusChip(label: meter.status, color: statusColor(context, meter.status)),
                   ],
                 ),
                 PopupMenuButton<String>(

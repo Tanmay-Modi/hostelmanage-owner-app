@@ -15,6 +15,7 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(ownerProfileProvider);
+    final colors = context.colors;
 
     return Scaffold(
       appBar: AppBar(
@@ -30,7 +31,7 @@ class ProfileScreen extends ConsumerWidget {
             orElse: () => const SizedBox.shrink(),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.log_out, color: AppColors.danger),
+            icon: Icon(LucideIcons.log_out, color: colors.danger),
             tooltip: 'Log out',
             onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),
           ),
@@ -47,8 +48,8 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Text(profile.name, style: Theme.of(context).textTheme.titleLarge),
-              Text(profile.email, style: const TextStyle(color: AppColors.textSecondary)),
-              if (profile.phone != null) Text(profile.phone!, style: const TextStyle(color: AppColors.textSecondary)),
+              Text(profile.email, style: TextStyle(color: colors.textSecondary)),
+              if (profile.phone != null) Text(profile.phone!, style: TextStyle(color: colors.textSecondary)),
               const SizedBox(height: 24),
               if (profile.property != null) ...[
                 Text('Property', style: Theme.of(context).textTheme.titleMedium),
