@@ -109,7 +109,7 @@ class _GatePassesScreenState extends ConsumerState<GatePassesScreen> {
                   leading: const IconTile(icon: LucideIcons.qr_code, tileColor: TileColor.amber),
                   title: '${gatePass.tenantName} · ${gatePass.typeLabel}',
                   subtitle: 'Room ${gatePass.roomNumber} · ${gatePass.exitDate} ${gatePass.exitTime}',
-                  trailing: StatusChip(label: gatePass.statusLabel, color: statusColor(gatePass.status)),
+                  trailing: StatusChip(label: gatePass.statusLabel, color: statusColor(context, gatePass.status)),
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => GatePassDetailScreen(gatePassId: gatePass.id)))
                       .then((_) => ref.invalidate(gatePassesProvider)),
@@ -142,13 +142,14 @@ class _PendingGatePassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
+        boxShadow: context.shadows.card,
       ),
       child: InkWell(
         onTap: onTap,
@@ -165,24 +166,24 @@ class _PendingGatePassCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(gatePass.tenantName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text('Room ${gatePass.roomNumber} · ${gatePass.typeLabel}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                      Text('Room ${gatePass.roomNumber} · ${gatePass.typeLabel}', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
                     ],
                   ),
                 ),
-                StatusChip(label: gatePass.statusLabel, color: statusColor(gatePass.status)),
+                StatusChip(label: gatePass.statusLabel, color: statusColor(context, gatePass.status)),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
             Row(
               children: [
-                const Icon(LucideIcons.clock, size: 14, color: AppColors.textSecondary),
+                Icon(LucideIcons.clock, size: 14, color: colors.textSecondary),
                 const SizedBox(width: 4),
-                Text('${gatePass.exitDate} ${gatePass.exitTime}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                Text('${gatePass.exitDate} ${gatePass.exitTime}', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
               ],
             ),
             if (gatePass.reason != null && gatePass.reason!.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text('"${gatePass.reason}"', style: const TextStyle(fontStyle: FontStyle.italic, color: AppColors.textSecondary)),
+              Text('"${gatePass.reason}"', style: TextStyle(fontStyle: FontStyle.italic, color: colors.textSecondary)),
             ],
             const SizedBox(height: AppSpacing.md),
             if (busy)
@@ -193,7 +194,7 @@ class _PendingGatePassCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: onReject,
-                      style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: const BorderSide(color: AppColors.dangerSoft)),
+                      style: OutlinedButton.styleFrom(foregroundColor: colors.danger, side: BorderSide(color: colors.dangerSoft)),
                       child: const Text('Reject'),
                     ),
                   ),
@@ -201,7 +202,7 @@ class _PendingGatePassCard extends StatelessWidget {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: onApprove,
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
+                      style: ElevatedButton.styleFrom(backgroundColor: colors.success),
                       child: const Text('Approve'),
                     ),
                   ),

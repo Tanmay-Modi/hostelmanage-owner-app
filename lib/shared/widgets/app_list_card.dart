@@ -29,13 +29,14 @@ class AppListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: highlighted ? AppColors.primarySoft : AppColors.surface,
+          color: highlighted ? colors.primarySoft : colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          boxShadow: AppShadows.card,
+          boxShadow: context.shadows.card,
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -53,7 +54,7 @@ class AppListCard extends StatelessWidget {
                         Text(title, style: titleStyle ?? const TextStyle(fontWeight: FontWeight.w700)),
                         if (subtitle != null) ...[
                           const SizedBox(height: 2),
-                          Text(subtitle!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                          Text(subtitle!, style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                         ],
                       ],
                     ),
@@ -61,7 +62,7 @@ class AppListCard extends StatelessWidget {
                   if (trailing != null) ...[const SizedBox(width: AppSpacing.sm), trailing!],
                   if (onTap != null && trailing == null) ...[
                     const SizedBox(width: AppSpacing.sm),
-                    const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
+                    Icon(Icons.chevron_right, color: colors.textSecondary, size: 20),
                   ],
                 ],
               ),
@@ -76,18 +77,19 @@ class AppListCard extends StatelessWidget {
 /// Tinted circular icon used as `AppListCard.leading` — consistent module
 /// avatar instead of a bare `Icon` floating in the row.
 class AppListIcon extends StatelessWidget {
-  const AppListIcon({super.key, required this.icon, this.color = AppColors.primary});
+  const AppListIcon({super.key, required this.icon, this.color});
 
   final IconData icon;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final resolved = color ?? context.colors.primary;
     return Container(
       width: 42,
       height: 42,
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
-      child: Icon(icon, color: color, size: 20),
+      decoration: BoxDecoration(color: resolved.withValues(alpha: 0.12), shape: BoxShape.circle),
+      child: Icon(icon, color: resolved, size: 20),
     );
   }
 }

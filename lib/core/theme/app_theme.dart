@@ -50,6 +50,10 @@ class AppColors {
   static const tealSoft = Color(0xFFE2F3F1);
   static const blue = Color(0xFF2F6690);
   static const blueSoft = Color(0xFFE6F0F7);
+
+  // `--glass` — translucent overlay for icon chips sitting on top of a
+  // tinted/gradient background (e.g. the hero card, Needs Attention tiles).
+  static const glass = Color(0xB3FFFFFF); // rgba(255,255,255,.7)
 }
 
 /// Dark-theme counterpart of [AppColors] — same warm hue family, inverted for
@@ -95,6 +99,8 @@ class AppColorsDark {
   static const tealSoft = Color(0xFF1A2E2B);
   static const blue = Color(0xFF6FA3C6);
   static const blueSoft = Color(0xFF1E2B33);
+
+  static const glass = Color(0x17FFEBD7); // rgba(255,235,215,.09)
 }
 
 /// 8px-based spacing scale — use instead of ad hoc `EdgeInsets`/`SizedBox` values.
@@ -125,23 +131,47 @@ class AppRadius {
 
 /// Soft, warm-tinted elevation — the prototype's single biggest visual
 /// departure from a flat/bordered card: everything floats on a soft shadow
-/// instead of a hard outline.
+/// instead of a hard outline. Light-theme values only; see [AppThemeShadows]
+/// for the theme-aware accessor (`context.shadows.x`) that most call sites
+/// should use instead, since dark mode drops the blur on `card`/sh1 entirely
+/// per spec A8.
 class AppShadows {
   const AppShadows._();
 
+  // sh1 — cards, lists, chips, fields.
   static const card = <BoxShadow>[
     BoxShadow(color: Color(0x1A6E411E), blurRadius: 10, offset: Offset(0, 2), spreadRadius: -4),
-    BoxShadow(color: Color(0x0C6E411E), blurRadius: 0, offset: Offset(0, 0)),
+    BoxShadow(color: Color(0x0C6E411E), blurRadius: 0, offset: Offset(0, 0), spreadRadius: 1),
   ];
 
+  // sh2 — receipt, pull-to-refresh bubble.
   static const raised = <BoxShadow>[
     BoxShadow(color: Color(0x386E411E), blurRadius: 34, offset: Offset(0, 14), spreadRadius: -14),
-    BoxShadow(color: Color(0x0D6E411E), blurRadius: 0, offset: Offset(0, 0)),
+    BoxShadow(color: Color(0x0D6E411E), blurRadius: 0, offset: Offset(0, 0), spreadRadius: 1),
   ];
 
+  // sh3 — sheets, dialogs, toasts. Same in both themes (no dark override in spec A8).
   static const modal = <BoxShadow>[
     BoxShadow(color: Color(0x59462814), blurRadius: 60, offset: Offset(0, 28), spreadRadius: -22),
   ];
+}
+
+/// Dark-theme counterpart of [AppShadows] — spec A8: dark sh1 drops the soft
+/// blur entirely (ring only); dark sh2 keeps a blur but switches to a
+/// near-black color and a slightly stronger ring.
+class AppShadowsDark {
+  const AppShadowsDark._();
+
+  static const card = <BoxShadow>[
+    BoxShadow(color: Color(0x0FFFEBD7), blurRadius: 0, offset: Offset(0, 0), spreadRadius: 1),
+  ];
+
+  static const raised = <BoxShadow>[
+    BoxShadow(color: Color(0x99000000), blurRadius: 30, offset: Offset(0, 12), spreadRadius: -12),
+    BoxShadow(color: Color(0x12FFEBD7), blurRadius: 0, offset: Offset(0, 0), spreadRadius: 1),
+  ];
+
+  static const modal = AppShadows.modal;
 }
 
 /// Text style for figures (amounts, counts) — fixed-width digits so numbers
@@ -151,16 +181,18 @@ const kTabularNums = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
 
 class AppTheme {
   static ThemeData get lightTheme => _buildTheme(
-        colors: _ThemeColors.light,
+        colors: AppThemeColors.light,
+        shadows: AppThemeShadows.light,
         brightness: Brightness.light,
       );
 
   static ThemeData get darkTheme => _buildTheme(
-        colors: _ThemeColors.dark,
+        colors: AppThemeColors.dark,
+        shadows: AppThemeShadows.dark,
         brightness: Brightness.dark,
       );
 
-  static ThemeData _buildTheme({required _ThemeColors colors, required Brightness brightness}) {
+  static ThemeData _buildTheme({required AppThemeColors colors, required AppThemeShadows shadows, required Brightness brightness}) {
     final textTheme = GoogleFonts.nunitoTextTheme().apply(
       bodyColor: colors.textPrimary,
       displayColor: colors.textPrimary,
@@ -287,85 +319,241 @@ class AppTheme {
           (states) => states.contains(WidgetState.selected) ? colors.success : colors.sunken,
         ),
       ),
-      extensions: [colors],
+      extensions: [colors, shadows],
     );
   }
 }
 
-/// Theme-aware color bundle — register as a [ThemeExtension] so any widget
-/// can do `Theme.of(context).extension<_ThemeColors>()` if it needs the
-/// *current* brightness's colors without an `if (dark) ... else ...` at every
-/// call site. Most call sites instead just reference [AppColors] directly
-/// (the common, light-first case) or [AppColorsDark] when explicitly inside
-/// a brightness-aware builder.
-class _ThemeColors extends ThemeExtension<_ThemeColors> {
-  const _ThemeColors({
+/// Theme-aware color bundle — registered as a [ThemeExtension] so every
+/// widget reads the *current* brightness's colors via `context.colors.x`
+/// (see the [AppColorsContext] extension below) instead of the light-only
+/// [AppColors] constants. This is the single source of truth color tokens
+/// resolve through; [AppColors]/[AppColorsDark] exist only to define the
+/// literal values for [light]/[dark] below.
+class AppThemeColors extends ThemeExtension<AppThemeColors> {
+  const AppThemeColors({
     required this.primary,
+    required this.primaryDark,
+    required this.primarySoft,
     required this.primaryBtn,
-    required this.danger,
-    required this.success,
     required this.background,
     required this.surface,
     required this.surface2,
+    required this.sunken,
     required this.border,
     required this.hairline,
     required this.textPrimary,
     required this.textSecondary,
     required this.textTertiary,
-    required this.sunken,
+    required this.success,
+    required this.successSoft,
+    required this.warning,
+    required this.warningSoft,
+    required this.danger,
+    required this.dangerSoft,
+    required this.info,
+    required this.infoSoft,
+    required this.peach,
+    required this.peach2,
+    required this.butter,
+    required this.mint,
+    required this.sky,
+    required this.blush,
+    required this.lilac,
+    required this.violet,
+    required this.violetSoft,
+    required this.teal,
+    required this.tealSoft,
+    required this.blue,
+    required this.blueSoft,
+    required this.glass,
   });
 
   final Color primary;
+  final Color primaryDark;
+  final Color primarySoft;
   final Color primaryBtn;
-  final Color danger;
-  final Color success;
   final Color background;
   final Color surface;
   final Color surface2;
+  final Color sunken;
   final Color border;
   final Color hairline;
   final Color textPrimary;
   final Color textSecondary;
   final Color textTertiary;
-  final Color sunken;
+  final Color success;
+  final Color successSoft;
+  final Color warning;
+  final Color warningSoft;
+  final Color danger;
+  final Color dangerSoft;
+  final Color info;
+  final Color infoSoft;
+  final Color peach;
+  final Color peach2;
+  final Color butter;
+  final Color mint;
+  final Color sky;
+  final Color blush;
+  final Color lilac;
+  final Color violet;
+  final Color violetSoft;
+  final Color teal;
+  final Color tealSoft;
+  final Color blue;
+  final Color blueSoft;
+  final Color glass;
 
-  static const light = _ThemeColors(
+  static const light = AppThemeColors(
     primary: AppColors.primary,
+    primaryDark: AppColors.primaryDark,
+    primarySoft: AppColors.primarySoft,
     primaryBtn: AppColors.primaryBtn,
-    danger: AppColors.danger,
-    success: AppColors.success,
     background: AppColors.background,
     surface: AppColors.surface,
     surface2: AppColors.surface2,
+    sunken: AppColors.sunken,
     border: AppColors.border,
     hairline: AppColors.hairline,
     textPrimary: AppColors.textPrimary,
     textSecondary: AppColors.textSecondary,
     textTertiary: AppColors.textTertiary,
-    sunken: AppColors.sunken,
+    success: AppColors.success,
+    successSoft: AppColors.successSoft,
+    warning: AppColors.warning,
+    warningSoft: AppColors.warningSoft,
+    danger: AppColors.danger,
+    dangerSoft: AppColors.dangerSoft,
+    info: AppColors.info,
+    infoSoft: AppColors.infoSoft,
+    peach: AppColors.peach,
+    peach2: AppColors.peach2,
+    butter: AppColors.butter,
+    mint: AppColors.mint,
+    sky: AppColors.sky,
+    blush: AppColors.blush,
+    lilac: AppColors.lilac,
+    violet: AppColors.violet,
+    violetSoft: AppColors.violetSoft,
+    teal: AppColors.teal,
+    tealSoft: AppColors.tealSoft,
+    blue: AppColors.blue,
+    blueSoft: AppColors.blueSoft,
+    glass: AppColors.glass,
   );
 
-  static const dark = _ThemeColors(
+  static const dark = AppThemeColors(
     primary: AppColorsDark.primary,
+    primaryDark: AppColorsDark.primaryDark,
+    primarySoft: AppColorsDark.primarySoft,
     primaryBtn: AppColorsDark.primaryBtn,
-    danger: AppColorsDark.danger,
-    success: AppColorsDark.success,
     background: AppColorsDark.background,
     surface: AppColorsDark.surface,
     surface2: AppColorsDark.surface2,
+    sunken: AppColorsDark.sunken,
     border: AppColorsDark.border,
     hairline: AppColorsDark.hairline,
     textPrimary: AppColorsDark.textPrimary,
     textSecondary: AppColorsDark.textSecondary,
     textTertiary: AppColorsDark.textTertiary,
-    sunken: AppColorsDark.sunken,
+    success: AppColorsDark.success,
+    successSoft: AppColorsDark.successSoft,
+    warning: AppColorsDark.warning,
+    warningSoft: AppColorsDark.warningSoft,
+    danger: AppColorsDark.danger,
+    dangerSoft: AppColorsDark.dangerSoft,
+    info: AppColorsDark.info,
+    infoSoft: AppColorsDark.infoSoft,
+    peach: AppColorsDark.peach,
+    peach2: AppColorsDark.peach2,
+    butter: AppColorsDark.butter,
+    mint: AppColorsDark.mint,
+    sky: AppColorsDark.sky,
+    blush: AppColorsDark.blush,
+    lilac: AppColorsDark.lilac,
+    violet: AppColorsDark.violet,
+    violetSoft: AppColorsDark.violetSoft,
+    teal: AppColorsDark.teal,
+    tealSoft: AppColorsDark.tealSoft,
+    blue: AppColorsDark.blue,
+    blueSoft: AppColorsDark.blueSoft,
+    glass: AppColorsDark.glass,
   );
 
   @override
-  _ThemeColors copyWith() => this;
+  AppThemeColors copyWith() => this;
 
   @override
-  ThemeExtension<_ThemeColors> lerp(covariant ThemeExtension<_ThemeColors>? other, double t) => this;
+  AppThemeColors lerp(covariant ThemeExtension<AppThemeColors>? other, double t) {
+    if (other is! AppThemeColors) return this;
+    Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+    return AppThemeColors(
+      primary: c(primary, other.primary),
+      primaryDark: c(primaryDark, other.primaryDark),
+      primarySoft: c(primarySoft, other.primarySoft),
+      primaryBtn: c(primaryBtn, other.primaryBtn),
+      background: c(background, other.background),
+      surface: c(surface, other.surface),
+      surface2: c(surface2, other.surface2),
+      sunken: c(sunken, other.sunken),
+      border: c(border, other.border),
+      hairline: c(hairline, other.hairline),
+      textPrimary: c(textPrimary, other.textPrimary),
+      textSecondary: c(textSecondary, other.textSecondary),
+      textTertiary: c(textTertiary, other.textTertiary),
+      success: c(success, other.success),
+      successSoft: c(successSoft, other.successSoft),
+      warning: c(warning, other.warning),
+      warningSoft: c(warningSoft, other.warningSoft),
+      danger: c(danger, other.danger),
+      dangerSoft: c(dangerSoft, other.dangerSoft),
+      info: c(info, other.info),
+      infoSoft: c(infoSoft, other.infoSoft),
+      peach: c(peach, other.peach),
+      peach2: c(peach2, other.peach2),
+      butter: c(butter, other.butter),
+      mint: c(mint, other.mint),
+      sky: c(sky, other.sky),
+      blush: c(blush, other.blush),
+      lilac: c(lilac, other.lilac),
+      violet: c(violet, other.violet),
+      violetSoft: c(violetSoft, other.violetSoft),
+      teal: c(teal, other.teal),
+      tealSoft: c(tealSoft, other.tealSoft),
+      blue: c(blue, other.blue),
+      blueSoft: c(blueSoft, other.blueSoft),
+      glass: c(glass, other.glass),
+    );
+  }
+}
+
+/// `context.colors.x` — the brightness-aware way to read a design token.
+/// Prefer this over the light-only [AppColors] constants in any widget
+/// `build()` method.
+extension AppColorsContext on BuildContext {
+  AppThemeColors get colors => Theme.of(this).extension<AppThemeColors>()!;
+  AppThemeShadows get shadows => Theme.of(this).extension<AppThemeShadows>()!;
+}
+
+/// Theme-aware shadow bundle — `context.shadows.card/raised/modal`. Prefer
+/// this over the light-only [AppShadows] constants; dark mode genuinely
+/// differs here (spec A8), not just a color swap.
+class AppThemeShadows extends ThemeExtension<AppThemeShadows> {
+  const AppThemeShadows({required this.card, required this.raised, required this.modal});
+
+  final List<BoxShadow> card;
+  final List<BoxShadow> raised;
+  final List<BoxShadow> modal;
+
+  static const light = AppThemeShadows(card: AppShadows.card, raised: AppShadows.raised, modal: AppShadows.modal);
+  static const dark = AppThemeShadows(card: AppShadowsDark.card, raised: AppShadowsDark.raised, modal: AppShadowsDark.modal);
+
+  @override
+  AppThemeShadows copyWith() => this;
+
+  @override
+  AppThemeShadows lerp(covariant ThemeExtension<AppThemeShadows>? other, double t) => this;
 }
 
 class _FadeSlidePageTransitionsBuilder extends PageTransitionsBuilder {

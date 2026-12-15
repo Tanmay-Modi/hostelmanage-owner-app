@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -9,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/bed.dart';
 import '../../../data/models/payment.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/avatar_circle.dart';
 import '../../../shared/widgets/fade_in_item.dart';
 import '../../../shared/widgets/icon_tile.dart';
 import '../../../shared/widgets/segmented_control.dart';
@@ -42,11 +45,12 @@ class _QuickAction {
 }
 
 class _AttentionItem {
-  const _AttentionItem({required this.icon, required this.tileColor, required this.label, required this.count, this.onTap});
+  const _AttentionItem({required this.icon, required this.tileColor, required this.label, required this.sublabel, required this.count, this.onTap});
 
   final IconData icon;
   final TileColor tileColor;
   final String label;
+  final String sublabel;
   final int count;
   final VoidCallback? onTap;
 }
@@ -77,32 +81,12 @@ class DashboardScreen extends ConsumerWidget {
     final beds = bedsAsync.maybeWhen(data: (l) => l, orElse: () => const <Bed>[]);
 
     final now = DateTime.now();
+    final colors = context.colors;
+    final greeting = now.hour < 12 ? 'Good morning' : now.hour < 17 ? 'Good afternoon' : 'Good evening';
+    const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final dateLabel = '${weekdayNames[now.weekday - 1]}, ${now.day} ${_monthNames[now.month - 1].substring(0, 3)}';
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Home'),
-        actions: [
-          IconButton(
-            icon: const Icon(LucideIcons.search),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
-          ),
-          IconButton(
-            icon: Badge(
-              isLabelVisible: unreadAsync.maybeWhen(data: (c) => c > 0, orElse: () => false),
-              label: unreadAsync.maybeWhen(data: (c) => Text('$c'), orElse: () => null),
-              child: const Icon(LucideIcons.bell),
-            ),
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const NotificationsScreen()))
-                .then((_) => ref.invalidate(unreadNotificationCountProvider)),
-          ),
-          IconButton(
-            icon: const Icon(LucideIcons.circle_user),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
       body: RefreshIndicator(
         onRefresh: () {
           ref.invalidate(propertyReportProvider);
@@ -117,32 +101,76 @@ class DashboardScreen extends ConsumerWidget {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
+          child: SafeArea(
+            bottom: false,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-            Text('Welcome back,', style: const TextStyle(color: AppColors.textSecondary, fontSize: 14)),
-            Text(session?.name ?? '', style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: AppSpacing.md),
-            propertiesAsync.when(
-              data: (properties) {
-                if (properties.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                    child: Center(child: Text('No properties found for your account yet.')),
-                  );
-                }
-                final activeId = ref.watch(activePropertyControllerProvider);
-                final current = properties.firstWhere((p) => p.id == activeId, orElse: () => properties.first);
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
+                  child: AvatarCircle(name: session?.name ?? '', size: 46),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('$greeting,', style: TextStyle(color: colors.textSecondary, fontSize: 15, fontWeight: FontWeight.w600)),
+                      Text(
+                        session?.name ?? '',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                _HeaderIconButton(
+                  icon: LucideIcons.search,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _HeaderIconButton(
+                  icon: LucideIcons.bell,
+                  badgeCount: unreadAsync.maybeWhen(data: (c) => c, orElse: () => 0),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const NotificationsScreen()))
+                      .then((_) => ref.invalidate(unreadNotificationCountProvider)),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: propertiesAsync.when(
+                    data: (properties) {
+                      if (properties.isEmpty) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                          child: Center(child: Text('No properties found for your account yet.')),
+                        );
+                      }
+                      final activeId = ref.watch(activePropertyControllerProvider);
+                      final current = properties.firstWhere((p) => p.id == activeId, orElse: () => properties.first);
 
-                return GestureDetector(
-                  onTap: properties.length > 1
-                      ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HostelsScreen()))
-                      : null,
-                  child: _PropertySwitcherPill(name: current.name, multiple: properties.length > 1),
-                );
-              },
-              loading: () => const SizedBox(height: 32),
-              error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load properties.'))),
+                      return GestureDetector(
+                        onTap: properties.length > 1
+                            ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HostelsScreen()))
+                            : null,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _PropertySwitcherPill(name: current.name, multiple: properties.length > 1),
+                        ),
+                      );
+                    },
+                    loading: () => const SizedBox(height: 32),
+                    error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load properties.'))),
+                  ),
+                ),
+                Text(dateLabel, style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+              ],
             ),
             const SizedBox(height: AppSpacing.md),
             reportAsync.maybeWhen(
@@ -161,26 +189,28 @@ class DashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: _TintedStatTile(
-                    background: AppColors.mint,
-                    accent: AppColors.success,
+                    background: colors.mint,
+                    accent: colors.success,
                     label: 'Occupancy',
                     value: beds.isEmpty ? '—' : '${(beds.where((b) => b.status == 'occupied').length / beds.length * 100).round()}%',
                     sublabel: '${beds.where((b) => b.status == 'occupied').length} of ${beds.length} beds filled',
+                    ringPercent: beds.isEmpty ? null : beds.where((b) => b.status == 'occupied').length / beds.length,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BedsScreen())),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: _TintedStatTile(
-                    background: AppColors.butter,
-                    accent: AppColors.warning,
+                    background: colors.butter,
+                    accent: colors.warning,
                     label: 'Free Beds',
                     value: '${beds.where((b) => b.status == 'available').length}',
-                    sublabel: '${beds.where((b) => b.status == 'maintenance').length} under repair',
+                    sublabel:
+                        '${beds.where((b) => b.status == 'maintenance').length} under repair · '
+                        '${beds.where((b) => b.status == 'available').map((b) => b.roomId).toSet().length} rooms',
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BedsScreen())),
                   ),
                 ),
@@ -195,6 +225,7 @@ class DashboardScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             const _TrendChartSection(),
           ],
+            ),
           ),
         ),
       ),
@@ -304,11 +335,20 @@ class DashboardScreen extends ConsumerWidget {
     AsyncValue gatePassesAsync,
     AsyncValue moveOutsAsync,
   ) {
+    final nextMoveOut = moveOutsAsync.maybeWhen(
+      data: (l) {
+        final dates = l.map((m) => m.requestedDate).whereType<String>().map(DateTime.tryParse).whereType<DateTime>().toList()..sort();
+        return dates.isEmpty ? null : dates.first;
+      },
+      orElse: () => null,
+    );
+
     final items = <_AttentionItem>[
       _AttentionItem(
         icon: LucideIcons.triangle_exclamation_point,
         tileColor: TileColor.red,
         label: 'Overdue Rent',
+        sublabel: '₹${overdueAmount.toStringAsFixed(0)} to collect',
         count: overdue.length,
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaymentsScreen())),
       ),
@@ -316,6 +356,7 @@ class DashboardScreen extends ConsumerWidget {
         icon: LucideIcons.file_check,
         tileColor: TileColor.amber,
         label: 'KYC to Verify',
+        sublabel: 'New uploads',
         count: kycDocsAsync.maybeWhen(data: (l) => l.where((d) => d.overallStatus != 'verified').length, orElse: () => 0),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KycScreen())),
       ),
@@ -323,6 +364,7 @@ class DashboardScreen extends ConsumerWidget {
         icon: LucideIcons.wrench,
         tileColor: TileColor.blue,
         label: 'Complaints',
+        sublabel: 'Needs review',
         count: complaintsAsync.maybeWhen(data: (l) => l.where((c) => c.status == 'open' || c.status == 'pending').length, orElse: () => 0),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ComplaintsScreen())),
       ),
@@ -330,13 +372,15 @@ class DashboardScreen extends ConsumerWidget {
         icon: LucideIcons.qr_code,
         tileColor: TileColor.violet,
         label: 'Gate Passes',
+        sublabel: 'Waiting for you',
         count: gatePassesAsync.maybeWhen(data: (l) => l.where((g) => g.status == 'pending').length, orElse: () => 0),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GatePassesScreen())),
       ),
       _AttentionItem(
         icon: LucideIcons.log_out,
-        tileColor: TileColor.slate,
+        tileColor: TileColor.indigo,
         label: 'Check-outs',
+        sublabel: nextMoveOut == null ? 'Upcoming' : 'Next ${nextMoveOut.day} ${_monthNames[nextMoveOut.month - 1].substring(0, 3)}',
         count: moveOutsAsync.maybeWhen(data: (l) => l.length, orElse: () => 0),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MoveOutsScreen())),
       ),
@@ -350,7 +394,7 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg), boxShadow: AppShadows.card),
+            decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(AppRadius.lg), boxShadow: context.shadows.card),
             child: const Row(
               children: [
                 IconTile(icon: LucideIcons.circle_check, tileColor: TileColor.green),
@@ -370,7 +414,7 @@ class DashboardScreen extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('Needs Attention', style: Theme.of(context).textTheme.titleMedium),
-            Text('${items.fold<int>(0, (s, a) => s + a.count)} items', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            Text('${items.fold<int>(0, (s, a) => s + a.count)} items', style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -380,13 +424,43 @@ class DashboardScreen extends ConsumerWidget {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: AppSpacing.sm,
           mainAxisSpacing: AppSpacing.sm,
-          childAspectRatio: 1.4,
+          childAspectRatio: 1.15,
           children: [
             for (final item in items)
               _AttentionTile(item: item),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// `.icon-btn.filled` — 44px circular icon button with a soft card
+/// background, used for the Home header's search/notification actions.
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({required this.icon, required this.onTap, this.badgeCount = 0});
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final int badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: colors.surface, shape: BoxShape.circle, boxShadow: context.shadows.card),
+        child: Badge(
+          isLabelVisible: badgeCount > 0,
+          label: Text('$badgeCount'),
+          child: Icon(icon, size: 20, color: colors.textPrimary),
+        ),
+      ),
     );
   }
 }
@@ -399,24 +473,25 @@ class _PropertySwitcherPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppRadius.pill)),
+      decoration: BoxDecoration(color: colors.primarySoft, borderRadius: BorderRadius.circular(AppRadius.pill)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(LucideIcons.building, size: 16, color: AppColors.primaryDark),
+          Icon(LucideIcons.building, size: 16, color: colors.primaryDark),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               name,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w700, fontSize: 13),
+              style: TextStyle(color: colors.primaryDark, fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
           if (multiple) ...[
             const SizedBox(width: 4),
-            const Icon(LucideIcons.chevron_down, size: 16, color: AppColors.primaryDark),
+            Icon(LucideIcons.chevron_down, size: 16, color: colors.primaryDark),
           ],
         ],
       ),
@@ -445,6 +520,7 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final collected = (revenue['rent_collected'] as num?)?.toDouble() ?? 0;
     final expected = (revenue['expected_rent'] as num?)?.toDouble() ?? 0;
     final pending = (revenue['pending_rent'] as num?)?.toDouble() ?? 0;
@@ -455,12 +531,12 @@ class _HeroCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.peach, AppColors.peach2],
+          colors: [colors.peach, colors.peach2],
         ),
-        boxShadow: AppShadows.raised,
+        boxShadow: context.shadows.raised,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -468,16 +544,16 @@ class _HeroCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('$monthName rent', style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w800, fontSize: 15)),
+              Text('$monthName rent', style: TextStyle(color: colors.primaryDark, fontWeight: FontWeight.w800, fontSize: 15)),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(AppRadius.pill)),
-                child: Text('Day $day of $daysInMonth', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+                child: Text('Day $day of $daysInMonth', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: colors.primaryDark)),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          const Text('Collected so far', style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text('Collected so far', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
           Text(
             '₹${collected.toStringAsFixed(0)}',
             style: kTabularNums.copyWith(fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: -0.5),
@@ -485,7 +561,7 @@ class _HeroCard extends StatelessWidget {
           if (expected > 0)
             Text(
               'of ₹${expected.toStringAsFixed(0)} expected · ${pct.round()}%',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: colors.textSecondary, fontSize: 13),
             ),
           const SizedBox(height: AppSpacing.md),
           if (expected > 0)
@@ -495,9 +571,9 @@ class _HeroCard extends StatelessWidget {
                 height: 12,
                 child: Row(
                   children: [
-                    Expanded(flex: (collected / expected * 1000).round().clamp(0, 1000), child: Container(color: AppColors.primaryBtn)),
-                    Expanded(flex: (pendingNotOverdue / expected * 1000).round().clamp(0, 1000), child: Container(color: AppColors.warning)),
-                    Expanded(flex: (overdueAmount / expected * 1000).round().clamp(0, 1000), child: Container(color: AppColors.danger)),
+                    Expanded(flex: (collected / expected * 1000).round().clamp(0, 1000), child: Container(color: colors.primaryBtn)),
+                    Expanded(flex: (pendingNotOverdue / expected * 1000).round().clamp(0, 1000), child: Container(color: colors.warning)),
+                    Expanded(flex: (overdueAmount / expected * 1000).round().clamp(0, 1000), child: Container(color: colors.danger)),
                     Expanded(
                       flex: (1000 - (collected / expected * 1000).round() - (pendingNotOverdue / expected * 1000).round() - (overdueAmount / expected * 1000).round())
                           .clamp(0, 1000),
@@ -510,8 +586,8 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              Expanded(child: _HeroSubStat(label: 'Due Soon', value: '₹${pendingNotOverdue.toStringAsFixed(0)}', color: AppColors.warning)),
-              Expanded(child: _HeroSubStat(label: 'Overdue ($overdueCount)', value: '₹${overdueAmount.toStringAsFixed(0)}', color: AppColors.danger)),
+              Expanded(child: _HeroSubStat(label: 'Due Soon', value: '₹${pendingNotOverdue.toStringAsFixed(0)}', color: colors.warning)),
+              Expanded(child: _HeroSubStat(label: 'Overdue ($overdueCount)', value: '₹${overdueAmount.toStringAsFixed(0)}', color: colors.danger)),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -541,7 +617,7 @@ class _HeroSubStat extends StatelessWidget {
           children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+            Text(label, style: TextStyle(color: context.colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
           ],
         ),
         Text(value, style: kTabularNums.copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -557,6 +633,7 @@ class _TintedStatTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.sublabel,
+    this.ringPercent,
     this.onTap,
   });
 
@@ -565,10 +642,15 @@ class _TintedStatTile extends StatelessWidget {
   final String label;
   final String value;
   final String sublabel;
+
+  /// 0..1 — when set, renders a donut progress ring instead of a plain
+  /// [value] figure (matches the prototype's Occupancy tile).
+  final double? ringPercent;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -576,6 +658,7 @@ class _TintedStatTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -586,14 +669,74 @@ class _TintedStatTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            Text(value, style: kTabularNums.copyWith(fontSize: 28, fontWeight: FontWeight.w900)),
+            if (ringPercent != null)
+              _ProgressRing(percent: ringPercent!, color: accent, trackColor: colors.surface.withValues(alpha: 0.5), size: 74)
+            else
+              Text(value, style: kTabularNums.copyWith(fontSize: 28, fontWeight: FontWeight.w900)),
             const SizedBox(height: 2),
-            Text(sublabel, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            Text(sublabel, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           ],
         ),
       ),
     );
   }
+}
+
+/// `.ring` — donut progress indicator, 12 o'clock start, clockwise sweep.
+class _ProgressRing extends StatelessWidget {
+  const _ProgressRing({required this.percent, required this.color, required this.trackColor, this.size = 74, this.strokeWidth = 9});
+
+  final double percent;
+  final Color color;
+  final Color trackColor;
+  final double size;
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _RingPainter(percent: percent.clamp(0, 1), color: color, trackColor: trackColor, strokeWidth: strokeWidth),
+        child: Center(
+          child: Text('${(percent * 100).round()}%', style: kTabularNums.copyWith(fontSize: 16, fontWeight: FontWeight.w900)),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.percent, required this.color, required this.trackColor, required this.strokeWidth});
+
+  final double percent;
+  final Color color;
+  final Color trackColor;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = (size.shortestSide - strokeWidth) / 2;
+    final track = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius, track);
+
+    if (percent <= 0) return;
+    final fg = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(Rect.fromCircle(center: center, radius: radius), -math.pi / 2, 2 * math.pi * percent, false, fg);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter oldDelegate) =>
+      oldDelegate.percent != percent || oldDelegate.color != color || oldDelegate.trackColor != trackColor;
 }
 
 class _AttentionTile extends StatelessWidget {
@@ -603,7 +746,8 @@ class _AttentionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _attentionPalette[item.tileColor]!;
+    final colors = context.colors;
+    final palette = _attentionPalette(context, item.tileColor);
     return InkWell(
       onTap: item.onTap,
       borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -619,14 +763,15 @@ class _AttentionTile extends StatelessWidget {
                 Container(
                   width: 38,
                   height: 38,
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.5), shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: colors.glass, shape: BoxShape.circle),
                   child: Icon(item.icon, size: 18, color: palette.$2),
                 ),
                 Text('${item.count}', style: kTabularNums.copyWith(fontSize: 26, fontWeight: FontWeight.w900, color: palette.$2)),
               ],
             ),
             const SizedBox(height: 8),
-            Text(item.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            Text(item.label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: colors.textPrimary)),
+            Text(item.sublabel, style: TextStyle(fontSize: 11.5, color: colors.textSecondary)),
           ],
         ),
       ),
@@ -634,13 +779,19 @@ class _AttentionTile extends StatelessWidget {
   }
 }
 
-const _attentionPalette = <TileColor, (Color, Color)>{
-  TileColor.red: (AppColors.blush, AppColors.danger),
-  TileColor.amber: (AppColors.butter, AppColors.warning),
-  TileColor.blue: (AppColors.sky, AppColors.blue),
-  TileColor.violet: (AppColors.lilac, AppColors.violet),
-  TileColor.slate: (AppColors.sunken, AppColors.textSecondary),
-};
+(Color, Color) _attentionPalette(BuildContext context, TileColor tileColor) {
+  final colors = context.colors;
+  return switch (tileColor) {
+    TileColor.red => (colors.blush, colors.danger),
+    TileColor.amber => (colors.butter, colors.warning),
+    TileColor.blue => (colors.sky, colors.blue),
+    TileColor.violet => (colors.lilac, colors.violet),
+    TileColor.indigo => (colors.peach, colors.primaryDark),
+    TileColor.green => (colors.mint, colors.success),
+    TileColor.slate => (colors.sunken, colors.textSecondary),
+    _ => (colors.sunken, colors.textSecondary),
+  };
+}
 
 /// Dashboard's "Rent collected / Occupancy" chart — a segmented toggle
 /// between a revenue-vs-expense bar chart and an occupancy-trend line
@@ -658,6 +809,7 @@ class _TrendChartSectionState extends ConsumerState<_TrendChartSection> {
   @override
   Widget build(BuildContext context) {
     final chartsAsync = ref.watch(propertyChartsReportProvider);
+    final colors = context.colors;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -674,9 +826,9 @@ class _TrendChartSectionState extends ConsumerState<_TrendChartSection> {
         ),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            boxShadow: AppShadows.card,
+            boxShadow: context.shadows.card,
           ),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -714,9 +866,9 @@ class _TrendChartSectionState extends ConsumerState<_TrendChartSection> {
                           const SizedBox(height: AppSpacing.sm),
                           Row(
                             children: [
-                              _LegendDot(color: AppColors.primary, label: 'Revenue'),
+                              _LegendDot(color: colors.primary, label: 'Revenue'),
                               const SizedBox(width: AppSpacing.md),
-                              _LegendDot(color: AppColors.textTertiary, label: 'Expense'),
+                              _LegendDot(color: colors.textTertiary, label: 'Expense'),
                             ],
                           ),
                         ],
@@ -754,7 +906,7 @@ class _LegendDot extends StatelessWidget {
       children: [
         Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+        Text(label, style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
       ],
     );
   }

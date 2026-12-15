@@ -61,14 +61,15 @@ class _HostelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final occupied = property.totalRooms - property.availableRooms;
     final rate = property.totalRooms == 0 ? 0 : ((occupied / property.totalRooms) * 100).round();
+    final colors = context.colors;
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
+        boxShadow: context.shadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,15 +82,15 @@ class _HostelCard extends StatelessWidget {
                   children: [
                     Text(property.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                     const SizedBox(height: 2),
-                    Text('${property.city}, ${property.state}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                    Text('${property.city}, ${property.state}', style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                   ],
                 ),
               ),
               if (isCurrent)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppRadius.pill)),
-                  child: const Text('Current', style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w700, fontSize: 12)),
+                  decoration: BoxDecoration(color: colors.primarySoft, borderRadius: BorderRadius.circular(AppRadius.pill)),
+                  child: Text('Current', style: TextStyle(color: colors.primaryDark, fontWeight: FontWeight.w700, fontSize: 12)),
                 ),
             ],
           ),
@@ -126,7 +127,7 @@ class _MiniStat extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(value, style: kTabularNums.copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+        Text(label, style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
       ],
     );
   }

@@ -14,18 +14,22 @@ class ReceiptCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.raised,
+        boxShadow: context.shadows.raised,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: top),
-          CustomPaint(painter: _ReceiptDividerPainter(), child: const SizedBox(height: 24, width: double.infinity)),
+          CustomPaint(
+            painter: _ReceiptDividerPainter(notchColor: colors.background, dashColor: colors.border),
+            child: const SizedBox(height: 24, width: double.infinity),
+          ),
           Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: bottom),
         ],
       ),
@@ -34,15 +38,20 @@ class ReceiptCard extends StatelessWidget {
 }
 
 class _ReceiptDividerPainter extends CustomPainter {
+  _ReceiptDividerPainter({required this.notchColor, required this.dashColor});
+
+  final Color notchColor;
+  final Color dashColor;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final notchPaint = Paint()..color = AppColors.background;
+    final notchPaint = Paint()..color = notchColor;
     const notchRadius = 12.0;
     canvas.drawCircle(Offset(0, size.height / 2), notchRadius, notchPaint);
     canvas.drawCircle(Offset(size.width, size.height / 2), notchRadius, notchPaint);
 
     final dashPaint = Paint()
-      ..color = AppColors.border
+      ..color = dashColor
       ..strokeWidth = 1.5;
     const dashWidth = 6.0;
     const dashSpace = 5.0;
@@ -55,5 +64,6 @@ class _ReceiptDividerPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ReceiptDividerPainter oldDelegate) =>
+      oldDelegate.notchColor != notchColor || oldDelegate.dashColor != dashColor;
 }

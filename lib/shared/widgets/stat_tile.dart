@@ -31,11 +31,12 @@ class StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
+        boxShadow: context.shadows.card,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -53,7 +54,7 @@ class StatTile extends StatelessWidget {
                       valueColor != null
                           ? IconTile.custom(icon: icon!, color: valueColor!, size: 36)
                           : IconTile(icon: icon!, tileColor: tileColor, size: 36),
-                    if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.textTertiary, size: 20),
+                    if (onTap != null) Icon(Icons.chevron_right, color: colors.textTertiary, size: 20),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -62,11 +63,11 @@ class StatTile extends StatelessWidget {
                   style: kTabularNums.copyWith(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: valueColor ?? AppColors.textPrimary,
+                    color: valueColor ?? colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+                Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
               ],
             ),
           ),

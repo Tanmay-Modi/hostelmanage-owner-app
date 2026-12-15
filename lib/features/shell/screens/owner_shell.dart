@@ -36,6 +36,7 @@ class _OwnerShellState extends State<OwnerShell> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
       body: IndexedStack(index: _index, children: _screens),
       bottomNavigationBar: SafeArea(
@@ -44,9 +45,9 @@ class _OwnerShellState extends State<OwnerShell> {
           child: Container(
             height: 64,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadius.xxl),
-              boxShadow: AppShadows.raised,
+              boxShadow: context.shadows.raised,
             ),
             child: Row(
               children: [
@@ -60,12 +61,12 @@ class _OwnerShellState extends State<OwnerShell> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: _index == i ? AppColors.primary : AppColors.textTertiary,
+                          color: _index == i ? colors.primary : colors.textTertiary,
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(tab.icon, size: 22, color: _index == i ? AppColors.primary : AppColors.textTertiary),
+                            Icon(tab.icon, size: 22, color: _index == i ? colors.primary : colors.textTertiary),
                             const SizedBox(height: 4),
                             Text(tab.label),
                           ],

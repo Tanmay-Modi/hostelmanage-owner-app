@@ -20,9 +20,10 @@ class SegmentedControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: AppColors.sunken, borderRadius: BorderRadius.circular(AppRadius.pill)),
+      decoration: BoxDecoration(color: colors.sunken, borderRadius: BorderRadius.circular(AppRadius.pill)),
       child: Row(
         children: options.map((option) {
           final active = option.value == selected;
@@ -33,9 +34,9 @@ class SegmentedControl extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: active ? AppColors.surface : Colors.transparent,
+                  color: active ? colors.surface : Colors.transparent,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
-                  boxShadow: active ? AppShadows.card : null,
+                  boxShadow: active ? context.shadows.card : null,
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -43,7 +44,7 @@ class SegmentedControl extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: active ? AppColors.textPrimary : AppColors.textSecondary,
+                    color: active ? colors.textPrimary : colors.textSecondary,
                   ),
                 ),
               ),

@@ -94,17 +94,17 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
                     const SizedBox(height: 2),
                     Text(
                       tenant.activeBooking != null ? 'Room ${tenant.activeBooking!.roomNumber}' : 'No active room',
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.colors.textSecondary),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Wrap(
                       spacing: 6,
                       alignment: WrapAlignment.center,
                       children: [
-                        StatusChip(label: tenant.isActive ? 'Active' : 'Inactive', color: tenant.isActive ? AppColors.success : AppColors.textSecondary),
+                        StatusChip(label: tenant.isActive ? 'Active' : 'Inactive', color: tenant.isActive ? context.colors.success : context.colors.textSecondary),
                         StatusChip(
                           label: kycVerified ? 'KYC Verified' : 'KYC Incomplete',
-                          color: kycVerified ? AppColors.success : AppColors.warning,
+                          color: kycVerified ? context.colors.success : context.colors.warning,
                         ),
                       ],
                     ),
@@ -170,6 +170,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
   }
 
   List<Widget> _overviewTab(Tenant tenant, Payment? latestPayment) {
+    final colors = context.colors;
     return [
       _SectionCard(
         title: 'Rent',
@@ -179,20 +180,20 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
             if (latestPayment != null) ...[
               Text(
                 latestPayment.status == 'paid' ? 'Last paid' : 'Outstanding',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
               ),
               Text(
                 '₹${latestPayment.amount.toStringAsFixed(0)}',
                 style: kTabularNums.copyWith(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
-                  color: latestPayment.status == 'overdue' ? AppColors.danger : AppColors.textPrimary,
+                  color: latestPayment.status == 'overdue' ? colors.danger : colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
-              Text('Due ${latestPayment.dueDate}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+              Text('Due ${latestPayment.dueDate}', style: TextStyle(color: colors.textSecondary, fontSize: 13)),
             ] else
-              const Text('No payment records yet.', style: TextStyle(color: AppColors.textSecondary)),
+              Text('No payment records yet.', style: TextStyle(color: colors.textSecondary)),
           ],
         ),
       ),
@@ -232,7 +233,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
                   children: [
                     Text(tenant.emergencyContactName ?? '—', style: const TextStyle(fontWeight: FontWeight.w700)),
                     if (tenant.emergencyContactPhone != null)
-                      Text(tenant.emergencyContactPhone!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                      Text(tenant.emergencyContactPhone!, style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                   ],
                 ),
               ),
@@ -249,6 +250,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
       return const [EmptyState(icon: LucideIcons.wallet, message: 'No payment history yet.')];
     }
     final totalPaid = payments.where((p) => p.status == 'paid').fold<double>(0, (s, p) => s + p.amount);
+    final colors = context.colors;
     return [
       _SectionCard(
         title: 'Summary',
@@ -258,14 +260,14 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Total Paid', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                Text('Total Paid', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
                 Text('₹${totalPaid.toStringAsFixed(0)}', style: kTabularNums.copyWith(fontSize: 20, fontWeight: FontWeight.w800)),
               ],
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text('Payments', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                Text('Payments', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
                 Text('${payments.length}', style: kTabularNums.copyWith(fontSize: 20, fontWeight: FontWeight.w800)),
               ],
             ),
@@ -278,7 +280,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
           leading: IconTile(icon: LucideIcons.wallet, tileColor: TileColor.green),
           title: '₹${payment.amount.toStringAsFixed(0)} · ${payment.billingPeriod ?? ''}',
           subtitle: 'Due ${payment.dueDate}${payment.paidAt != null ? ' · Paid ${payment.paidAt}' : ''}',
-          trailing: StatusChip(label: payment.statusLabel, color: statusColor(payment.status)),
+          trailing: StatusChip(label: payment.statusLabel, color: statusColor(context, payment.status)),
         ),
     ];
   }
@@ -306,7 +308,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(key, style: const TextStyle(color: AppColors.textSecondary)),
+          Text(key, style: TextStyle(color: context.colors.textSecondary)),
           Flexible(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
         ],
       ),
@@ -333,11 +335,11 @@ class _ActionButton extends StatelessWidget {
             Container(
               width: 48,
               height: 48,
-              decoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
-              child: Icon(icon, color: AppColors.primary, size: 20),
+              decoration: BoxDecoration(color: context.colors.primarySoft, shape: BoxShape.circle),
+              child: Icon(icon, color: context.colors.primary, size: 20),
             ),
             const SizedBox(height: 4),
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+            Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.textSecondary)),
           ],
         ),
       ),
@@ -357,9 +359,9 @@ class _SectionCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
+        boxShadow: context.shadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
