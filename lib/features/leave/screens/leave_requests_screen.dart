@@ -8,6 +8,7 @@ import '../../../data/models/leave_request.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/widgets/app_toast.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 class LeaveRequestsScreen extends StatelessWidget {
@@ -45,7 +46,7 @@ class _TenantLeaveTabState extends ConsumerState<_TenantLeaveTab> {
       ref.invalidate(tenantLeaveRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -58,7 +59,7 @@ class _TenantLeaveTabState extends ConsumerState<_TenantLeaveTab> {
       ref.invalidate(tenantLeaveRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -87,11 +88,11 @@ class _TenantLeaveTabState extends ConsumerState<_TenantLeaveTab> {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _approve(request)),
-                          IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _reject(request)),
+                          IconButton(icon: Icon(LucideIcons.check, color: context.colors.success), onPressed: () => _approve(request)),
+                          IconButton(icon: Icon(LucideIcons.x, color: context.colors.danger), onPressed: () => _reject(request)),
                         ],
                       )
-                    : StatusChip(label: request.status, color: statusColor(request.status)),
+                    : StatusChip(label: request.status, color: statusColor(context, request.status)),
           );
         },
       ),
@@ -116,7 +117,7 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
       ref.invalidate(staffLeaveRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -143,7 +144,7 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
       ref.invalidate(staffLeaveRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -172,11 +173,11 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _approve(request)),
-                          IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _reject(request)),
+                          IconButton(icon: Icon(LucideIcons.check, color: context.colors.success), onPressed: () => _approve(request)),
+                          IconButton(icon: Icon(LucideIcons.x, color: context.colors.danger), onPressed: () => _reject(request)),
                         ],
                       )
-                    : StatusChip(label: request.status, color: statusColor(request.status)),
+                    : StatusChip(label: request.status, color: statusColor(context, request.status)),
           );
         },
       ),

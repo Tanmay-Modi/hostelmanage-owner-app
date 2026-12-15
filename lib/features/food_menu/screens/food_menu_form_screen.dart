@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/food_menu_item.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 const mealTypes = {'breakfast': 'Breakfast', 'lunch': 'Lunch', 'dinner': 'Dinner', 'snacks': 'Snacks'};
 const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -52,7 +53,7 @@ class _FoodMenuFormScreenState extends ConsumerState<FoodMenuFormScreen> {
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

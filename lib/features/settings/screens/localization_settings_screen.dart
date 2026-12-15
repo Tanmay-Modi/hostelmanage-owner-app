@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 const _currencies = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'NPR', 'BDT'];
 const _themes = {'light': 'Light', 'dark': 'Dark', 'system': 'Follow System'};
@@ -46,7 +47,7 @@ class _LocalizationSettingsScreenState extends ConsumerState<LocalizationSetting
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

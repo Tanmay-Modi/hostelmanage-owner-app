@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 
 const _methodLabels = {
@@ -49,7 +50,7 @@ class _PaymentMethodsSettingsScreenState extends ConsumerState<PaymentMethodsSet
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -72,9 +73,9 @@ class _PaymentMethodsSettingsScreenState extends ConsumerState<PaymentMethodsSet
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
+              Text(
                 'Choose which payment options tenants see on the booking-payment screen. Cash is always available.',
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.colors.textSecondary),
               ),
               const SizedBox(height: 8),
               SwitchListTile(

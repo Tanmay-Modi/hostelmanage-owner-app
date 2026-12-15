@@ -5,6 +5,7 @@ import '../../../app/routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/staff_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 class StaffOtpVerifyScreen extends ConsumerStatefulWidget {
   const StaffOtpVerifyScreen({super.key, required this.phone});
@@ -39,7 +40,7 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
       Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.staffHome, (route) => false);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -50,10 +51,10 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
     try {
       await ref.read(staffAuthRepositoryProvider).requestOtp(widget.phone);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTP resent.')));
+      AppToast.show(context, 'OTP resent.', kind: ToastKind.success);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _resending = false);
     }
@@ -70,7 +71,7 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Enter the 6-digit code sent to', style: TextStyle(color: AppColors.textSecondary)),
+              Text('Enter the 6-digit code sent to', style: TextStyle(color: context.colors.textSecondary)),
               const SizedBox(height: 2),
               Text(widget.phone, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 24),

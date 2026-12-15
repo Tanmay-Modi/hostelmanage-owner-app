@@ -8,6 +8,7 @@ import '../../../data/models/room.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 import '../../../shared/utils/iterable_extensions.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 const acMeterStatuses = {'pending': 'Pending', 'billed': 'Billed', 'paid': 'Paid'};
 
@@ -59,7 +60,7 @@ class _AcMeterFormScreenState extends ConsumerState<AcMeterFormScreen> {
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

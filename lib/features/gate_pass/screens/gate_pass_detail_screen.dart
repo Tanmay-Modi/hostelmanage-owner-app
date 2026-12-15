@@ -7,6 +7,7 @@ import '../../../data/models/gate_pass.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 final _gatePassDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(gatePassRepositoryProvider).get(id);
@@ -31,7 +32,7 @@ class _GatePassDetailScreenState extends ConsumerState<GatePassDetailScreen> {
       ref.invalidate(_gatePassDetailProvider(widget.gatePassId));
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -76,11 +77,11 @@ class _GatePassDetailScreenState extends ConsumerState<GatePassDetailScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(gatePass.tenantName, style: Theme.of(context).textTheme.titleLarge),
-            StatusChip(label: gatePass.statusLabel, color: statusColor(gatePass.status)),
+            StatusChip(label: gatePass.statusLabel, color: statusColor(context, gatePass.status)),
           ],
         ),
         const SizedBox(height: 4),
-        Text('${gatePass.typeLabel} · Room ${gatePass.roomNumber}', style: const TextStyle(color: AppColors.textSecondary)),
+        Text('${gatePass.typeLabel} · Room ${gatePass.roomNumber}', style: TextStyle(color: context.colors.textSecondary)),
         const SizedBox(height: 16),
         if (gatePass.reason != null) _infoRow('Reason', gatePass.reason!),
         _infoRow('Exit', '${gatePass.exitDate} ${gatePass.exitTime}'),
@@ -147,7 +148,7 @@ class _GatePassDetailScreenState extends ConsumerState<GatePassDetailScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: AppColors.textSecondary))),
+          SizedBox(width: 130, child: Text(label, style: TextStyle(color: context.colors.textSecondary))),
           Expanded(child: Text(value)),
         ],
       ),

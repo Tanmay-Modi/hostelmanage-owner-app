@@ -7,6 +7,7 @@ import '../../../data/models/floor.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/app_toast.dart';
 import 'floor_form_screen.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -56,7 +57,7 @@ class FloorsScreen extends ConsumerWidget {
                   ref.invalidate(floorsProvider);
                 } on ApiException catch (e) {
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+                  AppToast.show(context, e.displayMessage, kind: ToastKind.error);
                 }
               },
               itemBuilder: (context) => [

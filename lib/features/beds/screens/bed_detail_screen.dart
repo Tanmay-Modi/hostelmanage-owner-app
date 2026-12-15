@@ -10,6 +10,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'bed_edit_form_screen.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 final _bedDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
@@ -35,7 +36,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
     final unassigned = tenants.where((t) => !t.hasBooking).toList();
     if (!mounted) return;
     if (unassigned.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No unassigned tenants available.')));
+      AppToast.show(context, 'No unassigned tenants available.', kind: ToastKind.info);
       return;
     }
 
@@ -56,7 +57,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
       _refresh();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -69,7 +70,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
       _refresh();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -79,7 +80,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
     final beds = await ref.read(availableBedsProvider.future);
     if (!mounted) return;
     if (beds.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No available beds to transfer into.')));
+      AppToast.show(context, 'No available beds to transfer into.', kind: ToastKind.info);
       return;
     }
 
@@ -104,7 +105,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
       _refresh();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -119,7 +120,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
       if (mounted) Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     }
   }
 
@@ -160,11 +161,11 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Room ${bed.roomNumber} — Bed ${bed.bedCode}', style: Theme.of(context).textTheme.titleLarge),
-                  StatusChip(label: bed.status ?? '', color: statusColor(bed.status ?? '')),
+                  StatusChip(label: bed.status ?? '', color: statusColor(context, bed.status ?? '')),
                 ],
               ),
               const SizedBox(height: 8),
-              Text('₹${bed.monthlyRent.toStringAsFixed(0)}/mo', style: const TextStyle(color: AppColors.textSecondary)),
+              Text('₹${bed.monthlyRent.toStringAsFixed(0)}/mo', style: TextStyle(color: context.colors.textSecondary)),
               if (bed.activeTenantName != null) ...[
                 const SizedBox(height: AppSpacing.md),
                 AppListCard(

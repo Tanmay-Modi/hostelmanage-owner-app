@@ -7,6 +7,7 @@ import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 final _supportTicketDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(supportTicketRepositoryProvider).get(id);
@@ -42,7 +43,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
       ref.invalidate(_supportTicketDetailProvider(widget.ticketId));
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -66,7 +67,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(child: Text(ticket.title, style: Theme.of(context).textTheme.titleLarge)),
-                        StatusChip(label: ticket.status, color: statusColor(ticket.status)),
+                        StatusChip(label: ticket.status, color: statusColor(context, ticket.status)),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -81,7 +82,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
                             padding: const EdgeInsets.all(10),
                             constraints: const BoxConstraints(maxWidth: 280),
                             decoration: BoxDecoration(
-                              color: r.fromSuperAdmin ? AppColors.sunken : Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                              color: r.fromSuperAdmin ? context.colors.sunken : Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Column(

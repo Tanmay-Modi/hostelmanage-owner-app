@@ -11,6 +11,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'book_visit_form_screen.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 class BookVisitsScreen extends ConsumerStatefulWidget {
   const BookVisitsScreen({super.key});
@@ -34,7 +35,7 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
       ref.invalidate(bookVisitsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -82,13 +83,14 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
   }
 
   Widget _buildActions(VisitBooking visit) {
+    final colors = context.colors;
     switch (visit.status) {
       case 'pending':
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).approve(visit.id))),
-            IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _confirmReject(visit)),
+            IconButton(icon: Icon(LucideIcons.check, color: colors.success), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).approve(visit.id))),
+            IconButton(icon: Icon(LucideIcons.x, color: colors.danger), onPressed: () => _confirmReject(visit)),
           ],
         );
       case 'approved':
@@ -97,7 +99,7 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
           child: const Text('Mark Completed'),
         );
       default:
-        return StatusChip(label: visit.status, color: statusColor(visit.status));
+        return StatusChip(label: visit.status, color: statusColor(context, visit.status));
     }
   }
 }

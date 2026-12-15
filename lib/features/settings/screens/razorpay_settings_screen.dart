@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 class RazorpaySettingsScreen extends ConsumerStatefulWidget {
   const RazorpaySettingsScreen({super.key});
@@ -29,11 +30,11 @@ class _RazorpaySettingsScreenState extends ConsumerState<RazorpaySettingsScreen>
 
   Future<void> _submit() async {
     if (_enabled && _keyId.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Key ID is required to enable Razorpay.')));
+      AppToast.show(context, 'Key ID is required to enable Razorpay.', kind: ToastKind.warn);
       return;
     }
     if (_enabled && !_hadSecret && _keySecret.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Key Secret is required to enable Razorpay.')));
+      AppToast.show(context, 'Key Secret is required to enable Razorpay.', kind: ToastKind.warn);
       return;
     }
 
@@ -48,7 +49,7 @@ class _RazorpaySettingsScreenState extends ConsumerState<RazorpaySettingsScreen>
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 const _slotLabels = {
   'aadhaar_front': 'Aadhaar (Front)',
@@ -57,7 +58,7 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
       ref.invalidate(_kycDetailProvider(widget.documentId));
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -80,7 +81,7 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(doc.tenantName, style: Theme.of(context).textTheme.titleLarge),
-                  StatusChip(label: doc.overallStatus, color: statusColor(doc.overallStatus)),
+                  StatusChip(label: doc.overallStatus, color: statusColor(context, doc.overallStatus)),
                 ],
               ),
               const SizedBox(height: 16),
@@ -99,7 +100,7 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(_slotLabels[entry.key] ?? entry.key, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            StatusChip(label: slot.status ?? 'pending', color: statusColor(slot.status ?? 'pending')),
+                            StatusChip(label: slot.status ?? 'pending', color: statusColor(context, slot.status ?? 'pending')),
                           ],
                         ),
                         Text('No. ${slot.documentNumber}'),

@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/bed_occupancy_grid.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/icon_tile.dart';
@@ -37,7 +38,7 @@ class RoomsScreen extends ConsumerWidget {
           );
       ref.invalidate(roomsProvider);
     } on ApiException catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      if (context.mounted) AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     }
   }
 
@@ -67,11 +68,11 @@ class RoomsScreen extends ConsumerWidget {
               title: 'Room ${room.roomNumber}',
               subtitle: '${room.typeLabel} · Capacity ${room.capacity} · ₹${room.monthlyRent.toStringAsFixed(0)}/mo',
               trailing: roomBeds.isEmpty
-                  ? StatusChip(label: room.status, color: statusColor(room.status))
+                  ? StatusChip(label: room.status, color: statusColor(context, room.status))
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        StatusChip(label: room.status, color: statusColor(room.status)),
+                        StatusChip(label: room.status, color: statusColor(context, room.status)),
                         const SizedBox(height: AppSpacing.xs),
                         BedOccupancyGrid(beds: roomBeds),
                       ],

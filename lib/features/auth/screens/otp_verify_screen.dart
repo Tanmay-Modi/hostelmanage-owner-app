@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/auth_hero_header.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 class OtpVerifyScreen extends ConsumerStatefulWidget {
   const OtpVerifyScreen({super.key, required this.phone, this.channel = 'whatsapp'});
@@ -44,7 +45,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
       Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -55,10 +56,10 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
     try {
       await ref.read(otpAuthRepositoryProvider).requestOtp(widget.phone, channel: widget.channel);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTP resent.')));
+      AppToast.show(context, 'OTP resent.', kind: ToastKind.success);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _resending = false);
     }
@@ -66,8 +67,9 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: colors.primary,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -76,8 +78,8 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
             Expanded(
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: AppColors.background,
+                decoration: BoxDecoration(
+                  color: colors.background,
                   borderRadius: BorderRadius.only(topLeft: Radius.circular(AppRadius.xl), topRight: Radius.circular(AppRadius.xl)),
                 ),
                 child: ListView(
@@ -90,7 +92,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
                         children: [
                           Text(
                             'Enter the 6-digit code sent to',
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
+                            style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
                           ),
                           const SizedBox(height: 2),
                           Text(widget.phone, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),

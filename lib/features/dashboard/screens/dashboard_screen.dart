@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/bed.dart';
 import '../../../data/models/payment.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/avatar_circle.dart';
 import '../../../shared/widgets/fade_in_item.dart';
 import '../../../shared/widgets/icon_tile.dart';
@@ -251,11 +252,11 @@ class DashboardScreen extends ConsumerWidget {
           );
       ref.invalidate(roomsProvider);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Room added.')));
+        AppToast.show(context, 'Room added.', kind: ToastKind.success);
       }
     } on Exception catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not add the room.'))));
+        AppToast.show(context, friendlyErrorMessage(e, 'Could not add the room.'), kind: ToastKind.error);
       }
     }
   }

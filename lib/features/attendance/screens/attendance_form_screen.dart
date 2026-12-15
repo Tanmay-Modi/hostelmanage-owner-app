@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/staff.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 const attendanceStatuses = {'present': 'Present', 'absent': 'Absent', 'late': 'Late', 'half_day': 'Half Day'};
 
@@ -34,7 +35,7 @@ class _AttendanceFormScreenState extends ConsumerState<AttendanceFormScreen> {
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 class CreateInvoiceScreen extends ConsumerStatefulWidget {
   const CreateInvoiceScreen({super.key, required this.bookingId, required this.tenantName, this.suggestedAmount});
@@ -61,7 +62,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -76,7 +77,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Tenant: ${widget.tenantName}', style: const TextStyle(color: AppColors.textSecondary)),
+            Text('Tenant: ${widget.tenantName}', style: TextStyle(color: context.colors.textSecondary)),
             const SizedBox(height: 16),
             TextFormField(
               controller: _amount,

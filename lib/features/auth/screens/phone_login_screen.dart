@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/auth_hero_header.dart';
+import '../../../shared/widgets/app_toast.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 class PhoneLoginScreen extends ConsumerStatefulWidget {
@@ -46,7 +47,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
       Navigator.of(context).pushNamed(AppRoutes.otpVerify, arguments: {'phone': phone, 'channel': _channel});
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -54,6 +55,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
 
   Widget _channelOption({required String value, required IconData icon, required String label, bool recommended = false}) {
     final selected = _channel == value;
+    final colors = context.colors;
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _channel = value),
@@ -61,9 +63,9 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary.withValues(alpha: 0.08) : Colors.white,
+            color: selected ? colors.primary.withValues(alpha: 0.08) : Colors.white,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: selected ? 1.5 : 1),
+            border: Border.all(color: selected ? colors.primary : colors.border, width: selected ? 1.5 : 1),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -71,14 +73,14 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 17, color: selected ? AppColors.primaryDark : AppColors.textSecondary),
+                  Icon(icon, size: 17, color: selected ? colors.primaryDark : colors.textSecondary),
                   const SizedBox(width: 7),
                   Text(
                     label,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: selected ? AppColors.primaryDark : AppColors.textSecondary,
+                      color: selected ? colors.primaryDark : colors.textSecondary,
                     ),
                   ),
                 ],
@@ -86,7 +88,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
               const SizedBox(height: 2),
               Text(
                 recommended ? 'RECOMMENDED' : '',
-                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.success, letterSpacing: 0.3),
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: colors.success, letterSpacing: 0.3),
               ),
             ],
           ),
@@ -97,8 +99,9 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: colors.primary,
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -106,8 +109,8 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xl),
-              decoration: const BoxDecoration(
-                color: AppColors.background,
+              decoration: BoxDecoration(
+                color: colors.background,
                 borderRadius: BorderRadius.only(topLeft: Radius.circular(AppRadius.xl), topRight: Radius.circular(AppRadius.xl)),
               ),
               child: Form(
@@ -115,11 +118,11 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Sign in', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                    Text('Sign in', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: colors.textPrimary)),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Enter your registered mobile number to receive a one-time code.',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
+                      style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     TextFormField(
@@ -137,7 +140,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                       },
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    const Text('Receive code via', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                    Text('Receive code via', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textPrimary)),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -166,7 +169,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                         alignment: WrapAlignment.center,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Text('New hostel owner? ', style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5)),
+                          Text('New hostel owner? ', style: TextStyle(color: colors.textSecondary, fontSize: 13.5)),
                           TextButton(
                             onPressed: () => Navigator.of(context).pushNamed(AppRoutes.register),
                             style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
@@ -180,7 +183,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                       child: TextButton(
                         onPressed: () => Navigator.of(context).pushNamed(AppRoutes.staffLogin),
                         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                        child: const Text('Staff? Sign in here', style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5)),
+                        child: Text('Staff? Sign in here', style: TextStyle(color: colors.textSecondary, fontSize: 13.5)),
                       ),
                     ),
                   ],

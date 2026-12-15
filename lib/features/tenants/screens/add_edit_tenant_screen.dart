@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/tenant.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 const _idProofTypes = {
   'aadhaar': 'Aadhaar Card',
@@ -101,7 +102,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

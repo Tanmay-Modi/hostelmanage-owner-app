@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/floor.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 class FloorFormScreen extends ConsumerStatefulWidget {
@@ -35,7 +36,7 @@ class _FloorFormScreenState extends ConsumerState<FloorFormScreen> {
     final floorNumber = int.tryParse(_floorNumber.text.trim());
     final label = _label.text.trim();
     if (floorNumber == null || label.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Floor number and label are required.')));
+      AppToast.show(context, 'Floor number and label are required.', kind: ToastKind.warn);
       return;
     }
 
@@ -66,7 +67,7 @@ class _FloorFormScreenState extends ConsumerState<FloorFormScreen> {
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -93,7 +94,7 @@ class _FloorFormScreenState extends ConsumerState<FloorFormScreen> {
       setState(() => _selectedAmenityIds.add(amenity.id));
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     }
   }
 

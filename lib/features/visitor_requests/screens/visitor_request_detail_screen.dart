@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/visitor_request.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 class VisitorRequestDetailScreen extends ConsumerStatefulWidget {
   const VisitorRequestDetailScreen({super.key, required this.requestId});
@@ -43,7 +44,7 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
       _request = await action();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -86,12 +87,12 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(request.visitorName, style: Theme.of(context).textTheme.titleLarge),
-              StatusChip(label: request.status, color: statusColor(request.status)),
+              StatusChip(label: request.status, color: statusColor(context, request.status)),
             ],
           ),
           const SizedBox(height: 4),
           Text('Visiting ${request.tenantName}${request.roomNumber != null ? ' · Room ${request.roomNumber}' : ''}',
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: context.colors.textSecondary)),
           const SizedBox(height: 16),
           _infoRow('Phone', request.visitorPhone),
           _infoRow('Relationship', request.relationship),
@@ -149,7 +150,7 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: AppColors.textSecondary))),
+          SizedBox(width: 130, child: Text(label, style: TextStyle(color: context.colors.textSecondary))),
           Expanded(child: Text(value)),
         ],
       ),

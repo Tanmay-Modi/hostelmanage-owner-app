@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/hostel_rule.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 class HostelRuleFormScreen extends ConsumerStatefulWidget {
   const HostelRuleFormScreen({super.key, this.rule});
@@ -33,7 +34,7 @@ class _HostelRuleFormScreenState extends ConsumerState<HostelRuleFormScreen> {
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

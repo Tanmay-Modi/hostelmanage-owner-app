@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 const _paymentMethods = {
   'cash': 'Cash',
@@ -83,7 +84,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -102,7 +103,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Tenant: ${widget.tenantName}', style: const TextStyle(color: AppColors.textSecondary)),
+              Text('Tenant: ${widget.tenantName}', style: TextStyle(color: context.colors.textSecondary)),
               formFieldGap,
               TextFormField(
                 controller: _amount,

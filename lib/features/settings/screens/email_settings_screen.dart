@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 
 enum _Channel { none, smtp2go, smtp }
@@ -87,14 +88,14 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   void _error(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    AppToast.show(context, message, kind: ToastKind.warn);
   }
 
   Future<void> _sendTestEmail() async {
@@ -104,10 +105,10 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
     try {
       await ref.read(settingsRepositoryProvider).sendTestEmail(_testEmail.text.trim());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Test email sent to ${_testEmail.text.trim()}.')));
+      AppToast.show(context, 'Test email sent to ${_testEmail.text.trim()}.', kind: ToastKind.success);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _sendingTest = false);
     }
@@ -141,9 +142,9 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
+              Text(
                 'Only one email channel can be active at a time.',
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.colors.textSecondary),
               ),
               const SizedBox(height: 8),
               RadioListTile<_Channel>(

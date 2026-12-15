@@ -8,6 +8,7 @@ import '../../../data/models/gallery_image.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_toast.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 class GalleryScreen extends ConsumerStatefulWidget {
@@ -30,7 +31,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       await ref.read(galleryRepositoryProvider).upload(picked.map((f) => f.path).toList());
       ref.invalidate(galleryImagesProvider);
     } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      if (mounted) AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _uploading = false);
     }

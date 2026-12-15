@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 const supportTicketPriorities = {'low': 'Low', 'medium': 'Medium', 'high': 'High'};
 
@@ -31,7 +32,7 @@ class _SupportTicketFormScreenState extends ConsumerState<SupportTicketFormScree
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

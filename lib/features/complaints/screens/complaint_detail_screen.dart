@@ -7,6 +7,7 @@ import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 final _complaintDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(complaintRepositoryProvider).get(id);
@@ -44,7 +45,7 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
       _refresh();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -77,7 +78,7 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
       _refresh();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -101,11 +102,11 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(child: Text(complaint.subject, style: Theme.of(context).textTheme.titleLarge)),
-                        StatusChip(label: complaint.statusLabel, color: statusColor(complaint.status)),
+                        StatusChip(label: complaint.statusLabel, color: statusColor(context, complaint.status)),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('${complaint.tenantName} · ${complaint.category}', style: const TextStyle(color: AppColors.textSecondary)),
+                    Text('${complaint.tenantName} · ${complaint.category}', style: TextStyle(color: context.colors.textSecondary)),
                     const SizedBox(height: 16),
                     if (complaint.description != null) Text(complaint.description!),
                     if (complaint.resolution != null) ...[
@@ -135,7 +136,7 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
                             padding: const EdgeInsets.all(10),
                             constraints: const BoxConstraints(maxWidth: 280),
                             decoration: BoxDecoration(
-                              color: r.fromOwner ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1) : AppColors.sunken,
+                              color: r.fromOwner ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1) : context.colors.sunken,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Column(

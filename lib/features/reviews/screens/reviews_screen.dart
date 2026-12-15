@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/review.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -26,7 +27,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
       ref.invalidate(reviewsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -76,11 +77,11 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       children: [
                         Row(
                           children: [
-                            const Icon(LucideIcons.star, color: AppColors.warning, size: 18),
+                            Icon(LucideIcons.star, color: context.colors.warning, size: 18),
                             Text(' ${review.rating.toStringAsFixed(1)} · ${review.tenantName}'),
                           ],
                         ),
-                        StatusChip(label: review.status, color: statusColor(review.status)),
+                        StatusChip(label: review.status, color: statusColor(context, review.status)),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -89,7 +90,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: AppColors.sunken, borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(color: context.colors.sunken, borderRadius: BorderRadius.circular(8)),
                         child: Text('Your reply: ${review.adminReply}', style: const TextStyle(fontStyle: FontStyle.italic)),
                       ),
                     ],

@@ -8,6 +8,7 @@ import '../../../shared/utils/error_message.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/app_toast.dart';
 import 'staff_form_screen.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -31,10 +32,10 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
       ref.invalidate(staffProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not remove staff member.'))));
+      AppToast.show(context, friendlyErrorMessage(e, 'Could not remove staff member.'), kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }

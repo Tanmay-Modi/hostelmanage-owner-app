@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/app_notification.dart';
 import '../../../shared/utils/error_message.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/empty_state.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -27,7 +28,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ref.invalidate(unreadNotificationCountProvider);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not mark notification as read.'))));
+      AppToast.show(context, friendlyErrorMessage(e, 'Could not mark notification as read.'), kind: ToastKind.error);
     }
   }
 
@@ -39,7 +40,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ref.invalidate(unreadNotificationCountProvider);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not mark all notifications as read.'))));
+      AppToast.show(context, friendlyErrorMessage(e, 'Could not mark all notifications as read.'), kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _markingAllRead = false);
     }
@@ -72,7 +73,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             highlighted: !notification.isRead,
             leading: AppListIcon(
               icon: notification.isRead ? LucideIcons.bell : LucideIcons.bell_ring,
-              color: notification.isRead ? AppColors.textSecondary : AppColors.primary,
+              color: notification.isRead ? context.colors.textSecondary : context.colors.primary,
             ),
             title: notification.title,
             titleStyle: TextStyle(fontWeight: notification.isRead ? FontWeight.normal : FontWeight.w700),

@@ -6,6 +6,7 @@ import '../../../core/repositories/gate_pass_scan_source.dart';
 import '../../../data/models/gate_pass_scan_result.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 class GatePassScanResultScreen extends ConsumerStatefulWidget {
   const GatePassScanResultScreen({super.key, required this.qrToken, required this.source});
@@ -33,10 +34,10 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
       final updated = await widget.source.checkOut(pass.id);
       if (!mounted) return;
       setState(() => _future = Future.value(updated));
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checked out successfully.')));
+      AppToast.show(context, 'Checked out successfully.', kind: ToastKind.success);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _acting = false);
     }
@@ -48,10 +49,10 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
       final updated = await widget.source.checkIn(pass.id);
       if (!mounted) return;
       setState(() => _future = Future.value(updated));
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checked in successfully.')));
+      AppToast.show(context, 'Checked in successfully.', kind: ToastKind.success);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _acting = false);
     }
@@ -64,6 +65,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
       body: FutureBuilder<GatePassScanResult>(
         future: _future,
         builder: (context, snapshot) {
+          final colors = context.colors;
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -76,11 +78,11 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(LucideIcons.circle_x, size: 72, color: AppColors.danger),
+                    Icon(LucideIcons.circle_x, size: 72, color: colors.danger),
                     const SizedBox(height: 16),
                     const Text('Invalid QR Code', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
-                    Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+                    Text(message, textAlign: TextAlign.center, style: TextStyle(color: colors.textSecondary)),
                     const SizedBox(height: 24),
                     ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Scan Another')),
                   ],
@@ -91,10 +93,10 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
 
           final pass = snapshot.data!;
           final statusColor = switch (pass.status) {
-            'approved' => AppColors.info,
-            'checked_out' => AppColors.warning,
-            'returned' => AppColors.success,
-            _ => AppColors.danger,
+            'approved' => colors.info,
+            'checked_out' => colors.warning,
+            'returned' => colors.success,
+            _ => colors.danger,
           };
 
           return ListView(
@@ -125,15 +127,15 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
               ),
               const SizedBox(height: 20),
               Text(pass.tenantName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-              Text('Room ${pass.roomNumber}', style: TextStyle(color: AppColors.textSecondary)),
+              Text('Room ${pass.roomNumber}', style: TextStyle(color: colors.textSecondary)),
               const SizedBox(height: 16),
-              _row('Type', pass.typeLabel),
-              if (pass.reason != null && pass.reason!.isNotEmpty) _row('Reason', pass.reason!),
-              if (pass.phoneNumber != null) _row('Phone', pass.phoneNumber!),
-              _row('Exit', '${pass.exitDate} ${pass.exitTime}'),
-              _row('Expected return', '${pass.expectedReturnDate} ${pass.expectedReturnTime}'),
-              if (pass.actualExitAt != null) _row('Actual exit', pass.actualExitAt!),
-              if (pass.actualReturnAt != null) _row('Actual return', pass.actualReturnAt!),
+              _row('Type', pass.typeLabel, colors.textSecondary),
+              if (pass.reason != null && pass.reason!.isNotEmpty) _row('Reason', pass.reason!, colors.textSecondary),
+              if (pass.phoneNumber != null) _row('Phone', pass.phoneNumber!, colors.textSecondary),
+              _row('Exit', '${pass.exitDate} ${pass.exitTime}', colors.textSecondary),
+              _row('Expected return', '${pass.expectedReturnDate} ${pass.expectedReturnTime}', colors.textSecondary),
+              if (pass.actualExitAt != null) _row('Actual exit', pass.actualExitAt!, colors.textSecondary),
+              if (pass.actualReturnAt != null) _row('Actual return', pass.actualReturnAt!, colors.textSecondary),
               const SizedBox(height: 28),
               if (pass.canCheckOut)
                 SizedBox(
@@ -163,7 +165,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                 Center(
                   child: Text(
                     'No action available for this pass right now.',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: colors.textSecondary),
                   ),
                 ),
               const SizedBox(height: 12),
@@ -178,13 +180,13 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
     );
   }
 
-  Widget _row(String label, String value) {
+  Widget _row(String label, String value, Color labelColor) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 120, child: Text(label, style: TextStyle(color: AppColors.textSecondary, fontSize: 13))),
+          SizedBox(width: 120, child: Text(label, style: TextStyle(color: labelColor, fontSize: 13))),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
         ],
       ),

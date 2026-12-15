@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/staff_providers.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 /// Phone-entry step of Staff-mode login — any signed-in Staff member
 /// (caretaker/cook/security/etc.), not the hostel owner. See
@@ -47,7 +48,7 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
       Navigator.of(context).pushNamed(AppRoutes.staffOtpVerify, arguments: phone);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -68,9 +69,9 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
               const SizedBox(height: 16),
               const Text('Staff Sign In', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Sign in with your registered staff mobile number to scan gate passes.',
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: context.colors.textSecondary),
               ),
               const SizedBox(height: 24),
               TextFormField(

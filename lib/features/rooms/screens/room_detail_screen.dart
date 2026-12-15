@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/bed_occupancy_grid.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'room_form_dialog.dart';
@@ -50,7 +51,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
       _refresh();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     }
   }
 
@@ -61,7 +62,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
       _refresh();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     }
   }
 
@@ -75,7 +76,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
       if (mounted) Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     }
   }
 
@@ -99,7 +100,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('Room ${room.roomNumber}', style: Theme.of(context).textTheme.titleLarge),
-                StatusChip(label: room.status, color: statusColor(room.status)),
+                StatusChip(label: room.status, color: statusColor(context, room.status)),
               ],
             ),
             const SizedBox(height: 8),

@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/bed.dart';
 import '../../../data/models/room_transfer_request.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
@@ -29,12 +30,12 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
       beds = await ref.read(availableBedsProvider.future);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not load available beds.'))));
+      AppToast.show(context, friendlyErrorMessage(e, 'Could not load available beds.'), kind: ToastKind.error);
       return;
     }
     if (!mounted) return;
     if (beds.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No available beds to transfer into.')));
+      AppToast.show(context, 'No available beds to transfer into.', kind: ToastKind.warn);
       return;
     }
 
@@ -59,7 +60,7 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
       ref.invalidate(availableBedsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -80,7 +81,7 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
       ref.invalidate(roomTransferRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -111,11 +112,11 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
                       ? Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(icon: const Icon(LucideIcons.check, color: AppColors.success), onPressed: () => _approve(request)),
-                            IconButton(icon: const Icon(LucideIcons.x, color: AppColors.danger), onPressed: () => _reject(request)),
+                            IconButton(icon: Icon(LucideIcons.check, color: context.colors.success), onPressed: () => _approve(request)),
+                            IconButton(icon: Icon(LucideIcons.x, color: context.colors.danger), onPressed: () => _reject(request)),
                           ],
                         )
-                      : StatusChip(label: request.statusLabel, color: statusColor(request.status)),
+                      : StatusChip(label: request.statusLabel, color: statusColor(context, request.status)),
             );
           },
         ),

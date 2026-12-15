@@ -12,6 +12,7 @@ import '../../../shared/widgets/avatar_circle.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/icon_tile.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../staff/screens/qr_scanner_screen.dart';
 import 'gate_pass_detail_screen.dart';
 
@@ -32,7 +33,7 @@ class _GatePassesScreenState extends ConsumerState<GatePassesScreen> {
       ref.invalidate(gatePassesProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -59,7 +60,7 @@ class _GatePassesScreenState extends ConsumerState<GatePassesScreen> {
       ref.invalidate(gatePassesProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }

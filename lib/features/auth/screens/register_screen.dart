@@ -8,6 +8,7 @@ import '../../../core/repositories/otp_auth_repository.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 import '../../../shared/widgets/auth_hero_header.dart';
+import '../../../shared/widgets/app_toast.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -52,7 +53,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _loadingCategories = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     }
   }
 
@@ -99,16 +100,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         try {
           await ref.read(otpAuthRepositoryProvider).requestOtp(phone);
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+          AppToast.show(context, e.displayMessage, kind: ToastKind.error);
           Navigator.of(context).pushNamed(AppRoutes.otpVerify, arguments: {'phone': phone, 'channel': 'whatsapp'});
         } on ApiException catch (resendError) {
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(resendError.displayMessage)));
+          AppToast.show(context, resendError.displayMessage, kind: ToastKind.error);
         }
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      AppToast.show(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -116,8 +117,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: colors.primary,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -126,8 +128,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             Expanded(
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: AppColors.background,
+                decoration: BoxDecoration(
+                  color: colors.background,
                   borderRadius: BorderRadius.only(topLeft: Radius.circular(AppRadius.xl), topRight: Radius.circular(AppRadius.xl)),
                 ),
                 child: ListView(
@@ -138,9 +140,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             "We'll send a verification code to your mobile number — no password needed.",
-                            style: TextStyle(color: AppColors.textSecondary),
+                            style: TextStyle(color: colors.textSecondary),
                           ),
                           const FormSectionLabel('Your Details'),
               TextFormField(
@@ -230,9 +232,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          color: colors.background,
+          border: Border(top: BorderSide(color: colors.border)),
         ),
         child: SafeArea(
           minimum: const EdgeInsets.all(AppSpacing.md),
