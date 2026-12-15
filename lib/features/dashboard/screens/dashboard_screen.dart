@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/bed.dart';
 import '../../../data/models/payment.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../shared/widgets/app_scaffold.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/avatar_circle.dart';
 import '../../../shared/widgets/fade_in_item.dart';
@@ -87,26 +88,23 @@ class DashboardScreen extends ConsumerWidget {
     const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final dateLabel = '${weekdayNames[now.weekday - 1]}, ${now.day} ${_monthNames[now.month - 1].substring(0, 3)}';
 
-    return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: () {
-          ref.invalidate(propertyReportProvider);
-          ref.invalidate(paymentsProvider);
-          ref.invalidate(bedsProvider);
-          ref.invalidate(kycDocumentsProvider);
-          ref.invalidate(complaintsProvider);
-          ref.invalidate(gatePassesProvider);
-          ref.invalidate(moveOutRequestsProvider);
-          return ref.refresh(myPropertiesProvider.future);
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: SafeArea(
-            bottom: false,
-            child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    return AppScaffold(
+      title: 'Home',
+      onRefresh: () {
+        ref.invalidate(propertyReportProvider);
+        ref.invalidate(paymentsProvider);
+        ref.invalidate(bedsProvider);
+        ref.invalidate(kycDocumentsProvider);
+        ref.invalidate(complaintsProvider);
+        ref.invalidate(gatePassesProvider);
+        ref.invalidate(moveOutRequestsProvider);
+        return ref.refresh(myPropertiesProvider.future);
+      },
+      largeTitle: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
               children: [
                 GestureDetector(
@@ -173,63 +171,72 @@ class DashboardScreen extends ConsumerWidget {
                 Text(dateLabel, style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            reportAsync.maybeWhen(
-              data: (report) => report == null
-                  ? const SizedBox.shrink()
-                  : _HeroCard(
-                      monthName: _monthNames[now.month - 1],
-                      day: now.day,
-                      daysInMonth: DateTime(now.year, now.month + 1, 0).day,
-                      revenue: report.revenue,
-                      overdueCount: overdue.length,
-                      overdueAmount: overdueAmount,
-                      onViewPayments: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaymentsScreen())),
-                    ),
-              orElse: () => const SizedBox.shrink(),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: _TintedStatTile(
-                    background: colors.mint,
-                    accent: colors.success,
-                    label: 'Occupancy',
-                    value: beds.isEmpty ? '—' : '${(beds.where((b) => b.status == 'occupied').length / beds.length * 100).round()}%',
-                    sublabel: '${beds.where((b) => b.status == 'occupied').length} of ${beds.length} beds filled',
-                    ringPercent: beds.isEmpty ? null : beds.where((b) => b.status == 'occupied').length / beds.length,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BedsScreen())),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _TintedStatTile(
-                    background: colors.butter,
-                    accent: colors.warning,
-                    label: 'Free Beds',
-                    value: '${beds.where((b) => b.status == 'available').length}',
-                    sublabel:
-                        '${beds.where((b) => b.status == 'maintenance').length} under repair · '
-                        '${beds.where((b) => b.status == 'available').map((b) => b.roomId).toSet().length} rooms',
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BedsScreen())),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Quick Actions', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.sm),
-            _buildQuickActions(context, ref),
-            const SizedBox(height: AppSpacing.lg),
-            _buildNeedsAttention(context, reportAsync, overdue, overdueAmount, kycDocsAsync, complaintsAsync, gatePassesAsync, moveOutsAsync),
-            const SizedBox(height: AppSpacing.lg),
-            const _TrendChartSection(),
           ],
+        ),
+      ),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                reportAsync.maybeWhen(
+                  data: (report) => report == null
+                      ? const SizedBox.shrink()
+                      : _HeroCard(
+                          monthName: _monthNames[now.month - 1],
+                          day: now.day,
+                          daysInMonth: DateTime(now.year, now.month + 1, 0).day,
+                          revenue: report.revenue,
+                          overdueCount: overdue.length,
+                          overdueAmount: overdueAmount,
+                          onViewPayments: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaymentsScreen())),
+                        ),
+                  orElse: () => const SizedBox.shrink(),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _TintedStatTile(
+                        background: colors.mint,
+                        accent: colors.success,
+                        label: 'Occupancy',
+                        value: beds.isEmpty ? '—' : '${(beds.where((b) => b.status == 'occupied').length / beds.length * 100).round()}%',
+                        sublabel: '${beds.where((b) => b.status == 'occupied').length} of ${beds.length} beds filled',
+                        ringPercent: beds.isEmpty ? null : beds.where((b) => b.status == 'occupied').length / beds.length,
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BedsScreen())),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: _TintedStatTile(
+                        background: colors.butter,
+                        accent: colors.warning,
+                        label: 'Free Beds',
+                        value: '${beds.where((b) => b.status == 'available').length}',
+                        sublabel:
+                            '${beds.where((b) => b.status == 'maintenance').length} under repair · '
+                            '${beds.where((b) => b.status == 'available').map((b) => b.roomId).toSet().length} rooms',
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BedsScreen())),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text('Quick Actions', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.sm),
+                _buildQuickActions(context, ref),
+                const SizedBox(height: AppSpacing.lg),
+                _buildNeedsAttention(context, reportAsync, overdue, overdueAmount, kycDocsAsync, complaintsAsync, gatePassesAsync, moveOutsAsync),
+                const SizedBox(height: AppSpacing.lg),
+                const _TrendChartSection(),
+              ],
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 

@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/payment.dart';
 import '../../../data/models/tenant.dart';
 import '../../../shared/widgets/app_list_card.dart';
+import '../../../shared/widgets/app_scaffold.dart';
 import '../../../shared/widgets/avatar_circle.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/filter_chips.dart';
@@ -87,15 +88,20 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
     final paymentsAsync = ref.watch(paymentsProvider);
     final moveOutsAsync = ref.watch(moveOutRequestsProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Tenants')),
+    return AppScaffold(
+      title: 'Tenants',
+      largeTitle: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
+        child: Text('Tenants', style: Theme.of(context).textTheme.headlineMedium),
+      ),
+      onRefresh: () => ref.refresh(tenantsProvider.future),
       floatingActionButton: FloatingActionButton(
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const AddEditTenantScreen()),
         ),
         child: const Icon(LucideIcons.plus),
       ),
-      body: tenantsAsync.when(
+      slivers: tenantsAsync.when(
         data: (tenants) {
           final payments = paymentsAsync.maybeWhen(data: (list) => list, orElse: () => const <Payment>[]);
           final onNoticeIds = moveOutsAsync.maybeWhen(
@@ -104,12 +110,11 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
           );
           final filtered = _applyFilter(tenants, payments, onNoticeIds);
 
-          return RefreshIndicator(
-            onRefresh: () => ref.refresh(tenantsProvider.future),
-            child: Column(
-              children: [
-                const SizedBox(height: AppSpacing.sm),
-                FilterChips(
+          return [
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              sliver: SliverToBoxAdapter(
+                child: FilterChips(
                   items: [
                     FilterChipItem(label: 'All', value: 'all', count: tenants.length),
                     FilterChipItem(label: 'Paid', value: 'paid', count: tenants.where((t) => _rentStatusOf(t, payments) == _RentStatus.paid).length),
@@ -121,88 +126,94 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                   selected: _filter,
                   onSelected: (v) => setState(() => _filter = v),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Expanded(
-                  child: filtered.isEmpty
-                      ? const EmptyState(icon: LucideIcons.users, message: 'No tenants match this filter.')
-                      : ListView.builder(
-                          itemCount: filtered.length,
-                          itemBuilder: (context, index) {
-                            final colors = context.colors;
-                            final tenant = filtered[index];
-                            final rentStatus = _rentStatusOf(tenant, payments);
-                            final latestPayment = _latestPaymentOf(tenant, payments);
-                            final onNotice = onNoticeIds.contains(tenant.id);
-
-                            return SwipeableRow(
-                              itemKey: tenant.id,
-                              actions: [
-                                SwipeableAction(
-                                  icon: LucideIcons.phone,
-                                  label: 'Call',
-                                  color: AppSwipeColors.blue,
-                                  onTap: () => _call(tenant.phone),
-                                ),
-                                SwipeableAction(
-                                  icon: LucideIcons.message_circle,
-                                  label: 'WhatsApp',
-                                  color: AppSwipeColors.green,
-                                  onTap: () => _whatsapp(tenant.phone),
-                                ),
-                                if (tenant.activeBooking != null)
-                                  SwipeableAction(
-                                    icon: LucideIcons.wallet,
-                                    label: 'Payment',
-                                    color: AppSwipeColors.amber,
-                                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                                      builder: (_) => RecordPaymentScreen(
-                                        bookingId: tenant.activeBooking!.id,
-                                        tenantName: tenant.name,
-                                        suggestedAmount: tenant.activeBooking!.monthlyRent,
-                                      ),
-                                    )),
-                                  ),
-                              ],
-                              child: AppListCard(
-                                leading: AvatarCircle(name: tenant.name),
-                                title: tenant.name,
-                                subtitle: (tenant.activeBooking != null ? 'Room ${tenant.activeBooking!.roomNumber}' : (tenant.phone ?? tenant.email)) +
-                                    (onNotice ? ' · On Notice' : ''),
-                                trailing: (rentStatus == _RentStatus.due || rentStatus == _RentStatus.overdue) && latestPayment != null
-                                    ? Column(
-                                        crossAxisAlignment: CrossAxisAlignment.end,
-                                        children: [
-                                          Text(
-                                            '₹${latestPayment.amount.toStringAsFixed(0)}',
-                                            style: kTabularNums.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                              color: rentStatus == _RentStatus.overdue ? colors.danger : colors.warning,
-                                            ),
-                                          ),
-                                          Text(
-                                            'Due ${latestPayment.dueDate}',
-                                            style: TextStyle(fontSize: 11, color: colors.textSecondary),
-                                          ),
-                                        ],
-                                      )
-                                    : StatusChip(
-                                        label: rentStatus == _RentStatus.paid ? 'Paid' : 'No dues yet',
-                                        color: rentStatus == _RentStatus.paid ? colors.success : colors.textSecondary,
-                                      ),
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => TenantDetailScreen(tenantId: tenant.id)),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
+              ),
             ),
-          );
+            if (filtered.isEmpty)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyState(icon: LucideIcons.users, message: 'No tenants match this filter.'),
+              )
+            else
+              SliverList.builder(
+                itemCount: filtered.length,
+                itemBuilder: (context, index) {
+                  final colors = context.colors;
+                  final tenant = filtered[index];
+                  final rentStatus = _rentStatusOf(tenant, payments);
+                  final latestPayment = _latestPaymentOf(tenant, payments);
+                  final onNotice = onNoticeIds.contains(tenant.id);
+
+                  return SwipeableRow(
+                    itemKey: tenant.id,
+                    actions: [
+                      SwipeableAction(
+                        icon: LucideIcons.phone,
+                        label: 'Call',
+                        color: AppSwipeColors.blue,
+                        onTap: () => _call(tenant.phone),
+                      ),
+                      SwipeableAction(
+                        icon: LucideIcons.message_circle,
+                        label: 'WhatsApp',
+                        color: AppSwipeColors.green,
+                        onTap: () => _whatsapp(tenant.phone),
+                      ),
+                      if (tenant.activeBooking != null)
+                        SwipeableAction(
+                          icon: LucideIcons.wallet,
+                          label: 'Payment',
+                          color: AppSwipeColors.amber,
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => RecordPaymentScreen(
+                              bookingId: tenant.activeBooking!.id,
+                              tenantName: tenant.name,
+                              suggestedAmount: tenant.activeBooking!.monthlyRent,
+                            ),
+                          )),
+                        ),
+                    ],
+                    child: AppListCard(
+                      leading: AvatarCircle(name: tenant.name),
+                      title: tenant.name,
+                      subtitle: (tenant.activeBooking != null ? 'Room ${tenant.activeBooking!.roomNumber}' : (tenant.phone ?? tenant.email)) +
+                          (onNotice ? ' · On Notice' : ''),
+                      trailing: (rentStatus == _RentStatus.due || rentStatus == _RentStatus.overdue) && latestPayment != null
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '₹${latestPayment.amount.toStringAsFixed(0)}',
+                                  style: kTabularNums.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: rentStatus == _RentStatus.overdue ? colors.danger : colors.warning,
+                                  ),
+                                ),
+                                Text(
+                                  'Due ${latestPayment.dueDate}',
+                                  style: TextStyle(fontSize: 11, color: colors.textSecondary),
+                                ),
+                              ],
+                            )
+                          : StatusChip(
+                              label: rentStatus == _RentStatus.paid ? 'Paid' : 'No dues yet',
+                              color: rentStatus == _RentStatus.paid ? colors.success : colors.textSecondary,
+                            ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => TenantDetailScreen(tenantId: tenant.id)),
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ];
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => EmptyState(icon: LucideIcons.triangle_exclamation_point, message: friendlyErrorMessage(error, 'Could not load tenants.')),
+        loading: () => const [SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()))],
+        error: (error, _) => [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyState(icon: LucideIcons.triangle_exclamation_point, message: friendlyErrorMessage(error, 'Could not load tenants.')),
+          ),
+        ],
       ),
     );
   }
