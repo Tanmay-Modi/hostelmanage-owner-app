@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
 /// Brand + semantic color tokens — matches the "Hostel Manage iOS Premium"
 /// design prototype (warm terracotta palette, soft off-white surfaces)
@@ -12,6 +12,7 @@ class AppColors {
   static const primaryDark = Color(0xFF8F3714); // "primary-strong" in the prototype
   static const primarySoft = Color(0xFFFCE9DC);
   static const primaryBtn = Color(0xFFBF4E1E); // slightly brighter, solid-button fill
+  static const primaryInk = Color(0xFF8F3714); // text/icon color sitting on `primarySoft`/glass chips
 
   // Neutral scale (background → text), lightest to darkest.
   static const background = Color(0xFFFBF6F0);
@@ -25,11 +26,16 @@ class AppColors {
   static const textTertiary = Color(0xFF8C7A6C); // placeholders, least-emphasis labels
 
   // Semantic status colors — StatusChip and any status-driven UI should use these.
+  // The plain `success`/`warning`/`danger` are text/icon-on-soft-bg colors; the
+  // `*Fill` variants are the stronger, solid version used on stat-bars/rings/badges.
   static const success = Color(0xFF1E7149);
+  static const successFill = Color(0xFF3FA36B);
   static const successSoft = Color(0xFFE3F4EA);
   static const warning = Color(0xFF9A520A);
+  static const warningFill = Color(0xFFEFA43A);
   static const warningSoft = Color(0xFFFFF1D9);
   static const danger = Color(0xFFB42318);
+  static const dangerFill = Color(0xFFE0574D);
   static const dangerSoft = Color(0xFFFDEBE8);
   static const info = Color(0xFF2F6690);
   static const infoSoft = Color(0xFFE6F0F7);
@@ -48,8 +54,8 @@ class AppColors {
   static const violetSoft = Color(0xFFF6E8F2);
   static const teal = Color(0xFF1F6F69);
   static const tealSoft = Color(0xFFE2F3F1);
-  static const blue = Color(0xFF2F6690);
-  static const blueSoft = Color(0xFFE6F0F7);
+  static const blue = Color(0xFF2F6690); // alias of `info` — kept for existing call sites
+  static const blueSoft = Color(0xFFE6F0F7); // alias of `infoSoft`
 
   // `--glass` — translucent overlay for icon chips sitting on top of a
   // tinted/gradient background (e.g. the hero card, Needs Attention tiles).
@@ -63,51 +69,68 @@ class AppColors {
 
   // `--overlay` — scrim behind sheets/dialogs.
   static const overlay = Color(0x5C2B1D14); // rgba(43,29,20,.36)
+
+  // Segmented-control sliding pill, search-field fill, toggle-off track.
+  static const segPill = Color(0xFFFFFFFF);
+  static const searchBg = Color(0xFFF4ECE2);
+  static const toggleOff = Color(0xFFE2D6C9);
+
+  // Hero-card's own glass tones (distinct alpha from the general `glass` token).
+  static const heroStat = Color(0x9EFFFFFF);
+  static const heroCircle = Color(0x59FFFFFF);
+
+  // Toast pill background/foreground (inverted from the page's own bg/text).
+  static const toastBg = Color(0xFF2B1D14);
+  static const toastFg = Color(0xFFFFFFFF);
 }
 
-/// Dark-theme counterpart of [AppColors] — same warm hue family, inverted for
-/// a dark surface. The prototype defines a full `[data-theme="dark"]` block;
-/// values not spelled out there are chosen to stay consistent with it.
+/// Dark-theme counterpart of [AppColors] — copied value-for-value from the
+/// design spec's dark palette (not independently recomputed), so dark mode
+/// actually matches the prototype instead of just "looking plausible".
 class AppColorsDark {
   const AppColorsDark._();
 
   static const primary = Color(0xFFF2956A);
-  static const primaryDark = Color(0xFFF2956A);
-  static const primarySoft = Color(0xFF3A2A1E);
-  static const primaryBtn = Color(0xFFE2733C);
+  static const primaryDark = Color(0xFFF7B08E); // "primary-strong"
+  static const primarySoft = Color(0x26F2956A); // rgba(242,149,106,.15)
+  static const primaryBtn = Color(0xFFC4531F);
+  static const primaryInk = Color(0xFFF7B08E);
 
   static const background = Color(0xFF16110D);
   static const surface = Color(0xFF211913);
-  static const surface2 = Color(0xFF291F18);
-  static const sunken = Color(0xFF1C1611);
-  static const border = Color(0xFF3A2E24);
-  static const hairline = Color(0x1AF2E6DA);
-  static const textPrimary = Color(0xFFF3E9DF);
-  static const textSecondary = Color(0xFFC9B9AB);
-  static const textTertiary = Color(0xFF9C8B7C);
+  static const surface2 = Color(0xFF29201A);
+  static const sunken = Color(0xFF1C1511);
+  static const border = Color(0xFF3B2F26);
+  static const hairline = Color(0x14FFEBD7); // rgba(255,235,215,.08)
+  static const textPrimary = Color(0xFFF6EEE6);
+  static const textSecondary = Color(0xFFC4B4A6);
+  static const textTertiary = Color(0xFFA08E80);
 
-  static const success = Color(0xFF3FA36B);
-  static const successSoft = Color(0xFF1C2E24);
-  static const warning = Color(0xFFEFA43A);
-  static const warningSoft = Color(0xFF332512);
-  static const danger = Color(0xFFE0574D);
-  static const dangerSoft = Color(0xFF34201D);
-  static const info = Color(0xFF6FA3C6);
-  static const infoSoft = Color(0xFF1E2B33);
+  static const success = Color(0xFF7DD3A0);
+  static const successFill = Color(0xFF3FA36B); // same as light
+  static const successSoft = Color(0x293FA36B); // rgba(63,163,107,.16)
+  static const warning = Color(0xFFF6C46E);
+  static const warningFill = Color(0xFFEFA43A); // same as light
+  static const warningSoft = Color(0x26EFA43A); // rgba(239,164,58,.15)
+  static const danger = Color(0xFFF59A90);
+  static const dangerFill = Color(0xFFE0574D); // same as light
+  static const dangerSoft = Color(0x29E0574D); // rgba(224,87,77,.16)
+  static const info = Color(0xFF9CC3E0);
+  static const infoSoft = Color(0x266EA0C8); // rgba(110,160,200,.15)
 
-  static const peach = Color(0xFF3A2A1E);
-  static const peach2 = Color(0xFF43301F);
-  static const butter = Color(0xFF332A17);
-  static const mint = Color(0xFF1C2E24);
-  static const sky = Color(0xFF1E2B33);
-  static const blush = Color(0xFF332025);
-  static const lilac = Color(0xFF2A2230);
-  static const violet = Color(0xFFBB7FAD);
-  static const violetSoft = Color(0xFF2E2130);
-  static const teal = Color(0xFF5FB3AB);
-  static const tealSoft = Color(0xFF1A2E2B);
-  static const blue = Color(0xFF6FA3C6);
-  static const blueSoft = Color(0xFF1E2B33);
+  static const peach = Color(0xFF3A251A);
+  static const peach2 = Color(0xFF4A2E1F);
+  static const butter = Color(0xFF3A2F18);
+  static const mint = Color(0xFF1C3326);
+  static const sky = Color(0xFF1B2C38);
+  static const blush = Color(0xFF3A2026);
+  static const lilac = Color(0xFF30233A);
+  static const violet = Color(0xFFE0A9D3);
+  static const violetSoft = Color(0x29B464A0); // rgba(180,100,160,.16)
+  static const teal = Color(0xFF7FD6CC);
+  static const tealSoft = Color(0x2928968C); // rgba(40,150,140,.16)
+  static const blue = Color(0xFF9CC3E0); // alias of `info`
+  static const blueSoft = Color(0x266EA0C8); // alias of `infoSoft`
 
   static const glass = Color(0x17FFEBD7); // rgba(255,235,215,.09)
 
@@ -117,6 +140,56 @@ class AppColorsDark {
   static const tabbarBg = Color(0xEB211913); // rgba(33,25,19,.92)
 
   static const overlay = Color(0x8C000000); // rgba(0,0,0,.55)
+
+  static const segPill = Color(0xFF3A2D24);
+  static const searchBg = Color(0xFF241B15);
+  static const toggleOff = Color(0xFF4A3B30);
+
+  static const heroStat = Color(0x0FFFFFFF);
+  static const heroCircle = Color(0x0AFFFFFF);
+
+  static const toastBg = Color(0xFFF6EEE6);
+  static const toastFg = Color(0xFF2B1D14);
+}
+
+/// Fixed (theme-independent) tokens that never change between light/dark —
+/// solid status colors, the logo gradient, chart/toast colors, etc.
+class AppFixedColors {
+  const AppFixedColors._();
+
+  static const dangerSolid = Color(0xFFC2362B);
+  static const successSolid = Color(0xFF1E7149);
+  static const toggleOn = Color(0xFF3FA36B);
+
+  static const logoGradientStart = Color(0xFFE2733C);
+  static const logoGradientEnd = Color(0xFFB4461A);
+  static const logoAccent = Color(0xFFFFD3B6);
+
+  // Toast icon-circle colors, per [ToastKind].
+  static const toastSuccess = Color(0xFF3FA36B);
+  static const toastInfo = Color(0xFFBF4E1E);
+  static const toastError = Color(0xFFE0574D);
+  static const toastWarn = Color(0xFFEFA43A);
+
+  static const chartLine = Color(0xFF3FA36B);
+
+  // Stacked rent bar (Home hero / Payments month hero).
+  static const rentCollected = AppColors.primaryBtn;
+  static const rentDue = Color(0xFFEFA43A);
+  static const rentOverdue = Color(0xFFE0574D);
+
+  // Expenses module's category palette, in order.
+  static const expensePalette = <Color>[
+    Color(0xFFBF4E1E),
+    Color(0xFFEFA43A),
+    Color(0xFF3FA36B),
+    Color(0xFFE0574D),
+    Color(0xFF2F6690),
+  ];
+
+  static const splashBackground = Color(0xFFFBF6F0);
+  static const offlineBannerBackground = Color(0xFF2B1D14);
+  static const offlineBannerRetry = Color(0xFFFFD3B6);
 }
 
 /// 8px-based spacing scale — use instead of ad hoc `EdgeInsets`/`SizedBox` values.
@@ -143,9 +216,23 @@ class AppRadius {
   static const xl = 28.0;
   static const xxl = 34.0; // bottom-sheet top corners
   static const pill = 999.0;
+
+  // Per-component overrides (spec 2.3) that don't fit the generic scale above.
+  static const hero = 30.0;
+  static const trendCard = 28.0;
+  static const field = 20.0;
+  static const upload = 22.0;
+  static const otpBox = 18.0;
+  static const sheetTop = 34.0;
+  static const dialog = 30.0;
+  static const receipt = 28.0;
+  static const bedPlan = 30.0;
+  static const bedSlot = 22.0;
+  static const logoSmall = 17.0;
+  static const logoLarge = 24.0;
 }
 
-/// Shared easing curves + durations (spec A10) — use these instead of
+/// Shared easing curves + durations (spec 2.3) — use these instead of
 /// ad hoc `Curves.*`/one-off `Duration`s so every animation in the app moves
 /// the same way.
 class AppMotion {
@@ -158,11 +245,27 @@ class AppMotion {
   static const pop = Duration(milliseconds: 300);
   static const tabFade = Duration(milliseconds: 220);
   static const sheet = Duration(milliseconds: 380);
+  static const scrim = Duration(milliseconds: 300);
   static const dialog = Duration(milliseconds: 240);
   static const toastIn = Duration(milliseconds: 320);
   static const toastOut = Duration(milliseconds: 220);
+  static const toastHold = Duration(milliseconds: 2400);
   static const themeCrossFade = Duration(milliseconds: 300);
   static const press = Duration(milliseconds: 140);
+  static const countUp = Duration(milliseconds: 800);
+  static const ring = Duration(milliseconds: 1100);
+  static const barGrow = Duration(milliseconds: 800);
+  static const barGrowStagger = Duration(milliseconds: 40);
+  static const lineDraw = Duration(milliseconds: 1200);
+  static const progress = Duration(milliseconds: 900);
+
+  /// Respects the OS "reduce motion" accessibility setting (spec:
+  /// `MediaQuery.disableAnimations` or an in-app "Reduce motion" toggle —
+  /// the in-app toggle is wired once Settings is rebuilt in Phase E; for now
+  /// this only checks the OS signal).
+  static Duration of(BuildContext context, Duration normal) {
+    return MediaQuery.maybeOf(context)?.disableAnimations ?? false ? Duration.zero : normal;
+  }
 }
 
 /// Fixed (theme-independent) swipe-action colors (spec A3) — a swipeable
@@ -178,6 +281,25 @@ class AppSwipeColors {
   static const slate = Color(0xFF7A685B);
 }
 
+/// A (background, foreground) color pair for the spec's `AppTone` concept —
+/// every tone-driven component (`ToneTile`, badges, chips) reads its colors
+/// through this instead of ad hoc per-widget color-switch logic.
+enum AppTone { indigo, blue, green, amber, red, violet, teal, slate }
+
+(Color bg, Color fg) appToneColors(BuildContext context, AppTone tone) {
+  final c = context.colors;
+  return switch (tone) {
+    AppTone.indigo => (c.primarySoft, c.primary),
+    AppTone.blue => (c.infoSoft, c.info),
+    AppTone.green => (c.successSoft, c.success),
+    AppTone.amber => (c.warningSoft, c.warning),
+    AppTone.red => (c.dangerSoft, c.danger),
+    AppTone.violet => (c.violetSoft, c.violet),
+    AppTone.teal => (c.tealSoft, c.teal),
+    AppTone.slate => (c.sunken, c.textSecondary),
+  };
+}
+
 /// Soft, warm-tinted elevation — the prototype's single biggest visual
 /// departure from a flat/bordered card: everything floats on a soft shadow
 /// instead of a hard outline. Light-theme values only; see [AppThemeShadows]
@@ -190,7 +312,7 @@ class AppShadows {
   // sh1 — cards, lists, chips, fields.
   static const card = <BoxShadow>[
     BoxShadow(color: Color(0x1A6E411E), blurRadius: 10, offset: Offset(0, 2), spreadRadius: -4),
-    BoxShadow(color: Color(0x0C6E411E), blurRadius: 0, offset: Offset(0, 0), spreadRadius: 1),
+    BoxShadow(color: Color(0x0B6E411E), blurRadius: 0, offset: Offset(0, 0), spreadRadius: 1),
   ];
 
   // sh2 — receipt, pull-to-refresh bubble.
@@ -202,6 +324,24 @@ class AppShadows {
   // sh3 — sheets, dialogs, toasts. Same in both themes (no dark override in spec A8).
   static const modal = <BoxShadow>[
     BoxShadow(color: Color(0x59462814), blurRadius: 60, offset: Offset(0, 28), spreadRadius: -22),
+  ];
+
+  // Fixed (theme-independent; spec gives no dark override for these five).
+  static const primaryGlow = <BoxShadow>[
+    BoxShadow(color: Color(0xA6BF4E1E), blurRadius: 22, offset: Offset(0, 10), spreadRadius: -10),
+  ];
+  static const chipGlow = <BoxShadow>[
+    BoxShadow(color: Color(0xB3BF4E1E), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -8),
+  ];
+  static const heroGlow = <BoxShadow>[
+    BoxShadow(color: Color(0x73BF4E1E), blurRadius: 40, offset: Offset(0, 18), spreadRadius: -22),
+  ];
+  static const tabbar = <BoxShadow>[
+    BoxShadow(color: Color(0x476E411E), blurRadius: 34, offset: Offset(0, 14), spreadRadius: -12),
+    BoxShadow(color: Color(0x145A3719), blurRadius: 0, offset: Offset(0, 0), spreadRadius: 1),
+  ];
+  static const segPill = <BoxShadow>[
+    BoxShadow(color: Color(0x245A3719), blurRadius: 6, offset: Offset(0, 2)),
   ];
 }
 
@@ -226,7 +366,99 @@ class AppShadowsDark {
 /// Text style for figures (amounts, counts) — fixed-width digits so numbers
 /// don't shift horizontally as they animate/update, matching the prototype's
 /// `font-variant-numeric: tabular-nums` convention.
-const kTabularNums = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
+const kTabularNums = TextStyle(fontFeatures: [FontFeature.tabularFigures()], letterSpacing: -0.15);
+
+/// Every named text style from spec 2.2, theme-aware (color resolved from
+/// `context.colors`) and responsive where the spec calls for a smaller size
+/// under 360px width. Prefer `AppText.x(context)` over ad hoc `TextStyle`s
+/// in any rebuilt screen.
+class AppText {
+  const AppText._();
+
+  static bool _narrow(BuildContext context) => MediaQuery.sizeOf(context).width <= 360;
+
+  static TextStyle largeTitle(BuildContext context) => TextStyle(
+        fontSize: _narrow(context) ? 27 : 30,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.6,
+        height: 1.12,
+        color: context.colors.textPrimary,
+      );
+  static TextStyle subtitle(BuildContext context) =>
+      TextStyle(fontSize: 14, height: 1.45, color: context.colors.textSecondary);
+  static TextStyle topbarTitle(BuildContext context) =>
+      TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.colors.textPrimary);
+  static TextStyle greet(BuildContext context) =>
+      TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.colors.textSecondary);
+  static TextStyle dashName(BuildContext context) => TextStyle(
+        fontSize: _narrow(context) ? 23 : 28,
+        fontWeight: FontWeight.w900,
+        letterSpacing: -0.56,
+        height: 1.1,
+        color: context.colors.textPrimary,
+      );
+  static TextStyle heroAmount(BuildContext context) =>
+      TextStyle(fontSize: 36, fontWeight: FontWeight.w900, letterSpacing: -0.72, height: 1.1, color: context.colors.textPrimary);
+  static TextStyle bigCount(BuildContext context) =>
+      TextStyle(fontSize: 44, fontWeight: FontWeight.w900, height: 1.0, color: context.colors.textPrimary);
+  static TextStyle attCount(Color tone) => TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: tone);
+  static TextStyle moneyXl(BuildContext context) =>
+      TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1, color: context.colors.textPrimary);
+  static TextStyle moneyL(BuildContext context) =>
+      TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: context.colors.textPrimary);
+  static TextStyle sectionTitle(BuildContext context) =>
+      TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.29, color: context.colors.textPrimary);
+  static TextStyle sectionLink(BuildContext context) =>
+      TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.primary);
+  static TextStyle sheetTitle(BuildContext context) =>
+      TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.29, color: context.colors.textPrimary);
+  static TextStyle dialogTitle(BuildContext context) =>
+      TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.colors.textPrimary);
+  static TextStyle successTitle(BuildContext context) =>
+      TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.42, color: context.colors.textPrimary);
+  static TextStyle listTitle(BuildContext context) =>
+      TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.3, color: context.colors.textPrimary);
+  static TextStyle listSub(BuildContext context) =>
+      TextStyle(fontSize: 13, height: 1.35, color: context.colors.textSecondary);
+  static TextStyle label(BuildContext context) => TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.72,
+        color: context.colors.textSecondary,
+      );
+  static TextStyle body(BuildContext context) =>
+      TextStyle(fontSize: 15, height: 1.45, color: context.colors.textPrimary);
+  static TextStyle small(BuildContext context) => TextStyle(fontSize: 13, color: context.colors.textPrimary);
+  static TextStyle xs(BuildContext context) => TextStyle(fontSize: 12, color: context.colors.textPrimary);
+  static TextStyle badge(Color tone) => TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 0.12, color: tone);
+  static TextStyle button(BuildContext context) => TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: context.colors.textPrimary);
+  static TextStyle buttonMd(BuildContext context) => TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.colors.textPrimary);
+  static TextStyle buttonSm(BuildContext context) => TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: context.colors.textPrimary);
+  static TextStyle tabLabel(BuildContext context) =>
+      TextStyle(fontSize: _narrow(context) ? 9.5 : 10.5, fontWeight: FontWeight.w600, color: context.colors.textPrimary);
+  static TextStyle fieldLabel(BuildContext context) =>
+      TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.textSecondary);
+  static TextStyle fieldInput(BuildContext context) => TextStyle(fontSize: 16, color: context.colors.textPrimary);
+  static TextStyle authH1(BuildContext context) => TextStyle(
+        fontSize: _narrow(context) ? 28 : 32,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.96,
+        height: 1.1,
+        color: context.colors.textPrimary,
+      );
+  static TextStyle authLead(BuildContext context) =>
+      TextStyle(fontSize: 15.5, height: 1.45, color: context.colors.textSecondary);
+  static TextStyle brandName(BuildContext context) =>
+      TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.38, height: 1.1, color: context.colors.textPrimary);
+  static TextStyle brandTag(BuildContext context) =>
+      TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 0.69, color: context.colors.textSecondary);
+  static TextStyle phoneInput(BuildContext context) =>
+      TextStyle(fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: 0.72, color: context.colors.textPrimary);
+  static TextStyle otpDigit(BuildContext context) =>
+      TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: context.colors.textPrimary);
+  static TextStyle amountInput(BuildContext context) =>
+      TextStyle(fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -0.72, color: context.colors.textPrimary);
+}
 
 class AppTheme {
   static ThemeData get lightTheme => _buildTheme(
@@ -241,15 +473,36 @@ class AppTheme {
         brightness: Brightness.dark,
       );
 
+  /// System status/nav-bar styling per brightness (spec 2.1's "System UI
+  /// overlay" rule) — wrap the app root in
+  /// `AnnotatedRegion<SystemUiOverlayStyle>(value: AppTheme.systemOverlayFor(brightness), child: ...)`.
+  static SystemUiOverlayStyle systemOverlayFor(Brightness brightness) {
+    return brightness == Brightness.dark
+        ? const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            systemNavigationBarColor: Color(0xFF16110D),
+            systemNavigationBarIconBrightness: Brightness.light,
+          )
+        : const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.dark,
+            systemNavigationBarColor: Color(0xFFFBF6F0),
+            systemNavigationBarIconBrightness: Brightness.dark,
+          );
+  }
+
   static ThemeData _buildTheme({required AppThemeColors colors, required AppThemeShadows shadows, required Brightness brightness}) {
-    final textTheme = GoogleFonts.nunitoTextTheme().apply(
-      bodyColor: colors.textPrimary,
-      displayColor: colors.textPrimary,
-    );
+    final textTheme = Typography.material2021(platform: TargetPlatform.android).black.apply(
+          fontFamily: 'Nunito',
+          bodyColor: colors.textPrimary,
+          displayColor: colors.textPrimary,
+        );
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: 'Nunito',
       colorScheme: ColorScheme.fromSeed(
         seedColor: colors.primary,
         brightness: brightness,
@@ -293,7 +546,12 @@ class AppTheme {
         foregroundColor: colors.textPrimary,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.nunito(fontSize: 19, fontWeight: FontWeight.w800, color: colors.textPrimary),
+        titleTextStyle: TextStyle(
+          fontFamily: 'Nunito',
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+          color: colors.textPrimary,
+        ),
       ),
       cardTheme: CardThemeData(
         color: colors.surface,
@@ -385,6 +643,7 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     required this.primaryDark,
     required this.primarySoft,
     required this.primaryBtn,
+    required this.primaryInk,
     required this.background,
     required this.surface,
     required this.surface2,
@@ -395,10 +654,13 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     required this.textSecondary,
     required this.textTertiary,
     required this.success,
+    required this.successFill,
     required this.successSoft,
     required this.warning,
+    required this.warningFill,
     required this.warningSoft,
     required this.danger,
+    required this.dangerFill,
     required this.dangerSoft,
     required this.info,
     required this.infoSoft,
@@ -419,12 +681,20 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     required this.navy,
     required this.tabbarBg,
     required this.overlay,
+    required this.segPill,
+    required this.searchBg,
+    required this.toggleOff,
+    required this.heroStat,
+    required this.heroCircle,
+    required this.toastBg,
+    required this.toastFg,
   });
 
   final Color primary;
   final Color primaryDark;
   final Color primarySoft;
   final Color primaryBtn;
+  final Color primaryInk;
   final Color background;
   final Color surface;
   final Color surface2;
@@ -435,10 +705,13 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
   final Color textSecondary;
   final Color textTertiary;
   final Color success;
+  final Color successFill;
   final Color successSoft;
   final Color warning;
+  final Color warningFill;
   final Color warningSoft;
   final Color danger;
+  final Color dangerFill;
   final Color dangerSoft;
   final Color info;
   final Color infoSoft;
@@ -459,12 +732,20 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
   final Color navy;
   final Color tabbarBg;
   final Color overlay;
+  final Color segPill;
+  final Color searchBg;
+  final Color toggleOff;
+  final Color heroStat;
+  final Color heroCircle;
+  final Color toastBg;
+  final Color toastFg;
 
   static const light = AppThemeColors(
     primary: AppColors.primary,
     primaryDark: AppColors.primaryDark,
     primarySoft: AppColors.primarySoft,
     primaryBtn: AppColors.primaryBtn,
+    primaryInk: AppColors.primaryInk,
     background: AppColors.background,
     surface: AppColors.surface,
     surface2: AppColors.surface2,
@@ -475,10 +756,13 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     textSecondary: AppColors.textSecondary,
     textTertiary: AppColors.textTertiary,
     success: AppColors.success,
+    successFill: AppColors.successFill,
     successSoft: AppColors.successSoft,
     warning: AppColors.warning,
+    warningFill: AppColors.warningFill,
     warningSoft: AppColors.warningSoft,
     danger: AppColors.danger,
+    dangerFill: AppColors.dangerFill,
     dangerSoft: AppColors.dangerSoft,
     info: AppColors.info,
     infoSoft: AppColors.infoSoft,
@@ -499,6 +783,13 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     navy: AppColors.navy,
     tabbarBg: AppColors.tabbarBg,
     overlay: AppColors.overlay,
+    segPill: AppColors.segPill,
+    searchBg: AppColors.searchBg,
+    toggleOff: AppColors.toggleOff,
+    heroStat: AppColors.heroStat,
+    heroCircle: AppColors.heroCircle,
+    toastBg: AppColors.toastBg,
+    toastFg: AppColors.toastFg,
   );
 
   static const dark = AppThemeColors(
@@ -506,6 +797,7 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     primaryDark: AppColorsDark.primaryDark,
     primarySoft: AppColorsDark.primarySoft,
     primaryBtn: AppColorsDark.primaryBtn,
+    primaryInk: AppColorsDark.primaryInk,
     background: AppColorsDark.background,
     surface: AppColorsDark.surface,
     surface2: AppColorsDark.surface2,
@@ -516,10 +808,13 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     textSecondary: AppColorsDark.textSecondary,
     textTertiary: AppColorsDark.textTertiary,
     success: AppColorsDark.success,
+    successFill: AppColorsDark.successFill,
     successSoft: AppColorsDark.successSoft,
     warning: AppColorsDark.warning,
+    warningFill: AppColorsDark.warningFill,
     warningSoft: AppColorsDark.warningSoft,
     danger: AppColorsDark.danger,
+    dangerFill: AppColorsDark.dangerFill,
     dangerSoft: AppColorsDark.dangerSoft,
     info: AppColorsDark.info,
     infoSoft: AppColorsDark.infoSoft,
@@ -540,6 +835,13 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     navy: AppColorsDark.navy,
     tabbarBg: AppColorsDark.tabbarBg,
     overlay: AppColorsDark.overlay,
+    segPill: AppColorsDark.segPill,
+    searchBg: AppColorsDark.searchBg,
+    toggleOff: AppColorsDark.toggleOff,
+    heroStat: AppColorsDark.heroStat,
+    heroCircle: AppColorsDark.heroCircle,
+    toastBg: AppColorsDark.toastBg,
+    toastFg: AppColorsDark.toastFg,
   );
 
   @override
@@ -554,6 +856,7 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       primaryDark: c(primaryDark, other.primaryDark),
       primarySoft: c(primarySoft, other.primarySoft),
       primaryBtn: c(primaryBtn, other.primaryBtn),
+      primaryInk: c(primaryInk, other.primaryInk),
       background: c(background, other.background),
       surface: c(surface, other.surface),
       surface2: c(surface2, other.surface2),
@@ -564,10 +867,13 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       textSecondary: c(textSecondary, other.textSecondary),
       textTertiary: c(textTertiary, other.textTertiary),
       success: c(success, other.success),
+      successFill: c(successFill, other.successFill),
       successSoft: c(successSoft, other.successSoft),
       warning: c(warning, other.warning),
+      warningFill: c(warningFill, other.warningFill),
       warningSoft: c(warningSoft, other.warningSoft),
       danger: c(danger, other.danger),
+      dangerFill: c(dangerFill, other.dangerFill),
       dangerSoft: c(dangerSoft, other.dangerSoft),
       info: c(info, other.info),
       infoSoft: c(infoSoft, other.infoSoft),
@@ -588,6 +894,13 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       navy: c(navy, other.navy),
       tabbarBg: c(tabbarBg, other.tabbarBg),
       overlay: c(overlay, other.overlay),
+      segPill: c(segPill, other.segPill),
+      searchBg: c(searchBg, other.searchBg),
+      toggleOff: c(toggleOff, other.toggleOff),
+      heroStat: c(heroStat, other.heroStat),
+      heroCircle: c(heroCircle, other.heroCircle),
+      toastBg: c(toastBg, other.toastBg),
+      toastFg: c(toastFg, other.toastFg),
     );
   }
 }

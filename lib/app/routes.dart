@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../features/auth/screens/otp_verify_screen.dart';
 import '../features/auth/screens/phone_login_screen.dart';
 import '../features/auth/screens/register_screen.dart';
+import '../features/debug/screens/ui_kit_screen.dart';
 import '../features/shell/screens/owner_shell.dart';
 import '../features/splash/screens/splash_screen.dart';
 import '../features/staff/screens/staff_home_screen.dart';
@@ -23,6 +24,7 @@ class AppRoutes {
   static const String staffLogin = '/staff-login';
   static const String staffOtpVerify = '/staff-otp-verify';
   static const String staffHome = '/staff-home';
+  static const String debugUiKit = '/debug/ui-kit';
 
   static Map<String, WidgetBuilder> get routes => {
         splash: (_) => const SplashScreen(),
@@ -39,5 +41,6 @@ class AppRoutes {
           return StaffOtpVerifyScreen(phone: phone);
         },
         staffHome: (_) => const StaffHomeScreen(),
+        debugUiKit: (_) => const UiKitScreen(),
       };
 }

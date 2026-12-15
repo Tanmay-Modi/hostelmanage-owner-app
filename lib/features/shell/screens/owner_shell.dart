@@ -1,9 +1,11 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
@@ -57,6 +59,14 @@ class _OwnerShellState extends ConsumerState<OwnerShell> {
 
     return Scaffold(
       body: IndexedStack(index: _index, children: _screens),
+      floatingActionButton: kDebugMode
+          ? FloatingActionButton.small(
+              heroTag: 'debugUiKit',
+              tooltip: 'UI Kit (debug)',
+              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.debugUiKit),
+              child: const Icon(Icons.palette_outlined),
+            )
+          : null,
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),

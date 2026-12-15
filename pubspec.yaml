@@ -41,12 +41,12 @@ dependencies:
   firebase_core: ^4.12.1
   firebase_messaging: ^16.4.3
   firebase_core_platform_interface: ^8.0.0
-  google_fonts: ^6.2.1
   image_picker: ^1.2.4
   mobile_scanner: ^7.1.2
   flutter_slidable: ^5.2.0
   flutter_lucide: ^1.91.0
   url_launcher: ^6.3.3
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +71,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-VariableFont_wght.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
