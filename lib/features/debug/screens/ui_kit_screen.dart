@@ -50,6 +50,8 @@ class _UiKitScreenState extends State<UiKitScreen> {
                 _toneGrid(context),
                 _Section('Typography — AppText'),
                 _textSamples(context),
+                _Section('Font-weight check (variable font axis)'),
+                _weightCheck(),
                 _Section('Icons — AppIcon (${AppIcon.values.length})'),
                 _iconGrid(context, colors),
                 _Section('Logo — AppLogo'),
@@ -162,6 +164,22 @@ class _UiKitScreenState extends State<UiKitScreen> {
           ],
         );
       }).toList(),
+    );
+  }
+
+  Widget _weightCheck() {
+    const weights = [400, 500, 600, 700, 800, 900];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: weights
+          .map((w) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text(
+                  'w$w — Hostel Manage 6500',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.values[(w ~/ 100) - 1]),
+                ),
+              ))
+          .toList(),
     );
   }
 
