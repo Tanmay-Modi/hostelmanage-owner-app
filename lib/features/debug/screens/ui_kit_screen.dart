@@ -12,6 +12,7 @@ import '../../../shared/widgets/overline_label.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/tone_tile.dart';
+import 'ui_kit_demo_page.dart';
 
 /// Debug-only showcase of every design token built in Phase C (spec §2-3):
 /// every color, every named text style, and every ported icon, in both
@@ -291,6 +292,20 @@ class _UiKitScreenState extends State<UiKitScreen> {
             showChevron: true,
             onTap: () {},
             showSeparator: false,
+          ),
+        ]),
+        const SizedBox(height: 16),
+        const OverlineLabel('AppScaffold + BackButtonLabel + StickyFooter'),
+        AppButtonRow(children: [
+          AppButton(
+            label: 'Push demo page',
+            variant: AppButtonVariant.soft,
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UiKitDemoPage())),
+          ),
+          AppButton(
+            label: 'Push demo modal',
+            variant: AppButtonVariant.soft,
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UiKitDemoPage(isModal: true), fullscreenDialog: true)),
           ),
         ]),
       ],
