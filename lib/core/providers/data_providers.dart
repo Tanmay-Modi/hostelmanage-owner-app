@@ -21,6 +21,7 @@ import '../repositories/leave_balance_repository.dart';
 import '../repositories/kyc_repository.dart';
 import '../repositories/leave_repository.dart';
 import '../repositories/move_out_repository.dart';
+import '../repositories/broadcast_repository.dart';
 import '../repositories/notice_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/payment_repository.dart';
@@ -36,14 +37,32 @@ import '../repositories/support_ticket_repository.dart';
 import '../repositories/tenant_repository.dart';
 import '../repositories/visit_booking_repository.dart';
 import '../repositories/visitor_request_repository.dart';
+import '../../data/models/property.dart';
 import 'auth_providers.dart';
+import 'prefs_provider.dart';
 
-/// The single property this app assumes an owner has (see [paymentsProvider]'s
-/// doc comment) — resolved once here so every property-scoped repository
-/// call shares the same lookup instead of re-deriving it.
-final myFirstPropertyIdProvider = FutureProvider.autoDispose((ref) async {
+export 'context_providers.dart';
+
+/// The hostel the app is showing: the owner's saved choice (dashboard
+/// hostel sheet), or — when nothing is saved or that hostel is gone — the
+/// oldest one (the API lists newest first). Every property-scoped provider
+/// watches this, so switching hostels refreshes them all.
+final selectedPropertyProvider = FutureProvider.autoDispose<Property?>((ref) async {
+  await ref.read(selectedPropertyIdPrefProvider.notifier).loaded;
+  final savedId = ref.watch(selectedPropertyIdPrefProvider);
   final properties = await ref.watch(myPropertiesProvider.future);
-  return properties.isEmpty ? null : properties.first.id;
+  if (properties.isEmpty) return null;
+  final saved = properties.where((p) => p.id == savedId).firstOrNull;
+  if (saved != null) return saved;
+  final dated = properties.where((p) => p.createdAt != null).toList()..sort((a, b) => a.createdAt!.compareTo(b.createdAt!));
+  return dated.isNotEmpty ? dated.first : properties.first;
+});
+
+/// Id of [selectedPropertyProvider] (kept under its old name: every
+/// property-scoped repository call goes through it).
+final myFirstPropertyIdProvider = FutureProvider.autoDispose((ref) async {
+  final property = await ref.watch(selectedPropertyProvider.future);
+  return property?.id;
 });
 
 final tenantRepositoryProvider = Provider<TenantRepository>((ref) => TenantRepository(ref.watch(apiClientProvider)));
@@ -72,18 +91,29 @@ final profileRepositoryProvider = Provider<ProfileRepository>((ref) => ProfileRe
 
 final ownerProfileProvider = FutureProvider.autoDispose((ref) => ref.watch(profileRepositoryProvider).get());
 
-final tenantsProvider = FutureProvider.autoDispose((ref) => ref.watch(tenantRepositoryProvider).list());
+/// `/pg/tenants` covers all of the owner's hostels and carries no property
+/// id, so a tenant is placed by their booking's room number among the
+/// selected hostel's rooms. Tenants without a booking show in every hostel.
+final tenantsProvider = FutureProvider.autoDispose((ref) async {
+  final all = await ref.watch(tenantRepositoryProvider).list();
+  final rooms = await ref.watch(roomsProvider.future);
+  final roomNumbers = {for (final r in rooms) r.roomNumber};
+  return all.where((t) => t.activeBooking == null || roomNumbers.contains(t.activeBooking!.roomNumber)).toList();
+});
 
-final roomsProvider = FutureProvider.autoDispose((ref) => ref.watch(roomRepositoryProvider).list());
+/// Rooms of the selected hostel (`/pg/rooms` returns every hostel's rooms).
+final roomsProvider = FutureProvider.autoDispose((ref) async {
+  final all = await ref.watch(roomRepositoryProvider).list();
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return all;
+  return all.where((r) => r.propertyId == null || r.propertyId == propertyId).toList();
+});
 
-/// Payments are scoped to a property, so this depends on [myPropertiesProvider]
-/// resolving first and uses the first property — same single-property
-/// assumption the dashboard already makes (owners with multiple properties
-/// aren't supported by this app yet).
+/// Payments of the selected hostel.
 final paymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) async {
-  final properties = await ref.watch(myPropertiesProvider.future);
-  if (properties.isEmpty) return const <Payment>[];
-  return ref.watch(paymentRepositoryProvider).listByProperty(properties.first.id);
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return const <Payment>[];
+  return ref.watch(paymentRepositoryProvider).listByProperty(propertyId);
 });
 
 final invoicesProvider = FutureProvider.autoDispose((ref) => ref.watch(invoiceRepositoryProvider).list());
@@ -160,6 +190,8 @@ final paymentVerificationsProvider = FutureProvider.autoDispose((ref) => ref.wat
 final depositsProvider = FutureProvider.autoDispose((ref) => ref.watch(depositRepositoryProvider).list());
 
 final noticeRepositoryProvider = Provider<NoticeRepository>((ref) => NoticeRepository(ref.watch(apiClientProvider)));
+
+final broadcastRepositoryProvider = Provider<BroadcastRepository>((ref) => BroadcastRepository(ref.watch(apiClientProvider)));
 
 final noticesProvider = FutureProvider.autoDispose((ref) => ref.watch(noticeRepositoryProvider).list());
 

@@ -17,8 +17,12 @@ class ComplaintRepository {
     return Complaint.fromJson(body['data'] as Map<String, dynamic>);
   }
 
-  Future<void> updateStatus(String id, String status, {String? resolution}) async {
-    await _client.post('/pg/complaints/$id/status', data: {'status': status, 'resolution': resolution});
+  Future<void> updateStatus(String id, String status, {String? resolution, bool notifyWhatsapp = false}) async {
+    await _client.post('/pg/complaints/$id/status', data: {
+      'status': status,
+      'resolution': resolution,
+      if (notifyWhatsapp) 'notify_whatsapp': true,
+    });
   }
 
   Future<void> reply(String id, String message) async {

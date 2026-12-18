@@ -12,7 +12,7 @@ class PaymentRepository {
     return data.map((e) => Payment.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<void> create({
+  Future<Map<String, dynamic>> create({
     required String bookingId,
     required double amount,
     required String dueDate,
@@ -21,8 +21,9 @@ class PaymentRepository {
     String? paidAt,
     String? transactionId,
     String? notes,
+    bool notifyWhatsapp = false,
   }) async {
-    await _client.post('/pg/payments', data: {
+    final body = await _client.post('/pg/payments', data: {
       'bookingId': bookingId,
       'amount': amount,
       'dueDate': dueDate,
@@ -31,6 +32,13 @@ class PaymentRepository {
       'paidAt': paidAt,
       'transactionId': transactionId,
       'notes': notes,
+      if (notifyWhatsapp) 'notify_whatsapp': true,
     });
+    return body['data'] as Map<String, dynamic>? ?? {};
+  }
+
+  Future<Map<String, dynamic>> remind(String propertyId) async {
+    final body = await _client.post('/pg/payments/remind', data: {'property_id': propertyId});
+    return body['data'] as Map<String, dynamic>? ?? {};
   }
 }

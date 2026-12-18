@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
-import '../../../shared/widgets/status_chip.dart';
+import '../../../data/models/complaint.dart';
+import '../../../shared/ui/ui.dart';
+import '../widgets/complaint_ui.dart';
 
 final _complaintDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(complaintRepositoryProvider).get(id);
 });
 
+/// Prototype `SCREENS.complaintDetail`.
 class ComplaintDetailScreen extends ConsumerStatefulWidget {
   const ComplaintDetailScreen({super.key, required this.complaintId});
 
@@ -21,6 +23,7 @@ class ComplaintDetailScreen extends ConsumerStatefulWidget {
 class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
   final _replyController = TextEditingController();
   bool _busy = false;
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -28,147 +31,174 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
     super.dispose();
   }
 
-  void _refresh() => ref.invalidate(_complaintDetailProvider(widget.complaintId));
+  void _refresh() {
+    ref.invalidate(_complaintDetailProvider(widget.complaintId));
+    ref.invalidate(complaintsProvider);
+  }
 
   Future<void> _sendReply() async {
     final message = _replyController.text.trim();
     if (message.isEmpty) return;
-
-    setState(() => _busy = true);
-    try {
-      await ref.read(complaintRepositoryProvider).reply(widget.complaintId, message);
+    setState(() => _sending = true);
+    final ok = await runGuarded(context, () => ref.read(complaintRepositoryProvider).reply(widget.complaintId, message), success: 'Update posted');
+    if (ok) {
       _replyController.clear();
       _refresh();
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
+    if (mounted) setState(() => _sending = false);
   }
 
-  Future<void> _assign() => _updateStatus('in_progress');
-  Future<void> _close() => _updateStatus('closed');
+  Future<void> _updateStatus(String status, String toast, {String? resolution, ToastKind kind = ToastKind.success}) async {
+    setState(() => _busy = true);
+    final ok = await runGuarded(context, () => ref.read(complaintRepositoryProvider).updateStatus(widget.complaintId, status, resolution: resolution, notifyWhatsapp: true));
+    if (ok) {
+      _refresh();
+      if (mounted) showToast(context, toast, kind: kind);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
 
   Future<void> _resolve() async {
-    final controller = TextEditingController();
-    final resolution = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Resolve complaint'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Resolution notes')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Resolve')),
-        ],
-      ),
-    );
+    final resolution = await showHmSheet<String>(context, title: 'Resolve complaint', builder: (_) => const _ResolveSheet());
     if (resolution == null || resolution.isEmpty) return;
-    await _updateStatus('resolved', resolution: resolution);
+    await _updateStatus('resolved', 'Complaint resolved · tenant notified', resolution: resolution);
   }
 
-  Future<void> _updateStatus(String status, {String? resolution}) async {
-    setState(() => _busy = true);
-    try {
-      await ref.read(complaintRepositoryProvider).updateStatus(widget.complaintId, status, resolution: resolution);
-      _refresh();
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  Future<void> _close() async {
+    final ok = await confirmDialog(context, title: 'Close complaint?', message: 'The complaint will be closed without a resolution note.', ok: 'Close', icon: 'xCircle');
+    if (ok) await _updateStatus('closed', 'Complaint closed', kind: ToastKind.info);
   }
 
   @override
   Widget build(BuildContext context) {
-    final complaintAsync = ref.watch(_complaintDetailProvider(widget.complaintId));
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Complaint')),
-      body: complaintAsync.when(
-        data: (complaint) {
-          return Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(child: Text(complaint.subject, style: Theme.of(context).textTheme.titleLarge)),
-                        StatusChip(label: complaint.statusLabel, color: statusColor(complaint.status)),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text('${complaint.tenantName} · ${complaint.category}', style: const TextStyle(color: Colors.grey)),
-                    const SizedBox(height: 16),
-                    if (complaint.description != null) Text(complaint.description!),
-                    if (complaint.resolution != null) ...[
-                      const SizedBox(height: 16),
-                      Text('Resolution', style: Theme.of(context).textTheme.titleSmall),
-                      Text(complaint.resolution!),
-                    ],
-                    const SizedBox(height: 20),
-                    if (_busy)
-                      const Center(child: CircularProgressIndicator())
-                    else if (complaint.status == 'open' || complaint.status == 'in_progress')
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          if (complaint.status == 'open') OutlinedButton(onPressed: _assign, child: const Text('Start Working')),
-                          ElevatedButton(onPressed: _resolve, child: const Text('Resolve')),
-                          OutlinedButton(onPressed: _close, child: const Text('Close')),
-                        ],
-                      ),
-                    const SizedBox(height: 20),
-                    Text('Replies', style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    ...complaint.replies.map((r) => Align(
-                          alignment: r.fromOwner ? Alignment.centerRight : Alignment.centerLeft,
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(vertical: 4),
-                            padding: const EdgeInsets.all(10),
-                            constraints: const BoxConstraints(maxWidth: 280),
-                            decoration: BoxDecoration(
-                              color: r.fromOwner ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1) : Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(r.author, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
-                                Text(r.message),
-                              ],
-                            ),
-                          ),
-                        )),
-                  ],
-                ),
-              ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _replyController,
-                          decoration: const InputDecoration(hintText: 'Write a reply...'),
-                        ),
-                      ),
-                      IconButton(icon: const Icon(Icons.send), onPressed: _busy ? null : _sendReply),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load complaint: $error')),
-      ),
+    final async = ref.watch(_complaintDetailProvider(widget.complaintId));
+    final cmp = async.valueOrNull;
+    return HmScreen(
+      title: cmp?.subject ?? 'Complaint',
+      large: false,
+      backLabel: 'Complaints',
+      onRefresh: () => ref.refresh(_complaintDetailProvider(widget.complaintId).future),
+      children: [
+        if (cmp != null)
+          ..._body(context, cmp)
+        else if (async.hasError)
+          ErrorCard(what: 'complaint', onRetry: () => ref.invalidate(_complaintDetailProvider(widget.complaintId)))
+        else
+          const SkeletonList(rows: 3, header: false),
+      ],
     );
+  }
+
+  List<Widget> _body(BuildContext context, Complaint cmp) {
+    final c = context.c;
+    final resolved = cmp.status == 'resolved' || cmp.status == 'closed';
+    final ci = switch (cmp.status) { 'open' => 0, 'in_progress' => 1, _ => 2 };
+    final created = parseDate(cmp.createdAt);
+    final resolvedAt = parseDate(cmp.resolvedAt);
+    return [
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        StatusBadge(cmp.status, label: cmp.statusLabel.isEmpty ? null : cmp.statusLabel),
+        if (cmp.category.isNotEmpty) HmBadge(cmp.category, tone: Tone.slate, icon: complaintIcon(cmp.category)),
+      ]),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 10, 4, 4),
+        child: Text(cmp.subject, style: T.largeTitle(context, size: 26)),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Text((cmp.description ?? '').isEmpty ? 'No description added.' : cmp.description!, style: T.muted(context)),
+      ),
+      const SizedBox(height: 16),
+      HmCard(child: StatusSteps(steps: const ['Reported', 'In progress', 'Resolved'], current: ci, allDone: resolved)),
+      const SizedBox(height: 12),
+      HmCard(
+        child: KvList([
+          ('Raised by', cmp.tenantName),
+          if (created != null) ('Reported', dtfmt(created)),
+          if (resolvedAt != null) ('Resolved', dtfmt(resolvedAt)),
+          if ((cmp.resolution ?? '').isNotEmpty) ('Resolution', Text(cmp.resolution!, textAlign: TextAlign.right, style: hmText(14.5, w: 500, color: c.text))),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      if (cmp.status == 'open')
+        BtnRow(children: [
+          HmButton(label: 'Close', icon: 'x', kind: BtnKind.ghost, size: BtnSize.md, disabled: _busy, onTap: _close),
+          HmButton(label: 'Start work', icon: 'wrench', kind: BtnKind.primary, size: BtnSize.md, loading: _busy, onTap: () => _updateStatus('in_progress', 'Marked in progress')),
+        ])
+      else if (cmp.status == 'in_progress')
+        BtnRow(children: [
+          HmButton(label: 'Close', icon: 'x', kind: BtnKind.ghost, size: BtnSize.md, disabled: _busy, onTap: _close),
+          HmButton(label: 'Mark resolved', icon: 'check', iconSw: 2.4, kind: BtnKind.success, size: BtnSize.md, loading: _busy, onTap: _resolve),
+        ]),
+      const SectionHeader('Activity'),
+      HmCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (cmp.replies.isEmpty)
+            Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('No updates yet.', style: T.small(context, color: c.text2)))
+          else
+            Timeline(items: [
+              for (final r in cmp.replies.reversed)
+                TimelineItem(
+                  icon: r.fromOwner ? 'chat' : 'msg',
+                  tone: r.fromOwner ? Tone.indigo : Tone.slate,
+                  title: Text(r.message, style: T.small(context, w: 600)),
+                  sub: Text([r.author, if (parseDate(r.createdAt) != null) dtfmt(parseDate(r.createdAt)!)].join(' · '), style: T.xs(context, color: c.text2)),
+                ),
+            ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: HmField(label: 'Add an update', hint: 'e.g. Part ordered, fixing tomorrow', controller: _replyController, inSheet: true)),
+            const SizedBox(width: 8),
+            HmIconButton(
+              icon: 'send',
+              iconSize: 19,
+              size: 52,
+              radius: 14,
+              bg: c.primaryBtn,
+              color: Colors.white,
+              filled: true,
+              semanticLabel: 'Post update',
+              onTap: _sending ? null : _sendReply,
+              child: _sending ? const HmSpinner(size: 18) : null,
+            ),
+          ]),
+        ]),
+      ),
+    ];
+  }
+}
+
+class _ResolveSheet extends StatefulWidget {
+  const _ResolveSheet();
+  @override
+  State<_ResolveSheet> createState() => _ResolveSheetState();
+}
+
+class _ResolveSheetState extends State<_ResolveSheet> {
+  final _t = TextEditingController();
+  bool _err = false;
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      HmField(label: 'Resolution notes', hint: 'What was done to fix it?', controller: _t, inSheet: true, maxLines: 3, minLines: 2, error: _err, onChanged: (_) => setState(() => _err = false)),
+      if (_err) const FieldError('Add a short resolution note'),
+      const SizedBox(height: 20),
+      HmButton(
+        label: 'Mark resolved',
+        kind: BtnKind.success,
+        block: true,
+        onTap: () {
+          final v = _t.text.trim();
+          if (v.isEmpty) return setState(() => _err = true);
+          Navigator.of(context).pop(v);
+        },
+      ),
+    ]);
   }
 }

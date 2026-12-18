@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/gate_pass.dart';
-import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/ui/ui.dart';
+import '../widgets/gate_pass_ui.dart';
 
 final _gatePassDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(gatePassRepositoryProvider).get(id);
 });
 
+/// Prototype `SCREENS.gatepassDetail`.
 class GatePassDetailScreen extends ConsumerStatefulWidget {
   const GatePassDetailScreen({super.key, required this.gatePassId});
 
@@ -22,133 +23,133 @@ class GatePassDetailScreen extends ConsumerStatefulWidget {
 class _GatePassDetailScreenState extends ConsumerState<GatePassDetailScreen> {
   bool _busy = false;
 
-  Future<void> _runAction(Future<void> Function() action) async {
+  Future<void> _run(Future<void> Function() action, String success) async {
+    final providers = context.providers;
     setState(() => _busy = true);
-    try {
-      await action();
-      ref.invalidate(_gatePassDetailProvider(widget.gatePassId));
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    final ok = await runGuarded(context, action, success: success);
+    if (ok) {
+      providers.invalidate(_gatePassDetailProvider(widget.gatePassId));
+      providers.invalidate(gatePassesProvider);
     }
-  }
-
-  Future<void> _promptAndReject() async {
-    final controller = TextEditingController();
-    final remark = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Reject gate pass'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Reason')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Reject')),
-        ],
-      ),
-    );
-    if (remark == null || remark.isEmpty) return;
-    await _runAction(() => ref.read(gatePassRepositoryProvider).reject(widget.gatePassId, remark));
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final gatePassAsync = ref.watch(_gatePassDetailProvider(widget.gatePassId));
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Gate Pass')),
-      body: gatePassAsync.when(
-        data: (gatePass) => _buildBody(context, gatePass),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load gate pass: $error')),
-      ),
-    );
-  }
-
-  Widget _buildBody(BuildContext context, GatePass gatePass) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final async = ref.watch(_gatePassDetailProvider(widget.gatePassId));
+    final g = async.valueOrNull;
+    return HmScreen(
+      title: 'Gate pass',
+      large: false,
+      backLabel: 'Gate pass',
+      onRefresh: () => ref.refresh(_gatePassDetailProvider(widget.gatePassId).future),
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(gatePass.tenantName, style: Theme.of(context).textTheme.titleLarge),
-            StatusChip(label: gatePass.statusLabel, color: statusColor(gatePass.status)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text('${gatePass.typeLabel} · Room ${gatePass.roomNumber}', style: const TextStyle(color: Colors.grey)),
-        const SizedBox(height: 16),
-        if (gatePass.reason != null) _infoRow('Reason', gatePass.reason!),
-        _infoRow('Exit', '${gatePass.exitDate} ${gatePass.exitTime}'),
-        if (gatePass.expectedReturnDate != null)
-          _infoRow('Expected return', '${gatePass.expectedReturnDate} ${gatePass.expectedReturnTime ?? ''}'),
-        if (gatePass.phoneNumber != null) _infoRow('Phone', gatePass.phoneNumber!),
-        if (gatePass.remarks != null) _infoRow('Remark', gatePass.remarks!),
-        const SizedBox(height: 24),
-        if (_busy) const Center(child: CircularProgressIndicator()) else _buildActions(gatePass),
-        const SizedBox(height: 24),
-        if (gatePass.history.isNotEmpty) ...[
-          Text('History', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          ...gatePass.history.map((h) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text('${h.status} — ${h.performedBy ?? ''} (${h.createdAt})', style: const TextStyle(fontSize: 13)),
-              )),
-        ],
+        if (g != null)
+          ..._body(context, g)
+        else if (async.hasError)
+          ErrorCard(what: 'gate pass', onRetry: () => ref.invalidate(_gatePassDetailProvider(widget.gatePassId)))
+        else
+          const SkeletonList(rows: 3, header: false),
       ],
     );
   }
 
-  Widget _buildActions(GatePass gatePass) {
-    switch (gatePass.status) {
-      case 'pending':
-        return Row(
-          children: [
-            Expanded(
-              child: ElevatedButton(
-                onPressed: () => _runAction(() => ref.read(gatePassRepositoryProvider).approve(widget.gatePassId)),
-                child: const Text('Approve'),
-              ),
-            ),
+  List<Widget> _body(BuildContext context, GatePass g) {
+    final c = context.c;
+    final st = switch (g.status) {
+      'pending' => (Tone.amber, 'clock', 'Awaiting your approval'),
+      'approved' => (Tone.green, 'checkCircle', 'Approved'),
+      'rejected' => (Tone.red, 'xCircle', 'Rejected'),
+      'checked_out' => (Tone.violet, 'exit', 'Out of the hostel'),
+      'checked_in' || 'completed' => (Tone.green, 'enter', 'Returned'),
+      _ => (Tone.slate, 'qr', g.statusLabel),
+    };
+    final o = gpOut(g), i = gpIn(g), created = parseDate(g.createdAt);
+    DateTime? hist(String s) {
+      for (final h in g.history) {
+        if (h.status == s) return parseDate(h.createdAt);
+      }
+      return null;
+    }
+
+    final actualOut = hist('checked_out');
+    final actualIn = hist('checked_in');
+
+    return [
+      HmCard(
+        child: Column(children: [
+          HmTile(icon: st.$2, tone: st.$1, size: 52, iconSize: 24),
+          const SizedBox(height: 8),
+          Text(st.$3, textAlign: TextAlign.center, style: hmText(18, w: 700, color: c.text)),
+          Text(g.typeLabel, textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+          if ((g.status == 'approved' || g.status == 'checked_out') && (g.qrDataUri ?? '').isNotEmpty) ...[
+            const SizedBox(height: 16),
+            DataUriQr(dataUri: g.qrDataUri!),
+            const SizedBox(height: 8),
+            Text('Tenant shows this QR at the gate', style: T.xs(context, color: c.text2)),
+          ],
+          if (g.status == 'rejected' && (g.remarks ?? '').isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Reason: ${g.remarks}', textAlign: TextAlign.center, style: T.small(context, color: c.danger)),
+          ],
+        ]),
+      ),
+      const SizedBox(height: 12),
+      HmCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            HmAvatar(name: g.tenantName),
             const SizedBox(width: 12),
             Expanded(
-              child: OutlinedButton(onPressed: _promptAndReject, child: const Text('Reject')),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(g.tenantName, style: hmText(15, w: 700, color: c.text)),
+                Text(['Room ${g.roomNumber}', if ((g.phoneNumber ?? '').isNotEmpty) fmtPhone(g.phoneNumber!)].join(' · '), style: T.small(context, color: c.text2)),
+              ]),
             ),
-          ],
-        );
-      case 'approved':
-        return SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => _runAction(() => ref.read(gatePassRepositoryProvider).checkout(widget.gatePassId)),
-            child: const Text('Check Out'),
-          ),
-        );
-      case 'checked_out':
-        return SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => _runAction(() => ref.read(gatePassRepositoryProvider).checkin(widget.gatePassId)),
-            child: const Text('Check In'),
-          ),
-        );
-      default:
-        return const SizedBox.shrink();
-    }
-  }
-
-  Widget _infoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: Colors.grey))),
-          Expanded(child: Text(value)),
-        ],
+          ]),
+          const SizedBox(height: 12),
+          KvList([
+            ('Leaving', o != null ? dtfmt(o) : '${g.exitDate} ${g.exitTime}'),
+            if (i != null) ('Returning', dtfmt(i)),
+            if ((g.reason ?? '').isNotEmpty) ('Reason', Text(g.reason!, textAlign: TextAlign.right, style: hmText(14.5, w: 500, color: c.text))),
+            if ((g.notes ?? '').isNotEmpty) ('Notes', g.notes),
+            if (created != null) ('Requested', dtfmt(created)),
+          ]),
+        ]),
       ),
-    );
+      if (actualOut != null) ...[
+        const SectionHeader('Entry & exit'),
+        HmCard(
+          child: Timeline(items: [
+            TimelineItem(icon: 'exit', tone: Tone.red, title: Text('Left the hostel', style: hmText(14, w: 600, color: c.text)), sub: Text(dtfmt(actualOut), style: T.small(context, color: c.text2))),
+            TimelineItem(
+              icon: 'enter',
+              tone: actualIn != null ? Tone.green : Tone.slate,
+              title: Text(actualIn != null ? 'Returned' : 'Not returned yet', style: hmText(14, w: 600, color: c.text)),
+              sub: Text.rich(TextSpan(children: [
+                TextSpan(text: actualIn != null ? dtfmt(actualIn) : (i != null ? 'Expected by ${dtfmt(i)}' : '')),
+                if (g.isLate) TextSpan(text: ' · Late return', style: TextStyle(color: c.danger)),
+              ]), style: T.small(context, color: c.text2)),
+            ),
+          ]),
+        ),
+      ],
+      const SizedBox(height: 20),
+      if (g.status == 'pending')
+        BtnRow(children: [
+          HmButton(label: 'Reject', kind: BtnKind.danger, disabled: _busy, onTap: () async {
+            final providers = context.providers;
+            setState(() => _busy = true);
+            final ok = await rejectGatePass(context, ref, g);
+            if (ok) providers.invalidate(_gatePassDetailProvider(widget.gatePassId));
+            if (mounted) setState(() => _busy = false);
+          }),
+          HmButton(label: 'Approve', kind: BtnKind.success, loading: _busy, onTap: () => _run(() => ref.read(gatePassRepositoryProvider).approve(g.id, notifyWhatsapp: true), 'Gate pass approved')),
+        ])
+      else if (g.status == 'approved')
+        HmButton(label: 'Record exit at gate', icon: 'exit', kind: BtnKind.ghost, block: true, loading: _busy, onTap: () => _run(() => ref.read(gatePassRepositoryProvider).checkout(g.id), 'Exit recorded'))
+      else if (g.status == 'checked_out')
+        HmButton(label: 'Record return', icon: 'enter', kind: BtnKind.primary, block: true, loading: _busy, onTap: () => _run(() => ref.read(gatePassRepositoryProvider).checkin(g.id), 'Return recorded')),
+    ];
   }
 }

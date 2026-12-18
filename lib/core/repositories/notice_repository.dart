@@ -12,22 +12,25 @@ class NoticeRepository {
     return data.map((e) => Notice.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<void> create({
+  Future<Map<String, dynamic>> create({
     required String propertyId,
     required String title,
     required String content,
     required String type,
     required String priority,
     String audience = 'All Tenants',
+    bool notifyWhatsapp = false,
   }) async {
-    await _client.post('/pg/notices', data: {
+    final body = await _client.post('/pg/notices', data: {
       'propertyId': propertyId,
       'title': title,
       'content': content,
       'type': type,
       'priority': priority,
       'audience': audience,
+      if (notifyWhatsapp) 'notify_whatsapp': true,
     });
+    return body['data'] as Map<String, dynamic>? ?? {};
   }
 
   Future<void> delete(String id) async {

@@ -21,19 +21,26 @@ class _NoticeFormScreenState extends ConsumerState<NoticeFormScreen> {
   String _type = 'general';
   String _priority = 'medium';
   bool _saving = false;
+  bool _notifyWhatsapp = true;
 
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
       final propertyId = await ref.read(myFirstPropertyIdProvider.future);
       if (propertyId == null) return;
-      await ref.read(noticeRepositoryProvider).create(
+      final result = await ref.read(noticeRepositoryProvider).create(
             propertyId: propertyId,
             title: _titleController.text.trim(),
             content: _contentController.text.trim(),
             type: _type,
             priority: _priority,
+            notifyWhatsapp: _notifyWhatsapp,
           );
+      final wa = result['whatsapp'] as Map<String, dynamic>?;
+      final queued = wa?['queued'] as int? ?? 0;
+      if (mounted && _notifyWhatsapp && queued > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('WhatsApp sent to $queued tenants')));
+      }
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -67,6 +74,14 @@ class _NoticeFormScreenState extends ConsumerState<NoticeFormScreen> {
           decoration: const InputDecoration(labelText: 'Priority'),
           items: noticePriorities.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
           onChanged: (v) => setState(() => _priority = v ?? _priority),
+        ),
+        formFieldGap,
+        SwitchListTile(
+          value: _notifyWhatsapp,
+          onChanged: (v) => setState(() => _notifyWhatsapp = v),
+          title: const Text('Notify via WhatsApp'),
+          subtitle: const Text('Send this notice to all active tenants'),
+          secondary: const Icon(Icons.chat, color: Color(0xFF25D366)),
         ),
       ],
     );

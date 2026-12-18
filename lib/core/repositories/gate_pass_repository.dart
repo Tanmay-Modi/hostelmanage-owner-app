@@ -20,13 +20,19 @@ class GatePassRepository {
     return GatePass.fromJson(body['data'] as Map<String, dynamic>);
   }
 
-  Future<GatePass> approve(String id, {String? remark}) async {
-    final body = await _client.post('/pg/gate-passes/$id/approve', data: {'remark': remark});
+  Future<GatePass> approve(String id, {String? remark, bool notifyWhatsapp = false}) async {
+    final body = await _client.post('/pg/gate-passes/$id/approve', data: {
+      'remark': remark,
+      if (notifyWhatsapp) 'notify_whatsapp': true,
+    });
     return GatePass.fromJson(body['data'] as Map<String, dynamic>);
   }
 
-  Future<GatePass> reject(String id, String remark) async {
-    final body = await _client.post('/pg/gate-passes/$id/reject', data: {'remark': remark});
+  Future<GatePass> reject(String id, String remark, {bool notifyWhatsapp = false}) async {
+    final body = await _client.post('/pg/gate-passes/$id/reject', data: {
+      'remark': remark,
+      if (notifyWhatsapp) 'notify_whatsapp': true,
+    });
     return GatePass.fromJson(body['data'] as Map<String, dynamic>);
   }
 
