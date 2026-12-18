@@ -96,6 +96,24 @@ final profileRepositoryProvider = Provider<ProfileRepository>((ref) => ProfileRe
 
 final ownerProfileProvider = FutureProvider.autoDispose((ref) => ref.watch(profileRepositoryProvider).get());
 
+final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(apiClientProvider)));
+
+final hostelSettingsProvider = FutureProvider.autoDispose((ref) => ref.watch(settingsRepositoryProvider).get());
+
+final floorRepositoryProvider = Provider<FloorRepository>((ref) => FloorRepository(ref.watch(apiClientProvider)));
+
+final floorsProvider = FutureProvider.autoDispose((ref) => ref.watch(floorRepositoryProvider).list());
+
+final floorAmenityRepositoryProvider =
+    Provider<FloorAmenityRepository>((ref) => FloorAmenityRepository(ref.watch(apiClientProvider)));
+
+final floorAmenitiesProvider = FutureProvider.autoDispose((ref) => ref.watch(floorAmenityRepositoryProvider).list());
+
+final searchRepositoryProvider = Provider<SearchRepository>((ref) => SearchRepository(ref.watch(apiClientProvider)));
+
+final ownerGatePassScanRepositoryProvider =
+    Provider<OwnerGatePassScanRepository>((ref) => OwnerGatePassScanRepository(ref.watch(apiClientProvider)));
+
 /// `/pg/tenants` covers all of the owner's hostels and carries no property
 /// id, so a tenant is placed by their booking's room number among the
 /// selected hostel's rooms. Tenants without a booking show in every hostel.

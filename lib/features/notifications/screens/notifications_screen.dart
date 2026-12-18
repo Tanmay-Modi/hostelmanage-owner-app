@@ -31,25 +31,6 @@ class NotificationsScreen extends ConsumerWidget {
       final d = parseDate(n.createdAt);
       return d != null && d.year == now.year && d.month == now.month && d.day == now.day;
     }
-  }
-
-  Future<void> _markAllRead() async {
-    setState(() => _markingAllRead = true);
-    try {
-      await ref.read(notificationRepositoryProvider).markAllRead();
-      ref.invalidate(notificationsProvider);
-      ref.invalidate(unreadNotificationCountProvider);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyErrorMessage(e, 'Could not mark all notifications as read.'))));
-    } finally {
-      if (mounted) setState(() => _markingAllRead = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final notificationsAsync = ref.watch(notificationsProvider);
 
     final today = ns.where(isToday).toList();
     final earlier = ns.where((n) => !isToday(n)).toList();

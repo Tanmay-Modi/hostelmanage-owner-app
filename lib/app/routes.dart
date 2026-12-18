@@ -4,6 +4,9 @@ import '../features/auth/screens/otp_verify_screen.dart';
 import '../features/auth/screens/phone_login_screen.dart';
 import '../features/shell/screens/owner_shell.dart';
 import '../features/splash/screens/splash_screen.dart';
+import '../features/staff/screens/staff_home_screen.dart';
+import '../features/staff/screens/staff_login_screen.dart';
+import '../features/staff/screens/staff_otp_verify_screen.dart';
 import '../shared/ui/hm_scaffold.dart';
 
 class AppRoutes {
