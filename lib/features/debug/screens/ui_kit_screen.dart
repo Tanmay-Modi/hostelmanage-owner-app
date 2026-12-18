@@ -5,12 +5,16 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_icon_button.dart';
 import '../../../shared/widgets/app_list.dart';
+import '../../../shared/widgets/app_sheet.dart';
+import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/count_badge.dart';
 import '../../../shared/widgets/overline_label.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/widgets/success_sheet.dart';
 import '../../../shared/widgets/tone_tile.dart';
 import 'ui_kit_demo_page.dart';
 
@@ -308,6 +312,65 @@ class _UiKitScreenState extends State<UiKitScreen> {
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UiKitDemoPage(isModal: true), fullscreenDialog: true)),
           ),
         ]),
+        const SizedBox(height: 16),
+        const OverlineLabel('AppSheet + SuccessSheet'),
+        AppButtonRow(children: [
+          AppButton(
+            label: 'Open sheet',
+            variant: AppButtonVariant.soft,
+            onPressed: () => AppSheet.show<void>(
+              context,
+              title: 'Example sheet',
+              bodyBuilder: (context) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Drag the handle down, or tap the scrim, to dismiss.', style: AppText.body(context)),
+                  const SizedBox(height: 16),
+                  AppButton(label: 'Close', block: true, onPressed: () => Navigator.of(context).pop()),
+                ],
+              ),
+            ),
+          ),
+          AppButton(
+            label: 'Success sheet',
+            variant: AppButtonVariant.soft,
+            onPressed: () => SuccessSheet.show(
+              context,
+              title: 'Tenant added',
+              message: 'Aarav Shah is checked in to Room 204 · Bed B.',
+              primaryLabel: 'View profile',
+              secondaryLabel: 'Add another tenant',
+            ),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        const OverlineLabel('AppDialog.confirm()'),
+        AppButton(
+          label: 'Open confirm dialog',
+          variant: AppButtonVariant.soft,
+          onPressed: () async {
+            final ok = await AppDialog.confirm(
+              context,
+              title: 'Delete this room?',
+              message: 'Room 109 and its 4 beds will be removed. This can’t be undone.',
+              okLabel: 'Delete room',
+            );
+            if (context.mounted) AppToast.show(context, ok ? 'Confirmed' : 'Cancelled', kind: ok ? ToastKind.success : ToastKind.info);
+          },
+        ),
+        const SizedBox(height: 16),
+        const OverlineLabel('AppToast — all 4 kinds'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            AppButton(label: 'Success', size: AppButtonSize.sm, variant: AppButtonVariant.success, onPressed: () => AppToast.show(context, 'Payment recorded', kind: ToastKind.success)),
+            AppButton(label: 'Info', size: AppButtonSize.sm, variant: AppButtonVariant.ghost, onPressed: () => AppToast.show(context, 'Opening WhatsApp…', kind: ToastKind.info)),
+            AppButton(label: 'Error', size: AppButtonSize.sm, variant: AppButtonVariant.danger, onPressed: () => AppToast.show(context, 'Something went wrong. Please try again.', kind: ToastKind.error)),
+            AppButton(label: 'Warn', size: AppButtonSize.sm, variant: AppButtonVariant.soft, onPressed: () => AppToast.show(context, 'That looks too high — check the amount', kind: ToastKind.warn)),
+          ],
+        ),
       ],
     );
   }

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 
+import '../../core/icons/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 
 enum ToastKind { success, info, error, warn }
 
-/// `.toast` — top-of-screen dark pill with a colored icon circle, replacing
-/// the default bottom [SnackBar] everywhere in the app (spec section B).
+/// Top-of-screen dark pill with a colored icon circle, replacing the
+/// default bottom [SnackBar] everywhere in the app (spec section 4).
 /// Supports stacking: calling this more than once in quick succession shows
 /// each toast below the previous one instead of replacing it.
 class AppToast {
@@ -63,7 +63,7 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
         .animate(CurvedAnimation(parent: _controller, curve: AppMotion.spring, reverseCurve: AppMotion.ease));
     _scale = Tween<double>(begin: 0.96, end: 1).animate(CurvedAnimation(parent: _controller, curve: AppMotion.spring, reverseCurve: AppMotion.ease));
     _controller.forward();
-    Future.delayed(const Duration(milliseconds: 2400), () async {
+    Future.delayed(AppMotion.toastHold, () async {
       if (!mounted) return;
       await _controller.reverse();
       widget.onDismissed();
@@ -76,19 +76,17 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
     super.dispose();
   }
 
-  (IconData, Color) _iconAndColor() => switch (widget.kind) {
-        ToastKind.success => (LucideIcons.circle_check, const Color(0xFF3FA36B)),
-        ToastKind.info => (LucideIcons.info, const Color(0xFFBF4E1E)),
-        ToastKind.error => (LucideIcons.circle_x, const Color(0xFFE0574D)),
-        ToastKind.warn => (LucideIcons.triangle_exclamation_point, const Color(0xFFEFA43A)),
+  (AppIcon, Color) _iconAndColor() => switch (widget.kind) {
+        ToastKind.success => (AppIcon.checkCircle, AppFixedColors.toastSuccess),
+        ToastKind.info => (AppIcon.info, AppFixedColors.toastInfo),
+        ToastKind.error => (AppIcon.xCircle, AppFixedColors.toastError),
+        ToastKind.warn => (AppIcon.alert, AppFixedColors.toastWarn),
       };
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
     final (icon, iconColor) = _iconAndColor();
-    final bg = dark ? const Color(0xFFF6EEE6) : const Color(0xFF2B1D14);
-    final fg = dark ? const Color(0xFF2B1D14) : const Color(0xFFF6EEE6);
 
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 6 + widget.stackIndex * 56.0,
@@ -107,8 +105,8 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
                   color: Colors.transparent,
                   child: Container(
                     constraints: const BoxConstraints(maxWidth: 420),
-                    padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
-                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.pill), boxShadow: AppShadows.modal),
+                    padding: const EdgeInsets.fromLTRB(12, 10, 18, 10),
+                    decoration: BoxDecoration(color: colors.toastBg, borderRadius: BorderRadius.circular(AppRadius.pill), boxShadow: AppShadows.modal),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -117,13 +115,13 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
                           height: 24,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(color: iconColor, shape: BoxShape.circle),
-                          child: Icon(icon, size: 14, color: Colors.white),
+                          child: AppIconView(icon, size: 14, stroke: 2.6, color: Colors.white),
                         ),
                         const SizedBox(width: 10),
                         Flexible(
                           child: Text(
                             widget.message,
-                            style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600),
+                            style: TextStyle(color: colors.toastFg, fontSize: 14, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],

@@ -933,6 +933,39 @@ class AppThemeShadows extends ThemeExtension<AppThemeShadows> {
   AppThemeShadows lerp(covariant ThemeExtension<AppThemeShadows>? other, double t) => this;
 }
 
+/// Matches spec section 5's push/pop motion: the incoming screen slides in
+/// from the right (spring curve); the outgoing screen already on top of the
+/// stack shifts left -28% and dims slightly, rather than just sitting
+/// static underneath. Note: this controls the transition's *shape*, not its
+/// *duration* — `MaterialPageRoute` (used at every current call site) fixes
+/// `transitionDuration`/`reverseTransitionDuration` at 300ms both ways, not
+/// spec's 340ms push/300ms pop. Getting the exact durations needs routes
+/// pushed via [AppPageRoute] instead of a bare `MaterialPageRoute(...)` —
+/// adopt it screen-by-screen in Phase E; this builder's curve/shift/dim
+/// already applies everywhere today regardless of which route class is used.
+Widget _buildFadeSlideTransition(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+  final incoming = CurvedAnimation(parent: animation, curve: AppMotion.spring, reverseCurve: Curves.easeInCubic);
+  final outgoing = CurvedAnimation(parent: secondaryAnimation, curve: AppMotion.spring, reverseCurve: Curves.easeInCubic);
+
+  return SlideTransition(
+    position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(incoming),
+    child: AnimatedBuilder(
+      animation: outgoing,
+      builder: (context, child) {
+        final t = outgoing.value;
+        return Transform.translate(
+          offset: Offset(-MediaQuery.sizeOf(context).width * 0.28 * t, 0),
+          child: ColorFiltered(
+            colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.04 * t), BlendMode.srcOver),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    ),
+  );
+}
+
 class _FadeSlidePageTransitionsBuilder extends PageTransitionsBuilder {
   const _FadeSlidePageTransitionsBuilder();
 
@@ -943,14 +976,20 @@ class _FadeSlidePageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) {
-    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-    return FadeTransition(
-      opacity: curved,
-      child: SlideTransition(
-        position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(curved),
-        child: child,
-      ),
-    );
-  }
+  ) =>
+      _buildFadeSlideTransition(context, animation, secondaryAnimation, child);
+}
+
+/// Pushes [page] with spec-accurate push/pop durations (340ms/300ms, spring
+/// curve) instead of `MaterialPageRoute`'s fixed 300ms both ways. Prefer
+/// this over a bare `MaterialPageRoute(builder: ...)` in rebuilt screens;
+/// `fullscreenDialog: true` for modal presentations (Add tenant, Add room).
+class AppPageRoute<T> extends PageRouteBuilder<T> {
+  AppPageRoute({required WidgetBuilder builder, super.fullscreenDialog})
+      : super(
+          pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+          transitionDuration: AppMotion.push,
+          reverseTransitionDuration: AppMotion.pop,
+          transitionsBuilder: _buildFadeSlideTransition,
+        );
 }
