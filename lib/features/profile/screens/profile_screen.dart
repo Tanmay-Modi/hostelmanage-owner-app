@@ -5,6 +5,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../shared/ui/ui.dart';
 import '../../more/screens/more_screen.dart' show confirmSignOut;
 import 'edit_profile_screen.dart';
+import '../../../shared/utils/error_message.dart';
 
 /// Owner profile — built from the prototype's tenant-profile header,
 /// KV cards and list components (the prototype has no owner profile screen).

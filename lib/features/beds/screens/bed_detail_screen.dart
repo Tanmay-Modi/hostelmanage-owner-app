@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'bed_edit_form_screen.dart';
+import '../../../shared/utils/error_message.dart';
 
 final _bedDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(bedRepositoryProvider).get(id);
@@ -188,7 +189,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load bed: $error')),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load bed.'))),
       ),
     );
   }

@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/staff.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../shared/utils/error_message.dart';
 
 const attendanceStatuses = {'present': 'Present', 'absent': 'Absent', 'late': 'Late', 'half_day': 'Half Day'};
 
@@ -45,7 +46,7 @@ class _AttendanceFormScreenState extends ConsumerState<AttendanceFormScreen> {
 
     return staffAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (err, _) => Scaffold(body: Center(child: Text('Could not load staff: $err'))),
+      error: (err, _) => Scaffold(body: Center(child: Text(friendlyErrorMessage(err, 'Could not load staff.')))),
       data: (staffList) {
         _selectedStaff ??= staffList.isNotEmpty ? staffList.first : null;
 

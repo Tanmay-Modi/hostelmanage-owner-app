@@ -7,6 +7,7 @@ import '../../../data/models/ac_meter.dart';
 import '../../../data/models/room.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 import '../../../shared/utils/iterable_extensions.dart';
+import '../../../shared/utils/error_message.dart';
 
 const acMeterStatuses = {'pending': 'Pending', 'billed': 'Billed', 'paid': 'Paid'};
 
@@ -70,7 +71,7 @@ class _AcMeterFormScreenState extends ConsumerState<AcMeterFormScreen> {
 
     return roomsAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (err, _) => Scaffold(body: Center(child: Text('Could not load rooms: $err'))),
+      error: (err, _) => Scaffold(body: Center(child: Text(friendlyErrorMessage(err, 'Could not load rooms.')))),
       data: (rooms) {
         _selectedRoom ??= rooms.where((r) => r.id == widget.existing?.roomId).firstOrNullSafe() ?? (rooms.isNotEmpty ? rooms.first : null);
 

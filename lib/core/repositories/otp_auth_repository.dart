@@ -80,7 +80,7 @@ class HostelCategoryOption {
   const HostelCategoryOption({required this.id, required this.name});
 
   factory HostelCategoryOption.fromJson(Map<String, dynamic> json) {
-    return HostelCategoryOption(id: json['id'] as String, name: json['name'] as String);
+    return HostelCategoryOption(id: json['id']?.toString() ?? '', name: json['name']?.toString() ?? '');
   }
 
   final String id;
