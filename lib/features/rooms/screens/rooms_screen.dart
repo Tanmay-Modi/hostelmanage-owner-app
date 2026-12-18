@@ -3,65 +3,195 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
-import '../../../shared/widgets/app_list_card.dart';
-import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/status_chip.dart';
+import '../../../data/models/bed.dart';
 import '../../../data/models/room.dart';
+import '../../../shared/ui/ui.dart';
+import '../widgets/bed_icon.dart';
 import 'room_detail_screen.dart';
 import 'room_form_dialog.dart';
 
-class RoomsScreen extends ConsumerWidget {
+/// Add-room flow shared by the Rooms screen and the dashboard quick action.
+///
+/// Works through the app's [ProviderContainer] (read while [context] is
+/// mounted) instead of a caller's `WidgetRef`: the "Create new" sheet that
+/// starts this flow is closed, and its `ref` disposed, before the room is
+/// saved.
+Future<void> createRoomFlow(BuildContext context) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  String? added;
+  final saved = await showRoomFormDialog(context, onSubmit: (result) async {
+    final propertyId = await container.read(myFirstPropertyIdProvider.future);
+    if (propertyId == null) throw const ApiException(message: 'Add a hostel before adding rooms.');
+    await container.read(roomRepositoryProvider).create(
+          propertyId: propertyId,
+          roomNumber: result.roomNumber,
+          type: result.type,
+          monthlyRent: result.monthlyRent,
+          securityDeposit: result.securityDeposit,
+          floor: result.floor,
+          description: result.description,
+          isAc: result.isAc,
+        );
+    added = result.roomNumber;
+    container.invalidate(roomsProvider);
+    container.invalidate(bedsProvider);
+  });
+  if (saved && context.mounted) showToast(context, 'Room $added added');
+}
+
+String floorLabel(int? f) => f == null ? 'No floor set' : (f == 0 ? 'Ground floor' : 'Floor $f');
+String floorShort(int? f) => f == null ? 'Other' : switch (f) { 0 => 'Ground', 1 => '1st', 2 => '2nd', 3 => '3rd', _ => '${f}th' };
+
+List<Bed> bedsOf(Room r, List<Bed> beds) => beds.where((b) => b.roomId == r.id || (b.roomId == null && b.roomNumber == r.roomNumber)).toList()..sort((a, b) => a.bedCode.compareTo(b.bedCode));
+
+/// Prototype `SCREENS.rooms`.
+class RoomsScreen extends ConsumerStatefulWidget {
   const RoomsScreen({super.key});
 
-  Future<void> _create(BuildContext context, WidgetRef ref) async {
-    final result = await showRoomFormDialog(context);
-    if (result == null) return;
+  @override
+  ConsumerState<RoomsScreen> createState() => _RoomsScreenState();
+}
 
-    try {
-      final propertyId = await ref.read(myFirstPropertyIdProvider.future);
-      if (propertyId == null) return;
-      await ref.read(roomRepositoryProvider).create(
-            propertyId: propertyId,
-            roomNumber: result.roomNumber,
-            type: result.type,
-            monthlyRent: result.monthlyRent,
-            securityDeposit: result.securityDeposit,
-            floor: result.floor,
-            description: result.description,
-            isAc: result.isAc,
-          );
-      ref.invalidate(roomsProvider);
-    } on ApiException catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
-    }
-  }
+class _RoomsScreenState extends ConsumerState<RoomsScreen> {
+  String _view = 'all';
+  int? _floor; // null = all
+  bool _allFloors = true;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final roomsAsync = ref.watch(roomsProvider);
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final roomsA = ref.watch(roomsProvider);
+    final beds = ref.watch(bedsProvider).valueOrNull ?? const <Bed>[];
+    final all = [...?roomsA.valueOrNull]..sort((a, b) => a.roomNumber.compareTo(b.roomNumber));
+    bool hasVac(Room r) => bedsOf(r, beds).any((b) => b.status == 'available');
+    bool full(Room r) {
+      final bs = bedsOf(r, beds);
+      return bs.isNotEmpty && bs.every((b) => b.status == 'occupied');
+    }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Rooms')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _create(context, ref),
-        child: const Icon(Icons.add),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(roomsProvider.future),
-        child: AsyncListView<Room>(
-          asyncValue: roomsAsync,
-          emptyIcon: Icons.meeting_room_outlined,
-          emptyMessage: 'No rooms yet. Tap + to add one.',
-          separator: false,
-          itemBuilder: (context, room) => AppListCard(
-            leading: const AppListIcon(icon: Icons.meeting_room_outlined),
-            title: 'Room ${room.roomNumber}',
-            subtitle: '${room.typeLabel} · Capacity ${room.capacity} · ₹${room.monthlyRent.toStringAsFixed(0)}/mo',
-            trailing: StatusChip(label: room.status, color: statusColor(room.status)),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => RoomDetailScreen(roomId: room.id)))
-                .then((_) => ref.invalidate(roomsProvider)),
+    bool mnt(Room r) => r.status == 'maintenance' || bedsOf(r, beds).any((b) => b.status == 'maintenance');
+    var rooms = all;
+    if (!_allFloors) rooms = rooms.where((r) => r.floor == _floor).toList();
+    rooms = switch (_view) { 'vacant' => rooms.where(hasVac).toList(), 'full' => rooms.where(full).toList(), 'mnt' => rooms.where(mnt).toList(), _ => rooms };
+    final floors = <int?>{for (final r in all) r.floor}.toList()..sort((a, b) => (a ?? 999).compareTo(b ?? 999));
+    final shownFloors = <int?>{for (final r in rooms) r.floor}.toList()..sort((a, b) => (a ?? 999).compareTo(b ?? 999));
+    final vac = beds.where((b) => b.status == 'available').length;
+
+    final List<Widget> body;
+    if (!roomsA.hasValue && roomsA.isLoading) {
+      body = [const SkeletonList(rows: 4)];
+    } else if (roomsA.hasError && !roomsA.hasValue) {
+      body = [ErrorCard(what: 'rooms', onRetry: () => ref.invalidate(roomsProvider))];
+    } else if (all.isEmpty) {
+      body = [
+        const SizedBox(height: 8),
+        EmptyCard(
+          kind: 'room',
+          title: 'No rooms yet',
+          message: 'Add rooms and beds to start assigning tenants.',
+          action: HmButton(label: 'Add a room', icon: 'plus', size: BtnSize.md, onTap: () => createRoomFlow(context)),
+        ),
+      ];
+    } else {
+      body = [
+        HmChips<String>(
+          value: _view,
+          onChanged: (v) => setState(() => _view = v),
+          options: [('all', 'All rooms', null), ('vacant', 'Has vacancy', all.where(hasVac).length), ('full', 'Full', null), ('mnt', 'Maintenance', null)],
+        ),
+        if (floors.length > 1) ...[
+          const SizedBox(height: 12),
+          HmSegmented<String>(
+            options: [('all', 'All'), for (final f in floors) ('$f', floorShort(f))],
+            value: _allFloors ? 'all' : '$_floor',
+            onChanged: (v) => setState(() {
+              _allFloors = v == 'all';
+              _floor = v == 'all' || v == 'null' ? null : int.tryParse(v);
+            }),
           ),
+        ],
+        Padding(
+          padding: const EdgeInsets.only(left: 4, top: 12),
+          child: Wrap(spacing: 14, runSpacing: 6, children: [
+            for (final s in const [('occupied', 'Occupied'), ('available', 'Available'), ('maintenance', 'Maintenance')])
+              Row(mainAxisSize: MainAxisSize.min, children: [BedDot(status: s.$1), const SizedBox(width: 6), Text(s.$2, style: hmText(12.5, color: c.text2))]),
+          ]),
+        ),
+        if (rooms.isEmpty)
+          const Padding(padding: EdgeInsets.only(top: 16), child: EmptyCard(kind: 'room', title: 'No rooms match', message: 'Try a different floor or filter.'))
+        else
+          for (final f in shownFloors) ...[
+            Builder(builder: (context) {
+              final fr = rooms.where((r) => r.floor == f).toList();
+              final fb = fr.expand((r) => bedsOf(r, beds)).toList();
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
+                child: Row(children: [
+                  Expanded(child: Text(f == null && floors.length == 1 ? 'All rooms' : floorLabel(f), style: hmText(15, w: 700, color: c.text))),
+                  Text('${fb.where((b) => b.status == 'available').length} free · ${fb.where((b) => b.status == 'occupied').length}/${fb.length} occupied', style: T.small(context, color: c.text2)),
+                ]),
+              );
+            }),
+            Grid(columns: 2, children: [for (final r in rooms.where((r) => r.floor == f)) _RoomCard(room: r, beds: bedsOf(r, beds))]),
+          ],
+      ];
+    }
+
+    return HmScreen(
+      title: 'Rooms & beds',
+      subtitle: roomsA.hasValue ? Text('${plural(all.length, 'room')} · ${plural(beds.length, 'bed')} · $vac available') : null,
+      right: [HmIconButton(icon: 'plus', iconSize: 24, sw: 2, semanticLabel: 'Add room', onTap: () => createRoomFlow(context))],
+      onRefresh: () async {
+        ref.invalidate(bedsProvider);
+        ref.invalidate(roomsProvider);
+        await ref.read(roomsProvider.future);
+      },
+      children: body,
+    );
+  }
+}
+
+class _RoomCard extends ConsumerWidget {
+  const _RoomCard({required this.room, required this.beds});
+  final Room room;
+  final List<Bed> beds;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
+    final occ = beds.where((b) => b.status == 'occupied').length;
+    final cap = beds.isNotEmpty ? beds.length : room.capacity;
+    return Semantics(
+      button: true,
+      label: 'Room ${room.roomNumber}, $occ of $cap occupied',
+      child: Pressable(
+        onTap: () async {
+          final providers = context.providers;
+          await hmPush(context, RoomDetailScreen(roomId: room.id));
+          providers.invalidate(roomsProvider);
+          providers.invalidate(bedsProvider);
+        },
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(24), boxShadow: c.sh1),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Text(room.roomNumber, maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(19, w: 750, ls: -.02, color: c.text))),
+              if (room.isAc) const HmBadge('AC', tone: Tone.blue, icon: 'snow', height: 20),
+            ]),
+            const SizedBox(height: 10),
+            Wrap(spacing: 5, runSpacing: 5, children: [
+              if (beds.isEmpty)
+                for (var i = 0; i < room.capacity; i++) BedDot(status: room.status == 'maintenance' ? 'maintenance' : 'available')
+              else
+                for (final b in beds) BedDot(status: b.status),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: Text('$occ/$cap · ${room.typeLabel}', maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(12, w: 600, color: c.text2))),
+              const SizedBox(width: 8),
+              Text(inrS(room.monthlyRent), style: hmText(12, w: 700, color: c.text, tabular: true)),
+            ]),
+          ]),
         ),
       ),
     );

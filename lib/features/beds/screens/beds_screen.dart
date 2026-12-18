@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
@@ -14,18 +16,19 @@ class BedsScreen extends ConsumerWidget {
   const BedsScreen({super.key});
 
   Future<void> _showAddMenu(BuildContext context, WidgetRef ref) async {
+    final providers = context.providers;
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.bed_outlined),
+              leading: const HmIcon('bed'),
               title: const Text('Add a single bed'),
               onTap: () => Navigator.pop(ctx, 'single'),
             ),
             ListTile(
-              leading: const Icon(Icons.library_add_outlined),
+              leading: const HmIcon('layers'),
               title: const Text('Add multiple beds (bulk)'),
               onTap: () => Navigator.pop(ctx, 'bulk'),
             ),
@@ -37,11 +40,11 @@ class BedsScreen extends ConsumerWidget {
     if (!context.mounted) return;
     bool? created;
     if (action == 'single') {
-      created = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const BedCreateFormScreen()));
+      created = await Navigator.of(context).push<bool>(HmPageRoute(hideTabBar: true, builder: (_) => const BedCreateFormScreen()));
     } else if (action == 'bulk') {
-      created = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const BedBulkCreateFormScreen()));
+      created = await Navigator.of(context).push<bool>(HmPageRoute(hideTabBar: true, builder: (_) => const BedBulkCreateFormScreen()));
     }
-    if (created == true) ref.invalidate(bedsProvider);
+    if (created == true) providers.invalidate(bedsProvider);
   }
 
   @override
@@ -52,7 +55,7 @@ class BedsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Beds')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddMenu(context, ref),
-        child: const Icon(Icons.add),
+        child: const HmIcon('plus'),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(bedsProvider.future),
@@ -67,7 +70,7 @@ class BedsScreen extends ConsumerWidget {
             subtitle: '₹${bed.monthlyRent.toStringAsFixed(0)}/mo',
             trailing: StatusChip(label: bed.status ?? '', color: statusColor(bed.status ?? '')),
             onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => BedDetailScreen(bedId: bed.id)))
+                .push(HmPageRoute(hideTabBar: true, builder: (_) => BedDetailScreen(bedId: bed.id)))
                 .then((_) => ref.invalidate(bedsProvider)),
           ),
         ),

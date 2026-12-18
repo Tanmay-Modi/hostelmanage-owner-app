@@ -104,8 +104,9 @@ class ApiClient {
     final status = e.response?.statusCode;
 
     if (data is Map<String, dynamic>) {
-      final message = data['message'] as String? ?? 'Something went wrong. Please try again.';
-      final code = data['code'] as String?;
+      final raw = data['message'];
+      final message = raw is String && raw.trim().isNotEmpty ? raw.trim() : ApiException.fallbackFor(status);
+      final code = data['code'] is String ? data['code'] as String : null;
 
       Map<String, List<String>>? fieldErrors;
       final errors = data['errors'];
@@ -113,7 +114,7 @@ class ApiClient {
         fieldErrors = errors.map(
           (key, value) => MapEntry(
             key.toString(),
-            (value as List).map((v) => v.toString()).toList(),
+            value is List ? value.map((v) => v.toString()).toList() : [value.toString()],
           ),
         );
       }
@@ -121,14 +122,21 @@ class ApiClient {
       return ApiException(message: message, statusCode: status, code: code, fieldErrors: fieldErrors);
     }
 
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.receiveTimeout ||
-        e.type == DioExceptionType.connectionError) {
-      return const ApiException(
-        message: 'Could not reach the server. Check your connection and try again.',
-      );
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return const ApiException(message: 'The server is taking too long to respond. Please check your connection and try again.');
+      case DioExceptionType.connectionError:
+        return const ApiException(message: 'Could not reach the server. Check your internet connection and try again.');
+      case DioExceptionType.badCertificate:
+        return const ApiException(message: 'A secure connection to the server could not be made. Please try again later.');
+      case DioExceptionType.cancel:
+        return const ApiException(message: 'The request was cancelled.');
+      default:
+        break;
     }
 
-    return ApiException(message: 'Something went wrong. Please try again.', statusCode: status);
+    return ApiException(message: ApiException.fallbackFor(status), statusCode: status);
   }
 }

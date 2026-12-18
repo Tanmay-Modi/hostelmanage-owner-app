@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -29,6 +30,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
   }
 
   Future<void> _sendReply() async {
+    final providers = context.providers;
     final message = _replyController.text.trim();
     if (message.isEmpty) return;
 
@@ -36,7 +38,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
     try {
       await ref.read(supportTicketRepositoryProvider).reply(widget.ticketId, message);
       _replyController.clear();
-      ref.invalidate(_supportTicketDetailProvider(widget.ticketId));
+      providers.invalidate(_supportTicketDetailProvider(widget.ticketId));
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -104,7 +106,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
                           decoration: const InputDecoration(hintText: 'Write a reply...'),
                         ),
                       ),
-                      IconButton(icon: const Icon(Icons.send), onPressed: _busy ? null : _sendReply),
+                      IconButton(icon: const HmIcon('send'), onPressed: _busy ? null : _sendReply),
                     ],
                   ),
                 ),

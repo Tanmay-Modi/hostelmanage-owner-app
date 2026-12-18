@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../ui/ui.dart';
+import 'legacy_icons.dart';
 
-/// A single "stat at a glance" card — big value, small label, optional icon.
-/// Used by the Dashboard's stats strip and the Reports summary grid.
+/// Older stat tile API, now the prototype's `.fin-tile`.
 class StatTile extends StatelessWidget {
   const StatTile({super.key, required this.label, required this.value, this.icon, this.valueColor});
 
@@ -14,25 +14,11 @@ class StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 18, color: valueColor ?? AppColors.primary),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            Text(
-              value,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: valueColor ?? AppColors.primary),
-            ),
-            const SizedBox(height: 4),
-            Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-          ],
-        ),
-      ),
-    );
+    final c = context.c;
+    return FinTile(children: [
+      if (icon != null) HmTile(icon: lucideOf(icon!), size: 36, iconSize: 18, fg: valueColor),
+      Text(value, style: hmText(20, w: 800, ls: -.01, color: valueColor ?? c.text, tabular: true)),
+      Text(label, style: hmText(12.5, w: 600, color: c.text2)),
+    ]);
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -20,6 +21,7 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
   String? _busyId;
 
   Future<void> _approve(RoomTransferRequest request) async {
+    final providers = context.providers;
     final beds = await ref.read(availableBedsProvider.future);
     if (!mounted) return;
     if (beds.isEmpty) {
@@ -44,8 +46,8 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
     setState(() => _busyId = request.id);
     try {
       await ref.read(roomTransferRepositoryProvider).approve(request.id, bedId);
-      ref.invalidate(roomTransferRequestsProvider);
-      ref.invalidate(availableBedsProvider);
+      providers.invalidate(roomTransferRequestsProvider);
+      providers.invalidate(availableBedsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -55,10 +57,11 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
   }
 
   Future<void> _reject(RoomTransferRequest request) async {
+    final providers = context.providers;
     setState(() => _busyId = request.id);
     try {
       await ref.read(roomTransferRepositoryProvider).reject(request.id);
-      ref.invalidate(roomTransferRequestsProvider);
+      providers.invalidate(roomTransferRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -92,8 +95,8 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
                       ? Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request)),
-                            IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request)),
+                            IconButton(icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(request)),
+                            IconButton(icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(request)),
                           ],
                         )
                       : StatusChip(label: request.statusLabel, color: statusColor(request.status)),

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../data/models/room.dart';
-import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../shared/ui/ui.dart';
+import '../widgets/bed_icon.dart';
 
 const roomTypes = {'single': 'Single', 'double': 'Double', 'triple': 'Triple', 'dormitory': 'Dormitory'};
 
@@ -25,19 +28,22 @@ class RoomFormResult {
   final bool isAc;
 }
 
-/// Pushes a full-screen Add/Edit Room form, replacing the old popup dialog.
-/// Returns the entered values on Save (same contract as before), or `null`
-/// if the user backed out.
-Future<RoomFormResult?> showRoomFormDialog(BuildContext context, {Room? existing}) {
-  return Navigator.of(context).push<RoomFormResult>(
-    MaterialPageRoute(builder: (_) => _RoomFormScreen(existing: existing)),
+/// Pushes the prototype's `roomForm` screen. [onSubmit] saves the entered
+/// values; the form stays open with a loading button while it runs, shows the
+/// API's message if it fails (so nothing typed is lost) and closes on success.
+/// Resolves to true when the room was saved, false if the user backed out.
+Future<bool> showRoomFormDialog(BuildContext context, {Room? existing, required Future<void> Function(RoomFormResult values) onSubmit}) async {
+  final saved = await Navigator.of(context).push<bool>(
+    HmPageRoute(builder: (_) => _RoomFormScreen(existing: existing, onSubmit: onSubmit), hideTabBar: true),
   );
+  return saved ?? false;
 }
 
 class _RoomFormScreen extends StatefulWidget {
-  const _RoomFormScreen({this.existing});
+  const _RoomFormScreen({this.existing, required this.onSubmit});
 
   final Room? existing;
+  final Future<void> Function(RoomFormResult values) onSubmit;
 
   @override
   State<_RoomFormScreen> createState() => _RoomFormScreenState();
@@ -49,53 +55,116 @@ class _RoomFormScreenState extends State<_RoomFormScreen> {
   late final _depositController = TextEditingController(text: widget.existing?.securityDeposit?.toStringAsFixed(0) ?? '');
   late final _floorController = TextEditingController(text: widget.existing?.floor?.toString() ?? '');
   late final _descriptionController = TextEditingController(text: widget.existing?.description ?? '');
-  late String _type = widget.existing?.type ?? 'single';
+  late String _type = roomTypes.containsKey(widget.existing?.type) ? widget.existing!.type : 'single';
   late bool _isAc = widget.existing?.isAc ?? false;
+  String? _err;
+  String? _bad;
+  bool _saving = false;
 
-  void _save() {
-    Navigator.pop(
-      context,
-      RoomFormResult(
-        roomNumber: _numberController.text.trim(),
+  @override
+  void dispose() {
+    for (final c in [_numberController, _rentController, _depositController, _floorController, _descriptionController]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  int get _beds => switch (_type) { 'single' => 1, 'double' => 2, 'triple' => 3, _ => 4 };
+
+  Future<void> _save() async {
+    if (_saving) return; // a second tap while the request is in flight
+    FocusScope.of(context).unfocus();
+    final num = _numberController.text.trim();
+    final rent = double.tryParse(_rentController.text) ?? 0;
+    String? err;
+    String? bad;
+    if (num.isEmpty) {
+      err = 'Enter a room number';
+      bad = 'num';
+    } else if (!(rent > 0)) {
+      err = 'Enter the rent per bed';
+      bad = 'rent';
+    }
+    if (err != null) {
+      setState(() {
+        _err = err;
+        _bad = bad;
+      });
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _err = _bad = null;
+    });
+    try {
+      await widget.onSubmit(RoomFormResult(
+        roomNumber: num,
         type: _type,
-        monthlyRent: double.tryParse(_rentController.text) ?? 0,
+        monthlyRent: rent,
         securityDeposit: double.tryParse(_depositController.text) ?? 0,
         floor: int.tryParse(_floorController.text),
         description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
         isAc: _isAc,
-      ),
-    );
+      ));
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _err = e.displayMessage;
+        _bad = _fieldFor(e);
+      });
+      showToast(context, e.displayMessage, kind: ToastKind.error);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _err = friendlyError(e));
+      showToast(context, friendlyError(e), kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Which field an API error points at, to outline it.
+  String? _fieldFor(ApiException e) {
+    final keys = e.fieldErrors?.keys.map((k) => k.toLowerCase()) ?? const <String>[];
+    if (e.code == 'ROOM_NUMBER_DUPLICATE' || keys.any((k) => k.contains('roomnumber'))) return 'num';
+    if (keys.any((k) => k.contains('monthlyrent'))) return 'rent';
+    if (keys.any((k) => k.contains('floor'))) return 'floor';
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppFormScaffold(
-      title: widget.existing == null ? 'Add Room' : 'Edit Room',
-      onSave: () async => _save(),
+    final r = widget.existing;
+    final digits = [FilteringTextInputFormatter.digitsOnly];
+    return HmScreen(
+      title: r == null ? 'Add room' : 'Edit room ${r.roomNumber}',
+      modal: r == null,
+      sticky: HmButton(label: r == null ? 'Add room' : 'Save room', block: true, loading: _saving, loadingLabel: 'Saving…', onTap: _saving ? null : _save),
       children: [
-        TextField(controller: _numberController, decoration: const InputDecoration(labelText: 'Room number')),
-        formFieldGap,
-        DropdownButtonFormField<String>(
-          initialValue: _type,
-          decoration: const InputDecoration(labelText: 'Type'),
-          items: roomTypes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-          onChanged: (v) => setState(() => _type = v ?? _type),
-        ),
-        formFieldGap,
-        TextField(controller: _rentController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Monthly rent (₹)')),
-        formFieldGap,
-        TextField(controller: _depositController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Security deposit (₹)')),
-        formFieldGap,
-        TextField(controller: _floorController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Floor (optional)')),
-        formFieldGap,
-        TextField(controller: _descriptionController, decoration: const InputDecoration(labelText: 'Description (optional)')),
-        formFieldGap,
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('AC Room'),
-          value: _isAc,
-          onChanged: (v) => setState(() => _isAc = v),
-        ),
+        FormSection(label: 'Basics', top: 4, children: [
+          FieldGrid(
+            left: HmField(label: 'Room number *', hint: 'e.g. 109', controller: _numberController, error: _bad == 'num', onChanged: (_) => setState(() => _bad = _err = null)),
+            right: HmField(label: 'Floor', hint: 'e.g. 1', controller: _floorController, keyboardType: TextInputType.number, inputFormatters: digits, error: _bad == 'floor', onChanged: (_) => setState(() => _bad = _err = null)),
+          ),
+        ]),
+        FormSection(label: 'Sharing', children: [
+          HmSegmented<String>(options: [for (final e in roomTypes.entries) (e.key, e.value)], value: _type, onChanged: (v) => setState(() => _type = v)),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 0; i < _beds; i++) ...[if (i > 0) const SizedBox(width: 6), const BedDot(status: 'available', size: 40, radius: 12)],
+          ]),
+        ]),
+        FormSection(label: 'Pricing', children: [
+          HmField(label: 'Rent per bed / month *', hint: '6500', icon: 'rupee', controller: _rentController, keyboardType: TextInputType.number, inputFormatters: digits, error: _bad == 'rent', onChanged: (_) => setState(() => _bad = _err = null)),
+          HmField(label: 'Security deposit', hint: '0', icon: 'rupee', controller: _depositController, keyboardType: TextInputType.number, inputFormatters: digits),
+          if (r != null) const FieldHint('Existing tenants keep their current rent.'),
+        ]),
+        FormSection(label: 'Features', children: [
+          HmList(children: [
+            ToggleRow(icon: 'snow', tone: Tone.blue, title: 'Air-conditioned', value: _isAc, onChanged: (v) => setState(() => _isAc = v)),
+          ]),
+          HmField(label: 'Description (optional)', hint: 'e.g. Corner room, balcony', controller: _descriptionController, maxLines: 3, minLines: 2),
+        ]),
+        if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: FieldError(_err!)),
       ],
     );
   }

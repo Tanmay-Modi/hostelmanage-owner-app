@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
-import 'fade_in_item.dart';
+import '../ui/ui.dart' as ui;
+import '../ui/ui.dart' show AppSpacing, BtnKind, BtnSize, ErrorCard, FadeInUp, HmButton, SkeletonList, staggerDelay;
+import 'legacy_icons.dart';
 
-/// Standard "nothing here" state for every list screen — icon + message +
-/// optional action, instead of a bare "No data" text.
+/// Older "nothing here" API, now the prototype's `.empty` state.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -22,33 +22,23 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: AppColors.textSecondary),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
-          ],
-        ),
+    final split = message.indexOf('. ');
+    final title = split > 0 ? message.substring(0, split) : message.replaceAll(RegExp(r'\.$'), '');
+    final rest = split > 0 ? message.substring(split + 2) : '';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: ui.EmptyCard(
+        kind: lucideOf(icon),
+        title: title,
+        message: rest,
+        action: actionLabel != null && onAction != null ? HmButton(label: actionLabel!, kind: BtnKind.soft, size: BtnSize.sm, onTap: onAction) : null,
       ),
     );
   }
 }
 
-/// Wraps a list screen's async state (loading/error/empty/data) so every
-/// screen handles the same four states the same way instead of re-deriving
-/// loading spinners and error text ad hoc.
+/// Loading / error / empty / data wrapper for older list screens, drawn with
+/// the prototype's skeletons, error card and empty card.
 class AsyncListView<T> extends StatelessWidget {
   const AsyncListView({
     super.key,
@@ -57,6 +47,7 @@ class AsyncListView<T> extends StatelessWidget {
     required this.emptyIcon,
     required this.emptyMessage,
     this.separator = true,
+    this.padding,
   });
 
   final AsyncValue<List<T>> asyncValue;
@@ -64,27 +55,36 @@ class AsyncListView<T> extends StatelessWidget {
   final IconData emptyIcon;
   final String emptyMessage;
   final bool separator;
+  final EdgeInsetsGeometry? padding;
+
+  static const _defaultPadding = EdgeInsets.fromLTRB(16, 8, 16, 120);
 
   @override
   Widget build(BuildContext context) {
+    final pad = padding ?? _defaultPadding;
     return asyncValue.when(
+      skipLoadingOnRefresh: true,
       data: (items) {
         if (items.isEmpty) {
-          return ListView(children: [EmptyState(icon: emptyIcon, message: emptyMessage)]);
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: pad,
+            children: [EmptyState(icon: emptyIcon, message: emptyMessage)],
+          );
         }
-        return separator
-            ? ListView.separated(
-                itemCount: items.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, index) => FadeInItem(index: index, child: itemBuilder(context, items[index])),
-              )
-            : ListView.builder(
-                itemCount: items.length,
-                itemBuilder: (context, index) => FadeInItem(index: index, child: itemBuilder(context, items[index])),
-              );
+        return ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: pad,
+          itemCount: items.length,
+          itemBuilder: (context, index) => FadeInUp(delay: staggerDelay(index), child: itemBuilder(context, items[index])),
+        );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => EmptyState(icon: Icons.error_outline, message: 'Could not load: $error'),
+      loading: () => ListView(padding: pad, children: const [SkeletonList(rows: 6, header: false)]),
+      error: (error, _) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pad,
+        children: [ErrorCard(what: 'this list', message: ui.friendlyError(error))],
+      ),
     );
   }
 }

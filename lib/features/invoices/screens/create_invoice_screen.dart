@@ -45,6 +45,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
   }
 
   Future<void> _submit() async {
+    final providers = context.providers;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _saving = true);
@@ -55,7 +56,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
             dueDate: _dueDate.text.trim(),
             billingPeriod: _billingPeriod.text.trim(),
           );
-      ref.invalidate(invoicesProvider);
+      providers.invalidate(invoicesProvider);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {

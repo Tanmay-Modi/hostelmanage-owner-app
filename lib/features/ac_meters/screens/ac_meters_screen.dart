@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
@@ -13,22 +15,25 @@ class AcMetersScreen extends ConsumerWidget {
   const AcMetersScreen({super.key});
 
   Future<void> _openForm(BuildContext context, WidgetRef ref, {AcMeter? existing}) async {
+    final providers = context.providers;
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => AcMeterFormScreen(existing: existing)),
+      HmPageRoute(hideTabBar: true, builder: (_) => AcMeterFormScreen(existing: existing)),
     );
-    if (saved == true) ref.invalidate(acMetersProvider);
+    if (saved == true) providers.invalidate(acMetersProvider);
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, AcMeter meter) async {
+    final providers = context.providers;
     final confirmed = await confirmDelete(context, title: 'Delete this meter reading?');
     if (!confirmed) return;
     await ref.read(acMeterRepositoryProvider).delete(meter.id);
-    ref.invalidate(acMetersProvider);
+    providers.invalidate(acMetersProvider);
   }
 
-  Future<void> _pay(WidgetRef ref, AcMeter meter) async {
+  Future<void> _pay(BuildContext context, WidgetRef ref, AcMeter meter) async {
+    final providers = context.providers;
     await ref.read(acMeterRepositoryProvider).pay(meter.id);
-    ref.invalidate(acMetersProvider);
+    providers.invalidate(acMetersProvider);
   }
 
   @override
@@ -39,7 +44,7 @@ class AcMetersScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('AC Meters')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(context, ref),
-        child: const Icon(Icons.add),
+        child: const HmIcon('plus'),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(acMetersProvider.future),
@@ -67,7 +72,7 @@ class AcMetersScreen extends ConsumerWidget {
                 ),
                 PopupMenuButton<String>(
                   onSelected: (action) {
-                    if (action == 'pay') _pay(ref, meter);
+                    if (action == 'pay') _pay(context, ref, meter);
                     if (action == 'delete') _delete(context, ref, meter);
                   },
                   itemBuilder: (context) => [

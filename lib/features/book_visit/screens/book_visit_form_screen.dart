@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../shared/ui/ui.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 
 class BookVisitFormScreen extends ConsumerStatefulWidget {
@@ -18,23 +19,32 @@ class _BookVisitFormScreenState extends ConsumerState<BookVisitFormScreen> {
   final _dateController = TextEditingController(text: DateTime.now().toIso8601String().split('T').first);
   final _timeController = TextEditingController(text: '10:00');
   bool _saving = false;
+  String? _phoneError;
 
   Future<void> _save() async {
+    if (_saving) return;
+    final phoneError = IndianPhone.validate(_phoneController.text);
+    setState(() => _phoneError = phoneError);
+    if (phoneError != null) return;
     setState(() => _saving = true);
+    // Read everything from `ref` before the first await: the screen can be
+    // popped while a request is in flight, and `ref` is unusable after that.
+    final repo = ref.read(visitBookingRepositoryProvider);
+    final propertyIdFuture = ref.read(myFirstPropertyIdProvider.future);
     try {
-      final propertyId = await ref.read(myFirstPropertyIdProvider.future);
-      if (propertyId == null) return;
-      await ref.read(visitBookingRepositoryProvider).create(
+      final propertyId = await propertyIdFuture;
+      if (propertyId == null || !mounted) return;
+      await repo.create(
             propertyId: propertyId,
             visitorName: _nameController.text.trim(),
-            mobileNumber: _phoneController.text.trim(),
+            mobileNumber: IndianPhone.e164(_phoneController.text)!,
             visitDate: _dateController.text.trim(),
             visitTime: _timeController.text.trim(),
           );
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      showToast(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -50,7 +60,11 @@ class _BookVisitFormScreenState extends ConsumerState<BookVisitFormScreen> {
       children: [
         TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'Visitor name')),
         formFieldGap,
-        TextField(controller: _phoneController, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile number')),
+        HmPhoneField(
+          controller: _phoneController,
+          errorText: _phoneError,
+          onChanged: (_) => _phoneError == null ? null : setState(() => _phoneError = null),
+        ),
         formFieldGap,
         TextField(
           controller: _dateController,

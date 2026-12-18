@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -18,10 +19,11 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
   String? _busyId;
 
   Future<void> _runAction(String id, Future<void> Function() action) async {
+    final providers = context.providers;
     setState(() => _busyId = id);
     try {
       await action();
-      ref.invalidate(reviewsProvider);
+      providers.invalidate(reviewsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -74,7 +76,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.star, color: Colors.amber, size: 18),
+                            const HmIcon('sparkle', color: Colors.amber, size: 18),
                             Text(' ${review.rating.toStringAsFixed(1)} · ${review.tenantName}'),
                           ],
                         ),

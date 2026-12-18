@@ -3,37 +3,134 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/kyc_document.dart';
-import '../../../shared/widgets/app_list_card.dart';
-import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/ui/ui.dart';
+import '../widgets/kyc_ui.dart';
 import 'kyc_detail_screen.dart';
 
-class KycScreen extends ConsumerWidget {
+/// `SCREENS.kyc`.
+class KycScreen extends ConsumerStatefulWidget {
   const KycScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final kycAsync = ref.watch(kycDocumentsProvider);
+  ConsumerState<KycScreen> createState() => _KycScreenState();
+}
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('KYC Documents')),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(kycDocumentsProvider.future),
-        child: AsyncListView<KycDocument>(
-          asyncValue: kycAsync,
-          emptyIcon: Icons.badge_outlined,
-          emptyMessage: 'No KYC documents yet.',
-          separator: false,
-          itemBuilder: (context, doc) => AppListCard(
-            leading: const AppListIcon(icon: Icons.badge_outlined),
-            title: doc.tenantName,
-            trailing: StatusChip(label: doc.overallStatus, color: statusColor(doc.overallStatus)),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => KycDetailScreen(documentId: doc.id)))
-                .then((_) => ref.invalidate(kycDocumentsProvider)),
+class _KycScreenState extends ConsumerState<KycScreen> {
+  String _f = 'pending';
+
+  Future<void> _open(KycDocument d, String slot) async {
+    final providers = context.providers;
+    await hmPush(context, KycDetailScreen(documentId: d.id, slot: slot));
+    providers.invalidate(kycDocumentsProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final async = ref.watch(kycDocumentsProvider);
+    final docs = async.valueOrNull ?? const <KycDocument>[];
+    final rows = [for (final d in docs) for (final e in d.slots.entries) (d, e.key, e.value)];
+    final pend = rows.where((r) => slotState(r.$3) == 'pending').toList();
+    final miss = rows.where((r) => slotState(r.$3) == 'rejected').toList();
+    final empty = docs.where((d) => d.slots.values.every((s) => !s.isSubmitted)).toList();
+    final ver = docs.where(docVerified).toList();
+    final total = docs.isEmpty ? 1 : docs.length;
+
+    Widget docRow((KycDocument, String, KycSlot) r) => HmListItem(
+          leading: HmAvatar(name: r.$1.tenantName, size: 34),
+          title: r.$1.tenantName,
+          subtitle: '${slotLabel(r.$2)}${r.$3.documentNumber != null ? ' · No. ${r.$3.documentNumber}' : ''}',
+          trailing: StatusBadge(slotState(r.$3)),
+          onTap: () => _open(r.$1, r.$2),
+        );
+
+    Widget body;
+    if (async.isLoading && !async.hasValue) {
+      body = const SkeletonList(rows: 5, header: false);
+    } else if (async.hasError && !async.hasValue) {
+      body = ErrorCard(what: 'KYC documents', onRetry: () => ref.invalidate(kycDocumentsProvider));
+    } else if (_f == 'pending') {
+      body = pend.isEmpty
+          ? const EmptyCard(kind: 'ok', title: 'All documents reviewed', message: 'New uploads from tenants will appear here for verification.')
+          : HmList(children: [for (final r in pend) docRow(r)]);
+    } else if (_f == 'missing') {
+      body = miss.isEmpty && empty.isEmpty
+          ? const EmptyCard(kind: 'ok', title: 'Nothing missing', message: 'Every tenant has uploaded their documents.')
+          : HmList(children: [
+              for (final r in miss) docRow(r),
+              for (final d in empty)
+                HmListItem(
+                  leading: HmAvatar(name: d.tenantName, size: 34),
+                  title: d.tenantName,
+                  subtitle: 'No documents uploaded yet',
+                  trailing: const StatusBadge('missing'),
+                  onTap: () async {
+                    final providers = context.providers;
+                    await hmPush(context, KycDetailScreen(documentId: d.id));
+                    providers.invalidate(kycDocumentsProvider);
+                  },
+                ),
+            ]);
+    } else {
+      body = ver.isEmpty
+          ? const EmptyCard(kind: 'idcard', title: 'No verified tenants yet', message: 'Tenants appear here once all their documents are verified.')
+          : HmList(children: [
+              for (final d in ver)
+                HmListItem(
+                  compact: true,
+                  leading: HmAvatar(name: d.tenantName, size: 34),
+                  title: d.tenantName,
+                  subtitle: '${plural(d.slots.values.where((s) => s.isSubmitted).length, 'document')} verified',
+                  trailing: HmIcon('shield', size: 20, sw: 2, color: c.success),
+                  onTap: () async {
+                    final providers = context.providers;
+                    await hmPush(context, KycDetailScreen(documentId: d.id));
+                    providers.invalidate(kycDocumentsProvider);
+                  },
+                ),
+            ]);
+    }
+
+    final toReview = docs.where((d) => !docVerified(d) && d.slots.values.any((s) => slotState(s) == 'pending')).length;
+    final rest = (docs.length - ver.length - toReview).clamp(0, docs.length);
+    return HmScreen(
+      title: 'KYC documents',
+      hideTabBar: true,
+      subtitle: async.hasValue ? Text('${ver.length} of ${docs.length} tenants fully verified') : null,
+      onRefresh: () async {
+        ref.invalidate(kycDocumentsProvider);
+        await ref.read(kycDocumentsProvider.future);
+      },
+      children: [
+        if (async.hasValue && docs.isNotEmpty)
+          HmCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Expanded(child: Text('Verification progress', style: hmText(15, w: 600, color: c.text))),
+                Text('${(ver.length / total * 100).round()}%', style: hmText(15, w: 700, color: c.text, tabular: true)),
+              ]),
+              const SizedBox(height: 12),
+              StackBar(parts: [
+                (ver.length / total, c.successFill),
+                (toReview / total, c.warningFill),
+                (rest / total, c.dangerFill),
+              ]),
+              ChartLegend(items: [
+                (c.successFill, 'Verified ${ver.length}', false),
+                (c.warningFill, 'To review $toReview', false),
+                (c.dangerFill, 'Missing / rejected $rest', false),
+              ]),
+            ]),
           ),
+        const SizedBox(height: 16),
+        HmChips<String>(
+          value: _f,
+          onChanged: (v) => setState(() => _f = v),
+          options: [('pending', 'To review', pend.length), ('missing', 'Missing', miss.length + empty.length), ('verified', 'Verified', ver.length)],
         ),
-      ),
+        const SizedBox(height: 12),
+        body,
+      ],
     );
   }
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -21,15 +23,17 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
   String? _busyId;
 
   Future<void> _openForm() async {
-    final created = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const BookVisitFormScreen()));
-    if (created == true) ref.invalidate(bookVisitsProvider);
+    final providers = context.providers;
+    final created = await Navigator.of(context).push<bool>(HmPageRoute(hideTabBar: true, builder: (_) => const BookVisitFormScreen()));
+    if (created == true) providers.invalidate(bookVisitsProvider);
   }
 
   Future<void> _runAction(String id, Future<void> Function() action) async {
+    final providers = context.providers;
     setState(() => _busyId = id);
     try {
       await action();
-      ref.invalidate(bookVisitsProvider);
+      providers.invalidate(bookVisitsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -44,7 +48,7 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Visit Bookings')),
-      floatingActionButton: FloatingActionButton(onPressed: _openForm, child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(onPressed: _openForm, child: const HmIcon('plus')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(bookVisitsProvider.future),
         child: AsyncListView<VisitBooking>(
@@ -74,8 +78,8 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).approve(visit.id))),
-            IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).reject(visit.id))),
+            IconButton(icon: const HmIcon('check', color: AppColors.success), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).approve(visit.id))),
+            IconButton(icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).reject(visit.id))),
           ],
         );
       case 'approved':

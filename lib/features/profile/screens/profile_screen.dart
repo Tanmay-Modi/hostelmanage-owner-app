@@ -1,75 +1,100 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../shared/ui/ui.dart';
+import '../../more/screens/more_screen.dart' show confirmSignOut;
 import 'edit_profile_screen.dart';
 
+/// Owner profile — built from the prototype's tenant-profile header,
+/// KV cards and list components (the prototype has no owner profile screen).
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profileAsync = ref.watch(ownerProfileProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Profile'),
-        actions: [
-          profileAsync.maybeWhen(
-            data: (profile) => IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: () => Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => EditProfileScreen(profile: profile)))
-                  .then((_) => ref.invalidate(ownerProfileProvider)),
-            ),
-            orElse: () => const SizedBox.shrink(),
+    final c = context.c;
+    final async = ref.watch(ownerProfileProvider);
+    final p = async.valueOrNull;
+    return HmScreen(
+      title: 'Profile',
+      large: false,
+      hideTabBar: true,
+      onRefresh: () async {
+        ref.invalidate(ownerProfileProvider);
+        await ref.read(ownerProfileProvider.future);
+      },
+      right: [
+        if (p != null)
+          HmIconButton(
+            icon: 'edit',
+            semanticLabel: 'Edit profile',
+            onTap: () async {
+              final providers = context.providers;
+              final saved = await hmPush<bool>(context, EditProfileScreen(profile: p), form: true);
+              if (saved == true) {
+                providers.invalidate(ownerProfileProvider);
+                if (context.mounted) showToast(context, 'Profile updated');
+              }
+            },
           ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.red),
-            tooltip: 'Log out',
-            onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),
-          ),
-        ],
-      ),
-      body: profileAsync.when(
-        data: (profile) {
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              CircleAvatar(
-                radius: 32,
-                child: Text(profile.name.isNotEmpty ? profile.name[0].toUpperCase() : '?', style: const TextStyle(fontSize: 28)),
-              ),
+      ],
+      children: [
+        if (p == null && async.hasError)
+          ErrorCard(what: 'your profile', onRetry: () => ref.invalidate(ownerProfileProvider))
+        else if (p == null)
+          const Column(children: [
+            Skeleton(width: 84, height: 84, circle: true),
+            SizedBox(height: 14),
+            Skeleton(width: 180, height: 22),
+            SizedBox(height: 28),
+            SkeletonList(rows: 3, header: false),
+          ])
+        else ...[
+          FadeInUp(
+            child: Column(children: [
+              const SizedBox(height: 6),
+              HmAvatar(name: p.name, size: 84),
               const SizedBox(height: 12),
-              Text(profile.name, style: Theme.of(context).textTheme.titleLarge),
-              Text(profile.email, style: const TextStyle(color: Colors.grey)),
-              if (profile.phone != null) Text(profile.phone!, style: const TextStyle(color: Colors.grey)),
-              const SizedBox(height: 24),
-              if (profile.property != null) ...[
-                Text('Property', style: Theme.of(context).textTheme.titleMedium),
+              Text(p.name, textAlign: TextAlign.center, style: T.largeTitle(context, size: 26)),
+              const SizedBox(height: 2),
+              Text('Owner${p.property != null ? ' · ${p.property!.name}' : ''}', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+            ]),
+          ),
+          const SizedBox(height: 20),
+          HmCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Contact', style: hmText(15, w: 700, color: c.text)),
+              const SizedBox(height: 8),
+              KvList([
+                ('Email', p.email.isEmpty ? '—' : p.email),
+                ('Mobile', (p.phone ?? '').isEmpty ? '—' : fmtPhone(p.phone!)),
+              ]),
+            ]),
+          ),
+          if (p.property != null) ...[
+            const SizedBox(height: 12),
+            HmCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  const HmTile(icon: 'building', tone: Tone.indigo, size: 36, iconSize: 18),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(p.property!.name, style: hmText(15, w: 700, color: c.text))),
+                ]),
                 const SizedBox(height: 8),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(profile.property!.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        if (profile.property!.address != null) Text(profile.property!.address!),
-                        if (profile.property!.city != null)
-                          Text('${profile.property!.city}, ${profile.property!.state ?? ''} ${profile.property!.pincode ?? ''}'),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load profile: $error')),
-      ),
+                KvList([
+                  if ((p.property!.address ?? '').isNotEmpty) ('Address', p.property!.address),
+                  if ((p.property!.city ?? '').isNotEmpty) ('City', p.property!.city),
+                  if ((p.property!.state ?? '').isNotEmpty) ('State', p.property!.state),
+                  if ((p.property!.pincode ?? '').isNotEmpty) ('PIN code', p.property!.pincode),
+                ]),
+              ]),
+            ),
+          ],
+          const SizedBox(height: 20),
+          HmButton(label: 'Sign out', icon: 'logout', kind: BtnKind.danger, block: true, onTap: () => confirmSignOut(context, ref)),
+        ],
+      ],
     );
   }
 }

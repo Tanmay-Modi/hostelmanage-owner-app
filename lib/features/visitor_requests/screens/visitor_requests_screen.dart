@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
@@ -30,7 +31,7 @@ class VisitorRequestsScreen extends ConsumerWidget {
             subtitle: '${request.visitDate} · ${request.arrivalTime}-${request.departureTime}',
             trailing: StatusChip(label: request.status, color: statusColor(request.status)),
             onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => VisitorRequestDetailScreen(requestId: request.id)))
+                .push(HmPageRoute(hideTabBar: true, builder: (_) => VisitorRequestDetailScreen(requestId: request.id)))
                 .then((_) => ref.invalidate(visitorRequestsProvider)),
           ),
         ),

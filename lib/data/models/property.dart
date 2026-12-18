@@ -7,6 +7,7 @@ class Property {
     required this.status,
     required this.totalRooms,
     required this.availableRooms,
+    this.createdAt,
   });
 
   factory Property.fromJson(Map<String, dynamic> json) {
@@ -18,6 +19,7 @@ class Property {
       status: json['status'] as String? ?? '',
       totalRooms: (json['total_rooms'] as num?)?.toInt() ?? 0,
       availableRooms: (json['available_rooms'] as num?)?.toInt() ?? 0,
+      createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
     );
   }
 
@@ -28,4 +30,5 @@ class Property {
   final String status;
   final int totalRooms;
   final int availableRooms;
+  final DateTime? createdAt;
 }

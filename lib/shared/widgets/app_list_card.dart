@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../ui/ui.dart';
+import 'legacy_icons.dart';
 
-/// Card-based list row — used in place of a bare `ListTile` for anything
-/// with status/metadata (tenants, payments, requests), for a little more
-/// visual structure than a plain divided list at near-zero extra cost.
+/// Older list-row API, now drawn as the prototype's `.li` row inside a card.
 class AppListCard extends StatelessWidget {
   const AppListCard({
     super.key,
@@ -22,66 +21,52 @@ class AppListCard extends StatelessWidget {
   final Widget? trailing;
   final Widget? leading;
   final VoidCallback? onTap;
-
-  /// Tints the card with a faint primary wash — used for "unread"/"new" rows.
   final bool highlighted;
   final TextStyle? titleStyle;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-      child: Card(
-        color: highlighted ? AppColors.primary.withValues(alpha: 0.05) : null,
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Container(
+        decoration: BoxDecoration(
+          color: highlighted ? c.primarySoft : c.card,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          boxShadow: c.sh1,
+        ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
+        child: HmListItem(
+          leading: leading,
+          titleWidget: Text(title, style: titleStyle ?? T.liTitle(context), maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: subtitle,
+          trailing: trailing,
+          chevron: onTap != null && trailing == null,
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                if (leading != null) ...[leading!, const SizedBox(width: AppSpacing.md)],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: titleStyle ?? const TextStyle(fontWeight: FontWeight.w600)),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(subtitle!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                      ],
-                    ],
-                  ),
-                ),
-                if (trailing != null) ...[const SizedBox(width: AppSpacing.sm), trailing!],
-                if (onTap != null && trailing == null) ...[
-                  const SizedBox(width: AppSpacing.sm),
-                  const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
-                ],
-              ],
-            ),
-          ),
         ),
       ),
     );
   }
 }
 
-/// Tinted circular icon used as `AppListCard.leading` — consistent module
-/// avatar instead of a bare `Icon` floating in the row.
+/// `.tile` with the Lucide equivalent of a legacy Material icon.
 class AppListIcon extends StatelessWidget {
-  const AppListIcon({super.key, required this.icon, this.color = AppColors.primary});
+  const AppListIcon({super.key, required this.icon, this.color});
 
   final IconData icon;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
-      child: Icon(icon, color: color, size: 20),
-    );
+    final name = lucideOf(icon);
+    final tone = switch (name) {
+      'calendar' || 'idcard' || 'users' || 'user' => Tone.indigo,
+      'vault' || 'shield' || 'userCheck' => Tone.green,
+      'logout' || 'list' => Tone.slate,
+      'megaphone' || 'food' || 'sparkle' => Tone.amber,
+      'swap' || 'layers' => Tone.violet,
+      _ => Tone.blue,
+    };
+    return HmTile(icon: name, tone: tone, fg: color);
   }
 }

@@ -2,50 +2,284 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../data/models/payment.dart';
 import '../../../data/models/tenant.dart';
-import '../../../shared/widgets/app_list_card.dart';
-import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/ui/ui.dart';
+import '../../payments/payment_math.dart';
+import '../../payments/widgets/payment_flows.dart';
 import 'add_edit_tenant_screen.dart';
 import 'tenant_detail_screen.dart';
 
-class TenantsScreen extends ConsumerWidget {
-  const TenantsScreen({super.key});
+/// Opens the add-tenant form and refreshes the list afterwards.
+///
+/// Uses the app's [ProviderContainer], read while [context] is still mounted,
+/// rather than a caller's `WidgetRef`: callers such as the "Create new" sheet
+/// are disposed as soon as the flow starts, and a widget's `ref` throws
+/// "Cannot use ref after the widget was disposed" once that happens. The
+/// container outlives every screen, so the refresh always runs.
+Future<void> addTenantFlow(BuildContext context) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final saved = await hmPush<bool>(context, const AddEditTenantScreen(), form: true);
+  if (saved == true) container.invalidate(tenantsProvider);
+}
+
+/// A tenant who currently holds a booking. The `/pg/tenants` list only sends
+/// `has_booking` (the `active_booking` details come from the detail endpoint),
+/// so check both.
+bool tenantIsActive(Tenant t) => t.hasBooking || t.activeBooking != null;
+bool tenantKycPending(Tenant t) => t.kycStatus != 'verified' && t.kycStatus != 'approved';
+
+const _sorts = {
+  'name': 'Name A–Z',
+  'room': 'Room number',
+  'rent': 'Rent: high to low',
+  'dues': 'Dues: high to low',
+  'recent': 'Recently joined',
+};
+
+class TenantsScreen extends ConsumerStatefulWidget {
+  const TenantsScreen({super.key, this.filter});
+
+  /// Initial chip (`all`, `paid`, `due`, `overdue`, `kyc`, `left`).
+  final String? filter;
+
+  @override
+  ConsumerState<TenantsScreen> createState() => _TenantsScreenState();
+}
+
+class _TenantsScreenState extends ConsumerState<TenantsScreen> {
+  late String _filter = widget.filter ?? 'all';
+  String _sort = 'name';
+  String _q = '';
+  int _page = 1;
+  final _search = TextEditingController();
+  static const _per = 25;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(tenantsProvider);
+    ref.invalidate(paymentsProvider);
+    await ref.read(tenantsProvider.future);
+  }
+
+  Future<void> _sortSheet() async {
+    final v = await showHmSheet<String>(
+      context,
+      title: 'Sort tenants',
+      builder: (ctx) => HmList(inSheet: true, inset: 14, children: [
+        for (final e in _sorts.entries)
+          HmCheckRow(
+            radio: true,
+            checked: _sort == e.key,
+            onTap: () => Future.delayed(const Duration(milliseconds: 160), () {
+              if (ctx.mounted) Navigator.of(ctx).pop(e.key);
+            }),
+            child: Text(e.value, style: hmText(15, w: 600, color: ctx.c.text)),
+          ),
+      ]),
+    );
+    if (v != null && mounted) setState(() => _sort = v);
+  }
+
+  bool _matches(Tenant t, String q) {
+    if (t.name.toLowerCase().contains(q) || t.email.toLowerCase().contains(q)) return true;
+    if ((t.activeBooking?.roomNumber ?? '').toLowerCase().contains(q)) return true;
+    final digits = q.replaceAll(RegExp(r'\D'), '');
+    return digits.isNotEmpty && (t.phone ?? '').replaceAll(RegExp(r'\D'), '').contains(digits);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final async = ref.watch(tenantsProvider);
+    final payments = ref.watch(paymentsProvider).valueOrNull ?? const <Payment>[];
+    final beds = ref.watch(bedsProvider).valueOrNull;
+    final everyone = async.valueOrNull ?? const <Tenant>[];
+    final active = everyone.where(tenantIsActive).toList();
+    final rents = {for (final t in everyone) t.id: tenantRent(t.name, t.activeBooking?.roomNumber, payments)};
+    String? st(Tenant t) => tenantIsActive(t) ? rents[t.id]!.state : 'left';
+    int n(String s) => active.where((t) => st(t) == s).length;
+
+    var list = switch (_filter) {
+      'left' => everyone.where((t) => !tenantIsActive(t)).toList(),
+      'paid' || 'due' || 'overdue' => active.where((t) => st(t) == _filter).toList(),
+      'kyc' => active.where(tenantKycPending).toList(),
+      _ => active.toList(),
+    };
+    final q = _q.trim().toLowerCase();
+    if (q.isNotEmpty) list = list.where((t) => _matches(t, q)).toList();
+    final sorters = <String, int Function(Tenant, Tenant)>{
+      'name': (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      'room': (a, b) => (a.activeBooking?.roomNumber ?? '').compareTo(b.activeBooking?.roomNumber ?? ''),
+      'rent': (a, b) => (b.activeBooking?.monthlyRent ?? 0).compareTo(a.activeBooking?.monthlyRent ?? 0),
+      'dues': (a, b) => rents[b.id]!.balance.compareTo(rents[a.id]!.balance),
+      'recent': (a, b) => b.createdAt.compareTo(a.createdAt),
+    };
+    list.sort(sorters[_sort]);
+
+    final vacant = beds?.where((b) => b.status == 'available').length;
+    final isEmptyHostel = async.hasValue && everyone.isEmpty;
+
+    Widget body;
+    if (async.isLoading && !async.hasValue) {
+      body = const SkeletonList(rows: 7, header: false);
+    } else if (async.hasError && !async.hasValue) {
+      body = ErrorCard(what: 'tenants', onRetry: () => ref.invalidate(tenantsProvider));
+    } else if (list.isEmpty) {
+      body = q.isNotEmpty
+          ? EmptyCard(
+              kind: 'search',
+              title: 'No tenants found',
+              message: 'Nothing matches “$_q”. Try a name, phone number or room.',
+              action: HmButton(label: 'Clear search', kind: BtnKind.soft, size: BtnSize.sm, onTap: () {
+                _search.clear();
+                setState(() => _q = '');
+              }),
+            )
+          : EmptyCard(
+              kind: 'users',
+              title: 'No tenants here',
+              message: 'There are no tenants in this view right now.',
+              action: HmButton(label: 'Add tenant', icon: 'userPlus', size: BtnSize.sm, onTap: () => addTenantFlow(context)),
+            );
+    } else {
+      final shown = list.take(_page * _per).toList();
+      final left = list.length - shown.length;
+      final anySwipe = shown.any((t) => st(t) == 'due' || st(t) == 'overdue');
+      body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text('${plural(list.length, 'tenant')}${anySwipe ? ' · swipe left on a row for quick actions' : ''}', style: T.xs(context, color: c.text2)),
+        ),
+        HmList(children: [for (final t in shown) TenantRow(tenant: t, state: st(t), rent: rents[t.id]!)]),
+        if (left > 0) ...[
+          const SizedBox(height: 12),
+          HmButton(
+            kind: BtnKind.ghost,
+            block: true,
+            label: 'Show ${left < _per ? left : _per} more',
+            labelWidget: Text.rich(TextSpan(children: [
+              TextSpan(text: 'Show ${left < _per ? left : _per} more '),
+              TextSpan(text: '($left left)', style: TextStyle(color: c.text2)),
+            ])),
+            onTap: () => setState(() => _page++),
+          ),
+        ],
+      ]);
+    }
+
+    return HmScreen(
+      title: 'Tenants',
+      subtitle: async.hasValue && !isEmptyHostel ? Text('${active.length} active${vacant != null ? ' · ${plural(vacant, 'bed')} available' : ''}') : null,
+      onRefresh: _refresh,
+      right: [
+        if (!isEmptyHostel) HmIconButton(icon: 'sort', iconSize: 21, onTap: _sortSheet, semanticLabel: 'Sort'),
+        HmIconButton(icon: 'plus', iconSize: 24, sw: 2, onTap: () => addTenantFlow(context), semanticLabel: 'Add tenant'),
+      ],
+      children: isEmptyHostel
+          ? [
+              const SizedBox(height: 8),
+              EmptyCard(
+                kind: 'users',
+                title: 'No tenants yet',
+                message: 'Add your first tenant to start tracking rent, documents and check-ins.',
+                action: HmButton(label: 'Add first tenant', icon: 'userPlus', size: BtnSize.md, onTap: () => addTenantFlow(context)),
+              ),
+            ]
+          : [
+              HmSearchField(
+                hint: 'Search name, phone or room',
+                controller: _search,
+                onChanged: (v) => setState(() {
+                  _q = v;
+                  _page = 1;
+                }),
+              ),
+              const SizedBox(height: 12),
+              HmChips<String>(
+                value: _filter,
+                onChanged: (v) => setState(() {
+                  _filter = v;
+                  _page = 1;
+                }),
+                options: [
+                  ('all', 'All', active.length),
+                  ('paid', 'Paid', n('paid')),
+                  ('due', 'Due', n('due')),
+                  ('overdue', 'Overdue', n('overdue')),
+                  ('kyc', 'KYC pending', active.where(tenantKycPending).length),
+                  ('left', 'Checked out', everyone.length - active.length),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                child: Row(children: [
+                  Pressable(
+                    onTap: _sortSheet,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 32),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        HmIcon('sort', size: 14, sw: 2, color: c.text2),
+                        const SizedBox(width: 4),
+                        Text(_sorts[_sort]!, style: hmText(13, w: 600, color: c.text2)),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ),
+              body,
+            ],
+    );
+  }
+}
+
+/// `tenantRow()` — avatar, name + flags, room · rent, rent state on the right.
+class TenantRow extends ConsumerWidget {
+  const TenantRow({super.key, required this.tenant, required this.state, required this.rent});
+  final Tenant tenant;
+  final String? state;
+  final TenantRent rent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tenantsAsync = ref.watch(tenantsProvider);
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Tenants')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AddEditTenantScreen()),
-        ),
-        child: const Icon(Icons.add),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(tenantsProvider.future),
-        child: AsyncListView<Tenant>(
-          asyncValue: tenantsAsync,
-          emptyIcon: Icons.people_outline,
-          emptyMessage: 'No tenants yet.',
-          separator: false,
-          itemBuilder: (context, tenant) => AppListCard(
-            leading: const AppListIcon(icon: Icons.people_outline),
-            title: tenant.name,
-            subtitle: tenant.activeBooking != null ? 'Room ${tenant.activeBooking!.roomNumber}' : tenant.phone ?? tenant.email,
-            trailing: Icon(
-              tenant.isActive ? Icons.check_circle : Icons.cancel,
-              color: tenant.isActive ? AppColors.success : AppColors.textSecondary,
-              size: 18,
-            ),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => TenantDetailScreen(tenantId: tenant.id)),
-            ),
-          ),
-        ),
-      ),
+    final c = context.c;
+    final t = tenant;
+    final b = t.activeBooking;
+    Widget? right;
+    if (state == 'due' || state == 'overdue') {
+      final od = state == 'overdue';
+      final due = rent.nextDue;
+      right = Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+        Text(inr(rent.balance), style: hmText(15, w: 700, tabular: true, color: od ? c.danger : c.warning)),
+        Text(od ? '${rent.daysLate}d late' : (due != null ? 'Due ${dfmt(due)}' : 'Due'), style: T.xs(context, color: c.text2)),
+      ]);
+    } else if (state != null) {
+      right = StatusBadge(state!);
+    }
+    final front = HmListItem(
+      leading: HmAvatar(name: t.name),
+      titleWidget: Row(children: [
+        Flexible(child: Text(t.name, style: T.liTitle(context), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        if (b != null && tenantKycPending(t)) ...[
+          const SizedBox(width: 6),
+          const HmBadge('KYC', tone: Tone.amber, height: 18, fontSize: 10.5),
+        ],
+      ]),
+      subtitle: b != null ? 'Room ${b.roomNumber} · ${inr(b.monthlyRent)}/mo' : ((t.phone ?? '').isNotEmpty ? fmtPhone(t.phone!) : t.email),
+      trailing: right,
+      onTap: () => hmPush(context, TenantDetailScreen(tenantId: t.id)),
     );
+    if (b == null || !(state == 'due' || state == 'overdue')) return front;
+    return SwipeRow(actions: [
+      SwipeAction(icon: 'rupee', label: 'Paid', color: SwipeAction.green, onTap: () {
+        closeSwipes();
+        recordPaymentFlow(context, tenant: t);
+      }),
+    ], child: front);
   }
 }

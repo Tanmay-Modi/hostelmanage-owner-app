@@ -2,39 +2,69 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
-import '../../../data/models/complaint.dart';
-import '../../../shared/widgets/app_list_card.dart';
-import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/status_chip.dart';
-import 'complaint_detail_screen.dart';
+import '../../../shared/ui/ui.dart';
+import '../widgets/complaint_ui.dart';
 
-class ComplaintsScreen extends ConsumerWidget {
+/// Prototype `SCREENS.complaints`.
+class ComplaintsScreen extends ConsumerStatefulWidget {
   const ComplaintsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final complaintsAsync = ref.watch(complaintsProvider);
+  ConsumerState<ComplaintsScreen> createState() => _ComplaintsScreenState();
+}
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Complaints')),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(complaintsProvider.future),
-        child: AsyncListView<Complaint>(
-          asyncValue: complaintsAsync,
-          emptyIcon: Icons.report_problem_outlined,
-          emptyMessage: 'No complaints yet.',
-          separator: false,
-          itemBuilder: (context, complaint) => AppListCard(
-            leading: const AppListIcon(icon: Icons.report_problem_outlined),
-            title: complaint.subject,
-            subtitle: '${complaint.tenantName} · ${complaint.category}',
-            trailing: StatusChip(label: complaint.statusLabel, color: statusColor(complaint.status)),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => ComplaintDetailScreen(complaintId: complaint.id)))
-                .then((_) => ref.invalidate(complaintsProvider)),
-          ),
+class _ComplaintsScreenState extends ConsumerState<ComplaintsScreen> {
+  String _f = 'active';
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(complaintsProvider);
+    final all = [...?async.valueOrNull]..sort((a, b) {
+        final ra = complaintIsActive(a) ? 0 : 1, rb = complaintIsActive(b) ? 0 : 1;
+        if (ra != rb) return ra - rb;
+        return (parseDate(b.createdAt) ?? DateTime(0)).compareTo(parseDate(a.createdAt) ?? DateTime(0));
+      });
+    int n(bool Function(String s) t) => all.where((x) => t(x.status)).length;
+    bool resolved(String s) => s == 'resolved' || s == 'closed';
+    final list = switch (_f) {
+      'active' => all.where(complaintIsActive).toList(),
+      'open' => all.where((x) => x.status == 'open').toList(),
+      'progress' => all.where((x) => x.status == 'in_progress').toList(),
+      'resolved' => all.where((x) => resolved(x.status)).toList(),
+      _ => all,
+    };
+    final active = n((s) => s == 'open' || s == 'in_progress');
+
+    Widget body;
+    if (async.isLoading && !async.hasValue) {
+      body = const SkeletonList(rows: 5, header: false);
+    } else if (async.hasError && !async.hasValue) {
+      body = ErrorCard(what: 'complaints', onRetry: () => ref.invalidate(complaintsProvider));
+    } else if (list.isEmpty) {
+      body = const EmptyCard(kind: 'ok', title: 'No complaints', message: 'Nothing to fix right now — nice!');
+    } else {
+      body = HmList(children: [for (final x in list) ComplaintRow(complaint: x)]);
+    }
+
+    return HmScreen(
+      title: 'Complaints',
+      subtitle: async.hasValue ? Text('$active open') : null,
+      onRefresh: () => ref.refresh(complaintsProvider.future),
+      children: [
+        HmChips<String>(
+          value: _f,
+          onChanged: (v) => setState(() => _f = v),
+          options: [
+            ('active', 'Active', active),
+            ('open', 'Pending', n((s) => s == 'open')),
+            ('progress', 'In progress', n((s) => s == 'in_progress')),
+            ('resolved', 'Resolved', n(resolved)),
+            ('all', 'All', all.length),
+          ],
         ),
-      ),
+        const SizedBox(height: 12),
+        body,
+      ],
     );
   }
 }

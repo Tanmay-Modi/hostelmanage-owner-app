@@ -1,0 +1,50 @@
+import 'package:flutter/material.dart';
+
+/// Maps the Material icons the older screens pass around (as `IconData`) to
+/// the prototype's Lucide set, so those screens render the approved icons.
+String lucideOf(IconData icon) => _map[icon.codePoint] ?? 'info';
+
+final Map<int, String> _map = {
+  Icons.add.codePoint: 'plus',
+  Icons.close.codePoint: 'x',
+  Icons.check.codePoint: 'check',
+  Icons.event_busy_outlined.codePoint: 'calendar',
+  Icons.event_available_outlined.codePoint: 'calendar',
+  Icons.event_outlined.codePoint: 'calendar',
+  Icons.event_note_outlined.codePoint: 'calendar',
+  Icons.delete_outline.codePoint: 'trash',
+  Icons.badge_outlined.codePoint: 'idcard',
+  Icons.logout_outlined.codePoint: 'logout',
+  Icons.login_outlined.codePoint: 'login',
+  Icons.bed_outlined.codePoint: 'bed',
+  Icons.verified_outlined.codePoint: 'shield',
+  Icons.swap_horiz.codePoint: 'swap',
+  Icons.support_agent_outlined.codePoint: 'help',
+  Icons.savings_outlined.codePoint: 'vault',
+  Icons.rule_outlined.codePoint: 'list',
+  Icons.receipt_long_outlined.codePoint: 'receipt',
+  Icons.how_to_reg_outlined.codePoint: 'userCheck',
+  Icons.campaign_outlined.codePoint: 'megaphone',
+  Icons.ac_unit_outlined.codePoint: 'snow',
+  Icons.workspace_premium_outlined.codePoint: 'sparkle',
+  Icons.star_outline.codePoint: 'sparkle',
+  Icons.star.codePoint: 'sparkle',
+  Icons.set_meal_outlined.codePoint: 'food',
+  Icons.eco_outlined.codePoint: 'food',
+  Icons.restaurant_menu_outlined.codePoint: 'food',
+  Icons.send.codePoint: 'send',
+  Icons.photo_library_outlined.codePoint: 'image',
+  Icons.broken_image_outlined.codePoint: 'image',
+  Icons.add_a_photo_outlined.codePoint: 'camera',
+  Icons.person_outline.codePoint: 'user',
+  Icons.people_outline.codePoint: 'users',
+  Icons.payments_outlined.codePoint: 'wallet',
+  Icons.more_vert.codePoint: 'more',
+  Icons.library_add_outlined.codePoint: 'layers',
+  Icons.edit_outlined.codePoint: 'edit',
+  Icons.error_outline.codePoint: 'alert',
+  Icons.meeting_room_outlined.codePoint: 'door',
+  Icons.check_circle.codePoint: 'checkCircle',
+  Icons.cancel.codePoint: 'xCircle',
+};
+

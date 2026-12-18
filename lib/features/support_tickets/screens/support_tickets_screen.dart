@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
@@ -20,10 +22,11 @@ class SupportTicketsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Support Tickets')),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          final created = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const SupportTicketFormScreen()));
-          if (created == true) ref.invalidate(supportTicketsProvider);
+          final providers = context.providers;
+          final created = await Navigator.of(context).push<bool>(HmPageRoute(hideTabBar: true, builder: (_) => const SupportTicketFormScreen()));
+          if (created == true) providers.invalidate(supportTicketsProvider);
         },
-        child: const Icon(Icons.add),
+        child: const HmIcon('plus'),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(supportTicketsProvider.future),
@@ -38,7 +41,7 @@ class SupportTicketsScreen extends ConsumerWidget {
             subtitle: 'Priority: ${supportTicketPriorities[ticket.priority] ?? ticket.priority}',
             trailing: StatusChip(label: ticket.status, color: statusColor(ticket.status)),
             onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => SupportTicketDetailScreen(ticketId: ticket.id)))
+                .push(HmPageRoute(hideTabBar: true, builder: (_) => SupportTicketDetailScreen(ticketId: ticket.id)))
                 .then((_) => ref.invalidate(supportTicketsProvider)),
           ),
         ),

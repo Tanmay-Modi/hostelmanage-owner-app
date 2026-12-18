@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/providers/auth_providers.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../shared/ui/ui.dart';
 
+/// Prototype `.splash` — fixed light background, logo `splashIn` (.7s
+/// spring, scale .6→1), name fades up after .25s, held ~1s, then the app
+/// fades in.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -12,60 +17,85 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen> {
+class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 750))..forward();
+  bool _minElapsed = false;
+  bool _navigated = false;
+  Timer? _hold;
+
+  @override
+  void initState() {
+    super.initState();
+    _hold = Timer(const Duration(milliseconds: 1000), () {
+      if (!mounted) return;
+      _minElapsed = true;
+      _route(ref.read(sessionControllerProvider));
+    });
+  }
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _route(AuthState s) {
+    if (!_minElapsed || _navigated) return;
+    switch (s.status) {
+      case AuthStatus.authenticated:
+        _navigated = true;
+        Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);
+      case AuthStatus.unauthenticated:
+        _navigated = true;
+        Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.phoneLogin, (route) => false);
+      case AuthStatus.checking:
+      case AuthStatus.offline:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    ref.listen<AuthState>(sessionControllerProvider, (previous, next) {
-      switch (next.status) {
-        case AuthStatus.authenticated:
-          Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);
-        case AuthStatus.unauthenticated:
-          Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.phoneLogin, (route) => false);
-        case AuthStatus.checking:
-        case AuthStatus.offline:
-          break;
-      }
-    });
-
+    ref.listen<AuthState>(sessionControllerProvider, (previous, next) => _route(next));
     final state = ref.watch(sessionControllerProvider);
+    const bg = Color(0xFFFBF6F0);
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF1E3A8A), AppColors.primary, Color(0xFF3B82F6)],
-          ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.lg)),
-                alignment: Alignment.center,
-                child: const Text('H', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 28)),
+      backgroundColor: bg,
+      body: Center(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final ms = _c.value * 750;
+            final logo = kSpring.transform((ms / 700).clamp(0.0, 1.0));
+            final name = kEase.transform(((ms - 250) / 500).clamp(0.0, 1.0));
+            return Column(mainAxisSize: MainAxisSize.min, children: [
+              Opacity(
+                opacity: logo.clamp(0.0, 1.0),
+                child: Transform.scale(scale: .6 + .4 * logo, child: const HmLogoTile(size: 76, radius: 24, markSize: 40)),
               ),
-              const SizedBox(height: AppSpacing.md),
-              const Text('Hostel Manage', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
-              const SizedBox(height: AppSpacing.xl),
-              if (state.status == AuthStatus.offline) ...[
-                const Text('Could not reach the server.', style: TextStyle(color: Colors.white70)),
-                const SizedBox(height: AppSpacing.md),
-                ElevatedButton(
-                  onPressed: () => ref.read(sessionControllerProvider.notifier).retryBootstrap(),
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.primary),
-                  child: const Text('Retry'),
+              const SizedBox(height: 16),
+              Opacity(
+                opacity: name,
+                child: Transform.translate(
+                  offset: Offset(0, 6 * (1 - name)),
+                  child: Text('Hostel Manage', textAlign: TextAlign.center, style: hmText(22, w: 750, ls: -.02, color: AppColors.primary)),
                 ),
-              ] else
-                const CircularProgressIndicator(color: Colors.white),
-            ],
-          ),
+              ),
+              if (state.status == AuthStatus.offline) ...[
+                const SizedBox(height: 28),
+                Text('Couldn’t reach the server.', style: hmText(14, color: const Color(0xFF6B5A4E))),
+                const SizedBox(height: 14),
+                HmButton(
+                  label: 'Try again',
+                  icon: 'refresh',
+                  size: BtnSize.md,
+                  onTap: () => ref.read(sessionControllerProvider.notifier).retryBootstrap(),
+                ),
+              ],
+            ]);
+          },
         ),
       ),
     );

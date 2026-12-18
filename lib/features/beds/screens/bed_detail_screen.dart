@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -74,6 +76,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
   }
 
   Future<void> _transfer() async {
+    final providers = context.providers;
     final beds = await ref.read(availableBedsProvider.future);
     if (!mounted) return;
     if (beds.isEmpty) {
@@ -98,7 +101,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
     setState(() => _busy = true);
     try {
       await ref.read(bedRepositoryProvider).transfer(widget.bedId, newBedId);
-      ref.invalidate(availableBedsProvider);
+      providers.invalidate(availableBedsProvider);
       _refresh();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -134,15 +137,15 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const HmIcon('edit'),
                   onPressed: () async {
                     final saved = await Navigator.of(context).push<bool>(
-                      MaterialPageRoute(builder: (_) => BedEditFormScreen(bed: bed)),
+                      HmPageRoute(hideTabBar: true, builder: (_) => BedEditFormScreen(bed: bed)),
                     );
                     if (saved == true) _refresh();
                   },
                 ),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
+                IconButton(icon: const HmIcon('trash'), onPressed: _delete),
               ],
             ),
             orElse: () => const SizedBox.shrink(),

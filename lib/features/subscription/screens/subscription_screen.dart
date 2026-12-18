@@ -2,71 +2,174 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/app_list_card.dart';
-import '../../../shared/widgets/status_chip.dart';
+import '../../../data/models/subscription_status.dart';
+import '../../../shared/ui/ui.dart';
 
+/// Current plan, where the billing period stands, and billing history.
+/// Read-only: the app has no checkout, so it shows no upgrade buttons.
 class SubscriptionScreen extends ConsumerWidget {
   const SubscriptionScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statusAsync = ref.watch(subscriptionStatusProvider);
+    final async = ref.watch(subscriptionStatusProvider);
+    final status = async.valueOrNull;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Subscription')),
-      body: statusAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Failed to load subscription: $err')),
-        data: (status) {
-          final plan = status.plan;
-          return RefreshIndicator(
-            onRefresh: () => ref.refresh(subscriptionStatusProvider.future),
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              children: [
-                if (plan == null)
-                  const Center(child: Padding(padding: EdgeInsets.all(32), child: Text('No active subscription found.')))
-                else
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(plan.planName ?? plan.plan, style: Theme.of(context).textTheme.titleLarge),
-                              StatusChip(label: plan.status, color: statusColor(plan.status)),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          if (plan.priceRupees != null)
-                            Text('₹${plan.priceRupees!.toStringAsFixed(0)} / ${plan.billingPeriod ?? 'month'}'),
-                          if (plan.startAt != null) Text('Started: ${plan.startAt}'),
-                          if (plan.endAt != null) Text('Ends: ${plan.endAt}'),
-                          if (plan.nextChargeAt != null) Text('Next charge: ${plan.nextChargeAt}'),
-                        ],
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: AppSpacing.lg),
-                Text('Payment History', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.sm),
-                if (status.payments.isEmpty)
-                  const Padding(padding: EdgeInsets.all(16), child: Text('No payments recorded yet.'))
-                else
-                  ...status.payments.map((p) => AppListCard(
-                        leading: const AppListIcon(icon: Icons.workspace_premium_outlined),
-                        title: '₹${p.amount.toStringAsFixed(0)}',
-                        subtitle: p.paidAt ?? '—',
-                        trailing: StatusChip(label: p.status, color: statusColor(p.status)),
-                      )),
-              ],
-            ),
-          );
-        },
+    final List<Widget> body;
+    if (async.isLoading && status == null) {
+      body = const [Skeleton(height: 230, radius: 30), SizedBox(height: 22), SkeletonList(rows: 3, header: false)];
+    } else if (async.hasError && status == null) {
+      body = [ErrorCard(what: 'your plan', onRetry: () => ref.invalidate(subscriptionStatusProvider))];
+    } else {
+      final plan = status!.plan;
+      body = [
+        if (plan == null)
+          const EmptyCard(
+            kind: 'sparkle',
+            title: 'No active plan',
+            message: 'Your plan and renewal dates will show here once your Hostel Manage subscription is active.',
+          )
+        else ...[
+          _PlanHero(plan: plan),
+          const SectionHeader('Plan details'),
+          HmCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: KvList([
+              ('Plan', plan.planName ?? _title(plan.plan)),
+              if (plan.priceRupees != null) ('Price', '${inr(plan.priceRupees!)} / ${_period(plan.billingPeriod)}'),
+              if (plan.startAt != null) ('Started on', dstr(plan.startAt, year: true)),
+              if (plan.endAt != null) ('Current period ends', dstr(plan.endAt, year: true)),
+              if (plan.nextChargeAt != null) ('Next charge', dstr(plan.nextChargeAt, year: true)),
+            ]),
+          ),
+        ],
+        SectionHeader('Billing history', trailing: status.payments.isEmpty ? null : Text(plural(status.payments.length, 'payment'), style: T.small(context, color: context.c.text2, w: 600))),
+        if (status.payments.isEmpty)
+          const EmptyCard(kind: 'pay', title: 'No payments yet', message: 'Your subscription payments and receipts will be listed here.')
+        else
+          HmList(children: [for (final p in status.payments) _PaymentRow(p)]),
+      ];
+    }
+
+    return HmScreen(
+      title: 'Subscription',
+      hideTabBar: true,
+      subtitle: status?.plan == null ? null : Text('Your Hostel Manage plan'),
+      onRefresh: () async {
+        ref.invalidate(subscriptionStatusProvider);
+        await ref.read(subscriptionStatusProvider.future);
+      },
+      children: body,
+    );
+  }
+}
+
+String _title(String s) => s.isEmpty ? '—' : s[0].toUpperCase() + s.substring(1).replaceAll('_', ' ');
+
+String _period(String? p) => switch (p) {
+      'monthly' || 'month' || null => 'month',
+      'yearly' || 'annual' || 'year' => 'year',
+      'quarterly' => 'quarter',
+      final other => other,
+    };
+
+/// Badge text and tone for a subscription status, with "Renews soon" when an
+/// active plan is in its last week.
+(String, Tone, String) _statusLook(String status, int? daysLeft) => switch (status) {
+      'active' when daysLeft != null && daysLeft <= 7 => ('Renews soon', Tone.amber, 'clock'),
+      'active' => ('Active', Tone.green, 'check'),
+      'created' || 'authenticated' || 'pending' => ('Pending', Tone.amber, 'clock'),
+      'halted' || 'suspended' => ('Payment issue', Tone.red, 'alert'),
+      'expired' => ('Expired', Tone.red, 'alert'),
+      'cancelled' => ('Cancelled', Tone.slate, 'x'),
+      'completed' => ('Completed', Tone.slate, 'check'),
+      _ => (_title(status), Tone.slate, 'info'),
+    };
+
+class _PlanHero extends StatelessWidget {
+  const _PlanHero({required this.plan});
+  final SubscriptionPlanInfo plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final start = parseDate(plan.startAt);
+    final end = parseDate(plan.endAt) ?? parseDate(plan.nextChargeAt);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final daysLeft = end?.difference(today).inDays;
+    final total = (start != null && end != null) ? end.difference(start).inDays : null;
+    final used = (total != null && total > 0) ? (today.difference(start!).inDays / total).clamp(0.0, 1.0) : null;
+    final look = _statusLook(plan.status, daysLeft);
+    final ended = daysLeft != null && daysLeft < 0;
+
+    return HeroCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          HmTile(icon: 'sparkle', tone: Tone.amber, size: 40, bg: c.card),
+          const SizedBox(width: 10),
+          Expanded(child: Text('Current plan', style: hmText(14, w: 650, color: c.text2))),
+          HmBadge(look.$1, tone: look.$2, icon: look.$3, height: 26, bg: c.card),
+        ]),
+        const SizedBox(height: 16),
+        Text(plan.planName ?? _title(plan.plan), style: T.largeTitle(context), maxLines: 1, overflow: TextOverflow.ellipsis),
+        if (plan.priceRupees != null) ...[
+          const SizedBox(height: 4),
+          Text.rich(TextSpan(children: [
+            TextSpan(text: inr(plan.priceRupees!), style: T.moneyL(context)),
+            TextSpan(text: '  / ${_period(plan.billingPeriod)}', style: hmText(14, color: c.text2)),
+          ])),
+        ],
+        if (used != null && end != null) ...[
+          const SizedBox(height: 18),
+          ProgressBar(value: ended ? 1 : used, color: look.$2 == Tone.green ? c.primary : look.$2.fg(c), track: c.heroStat),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: Text(start == null ? '' : dfmt(start), style: T.xs(context, color: c.text2))),
+            Text(dfmt(end, year: end.year != today.year), style: T.xs(context, color: c.text2)),
+          ]),
+        ],
+        if (daysLeft != null) ...[
+          const SizedBox(height: 14),
+          HeroStat(
+            child: Row(children: [
+              HmIcon(ended ? 'alert' : 'calendar', size: 18, color: ended ? c.danger : c.text),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  ended
+                      ? 'Ended ${plural(-daysLeft, 'day')} ago'
+                      : daysLeft == 0
+                          ? 'Ends today'
+                          : '${plural(daysLeft, 'day')} left in this period',
+                  style: hmText(14, w: 650, color: ended ? c.danger : c.text),
+                ),
+              ),
+              if (!ended && plan.nextChargeAt != null) Text('Renews ${dstr(plan.nextChargeAt)}', style: T.xs(context, color: c.text2, w: 600)),
+            ]),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class _PaymentRow extends StatelessWidget {
+  const _PaymentRow(this.p);
+  final SubscriptionPaymentEntry p;
+
+  @override
+  Widget build(BuildContext context) {
+    final paid = p.status == 'paid';
+    final failed = p.status == 'failed';
+    final when = parseDateTime(p.paidAt?.split(' ').first, p.paidAt?.split(' ').elementAtOrNull(1));
+    return HmListItem(
+      leading: HmTile(icon: failed ? 'xCircle' : 'receipt', tone: failed ? Tone.red : (paid ? Tone.green : Tone.amber)),
+      title: inr(p.amount),
+      subtitle: when != null ? dtfmt(when) : (failed ? 'Payment did not go through' : 'Awaiting confirmation'),
+      trailing: HmBadge(
+        paid ? 'Paid' : (failed ? 'Failed' : _title(p.status)),
+        tone: paid ? Tone.green : (failed ? Tone.red : Tone.amber),
+        icon: paid ? 'check' : (failed ? 'x' : 'clock'),
       ),
     );
   }

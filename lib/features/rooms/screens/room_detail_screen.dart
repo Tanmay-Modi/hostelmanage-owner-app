@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
-import '../../../shared/widgets/confirm_delete.dart';
-import '../../../shared/widgets/status_chip.dart';
+import '../../../data/models/bed.dart';
+import '../../../data/models/room.dart';
+import '../../../shared/ui/ui.dart';
+import '../../beds/screens/bed_detail_screen.dart';
+import '../widgets/bed_icon.dart';
 import 'room_form_dialog.dart';
+import 'rooms_screen.dart';
 
 final _roomDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(roomRepositoryProvider).get(id);
 });
 
+/// Prototype `SCREENS.room`.
 class RoomDetailScreen extends ConsumerStatefulWidget {
   const RoomDetailScreen({super.key, required this.roomId});
 
@@ -21,17 +25,18 @@ class RoomDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
-  void _refresh() => ref.invalidate(_roomDetailProvider(widget.roomId));
+  void _refresh() {
+    ref.invalidate(_roomDetailProvider(widget.roomId));
+    ref.invalidate(roomsProvider);
+    ref.invalidate(bedsProvider);
+  }
 
   Future<void> _edit() async {
     final room = await ref.read(_roomDetailProvider(widget.roomId).future);
     if (!mounted) return;
-
-    final result = await showRoomFormDialog(context, existing: room);
-    if (result == null) return;
-
-    try {
-      await ref.read(roomRepositoryProvider).update(
+    final providers = context.providers;
+    final saved = await showRoomFormDialog(context, existing: room, onSubmit: (result) async {
+      await providers.read(roomRepositoryProvider).update(
             id: widget.roomId,
             propertyId: room.propertyId!,
             roomNumber: result.roomNumber,
@@ -42,82 +47,203 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
             description: result.description,
             isAc: result.isAc,
           );
-      ref.invalidate(roomsProvider);
-      _refresh();
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
-    }
+    });
+    if (!saved || !mounted) return;
+    _refresh();
+    showToast(context, 'Room updated');
   }
 
   Future<void> _setMaintenance() async {
-    try {
-      await ref.read(roomRepositoryProvider).setMaintenance(widget.roomId);
-      ref.invalidate(roomsProvider);
-      _refresh();
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
-    }
+    final ok = await confirmDialog(context, title: 'Mark under maintenance?', message: 'The room won’t be offered to new tenants until it’s available again.', ok: 'Mark', icon: 'wrench', tone: Tone.amber, danger: false);
+    if (!ok || !mounted) return;
+    if (await runGuarded(context, () => ref.read(roomRepositoryProvider).setMaintenance(widget.roomId), success: 'Room marked under maintenance')) _refresh();
   }
 
   Future<void> _delete() async {
-    final confirmed = await confirmDelete(context, title: 'Delete room?', message: 'This also removes its beds. This cannot be undone.');
-    if (!confirmed) return;
-
-    try {
-      await ref.read(roomRepositoryProvider).delete(widget.roomId);
-      ref.invalidate(roomsProvider);
+    final providers = context.providers;
+    final confirmed = await confirmDialog(context, title: 'Delete room?', message: 'This also removes its beds. This cannot be undone.', ok: 'Delete', icon: 'trash');
+    if (!confirmed || !mounted) return;
+    final ok = await runGuarded(context, () => ref.read(roomRepositoryProvider).delete(widget.roomId), success: 'Room deleted');
+    if (ok) {
+      providers.invalidate(roomsProvider);
+      providers.invalidate(bedsProvider);
       if (mounted) Navigator.of(context).pop();
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final roomAsync = ref.watch(_roomDetailProvider(widget.roomId));
+    final async = ref.watch(_roomDetailProvider(widget.roomId));
+    final room = async.valueOrNull;
+    final beds = ref.watch(bedsProvider).valueOrNull ?? const <Bed>[];
+    return HmScreen(
+      title: room == null ? 'Room' : 'Room ${room.roomNumber}',
+      large: false,
+      backLabel: 'Rooms',
+      right: [HmIconButton(icon: 'edit', semanticLabel: 'Edit room', onTap: room == null ? null : _edit)],
+      onRefresh: () async {
+        ref.invalidate(bedsProvider);
+        ref.invalidate(_roomDetailProvider(widget.roomId));
+        await ref.read(_roomDetailProvider(widget.roomId).future);
+      },
+      children: [
+        if (room != null)
+          ..._body(context, room, bedsOf(room, beds))
+        else if (async.hasError)
+          ErrorCard(what: 'room', onRetry: () => ref.invalidate(_roomDetailProvider(widget.roomId)))
+        else
+          const SkeletonList(rows: 3, header: false),
+      ],
+    );
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Room Detail'),
-        actions: [
-          IconButton(icon: const Icon(Icons.edit_outlined), onPressed: _edit),
-          IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
-        ],
-      ),
-      body: roomAsync.when(
-        data: (room) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Room ${room.roomNumber}', style: Theme.of(context).textTheme.titleLarge),
-                StatusChip(label: room.status, color: statusColor(room.status)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text('${room.typeLabel} · Capacity ${room.capacity}${room.isAc ? ' · AC' : ''}'),
-            const SizedBox(height: 4),
-            Text('₹${room.monthlyRent.toStringAsFixed(0)}/mo · Deposit ₹${room.securityDeposit?.toStringAsFixed(0) ?? '0'}'),
-            if (room.floor != null) ...[
-              const SizedBox(height: 4),
-              Text('Floor ${room.floor}'),
-            ],
-            if (room.description != null && room.description!.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(room.description!),
-            ],
-            const SizedBox(height: 24),
-            if (room.status != 'maintenance')
-              OutlinedButton(onPressed: _setMaintenance, child: const Text('Mark as Under Maintenance')),
-          ],
+  List<Widget> _body(BuildContext context, Room r, List<Bed> beds) {
+    final c = context.c;
+    final occ = beds.where((b) => b.status == 'occupied').toList();
+    final cap = beds.isNotEmpty ? beds.length : r.capacity;
+    final income = occ.fold<double>(0, (s, b) => s + (b.monthlyRent > 0 ? b.monthlyRent : r.monthlyRent));
+    return [
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(floorLabel(r.floor), style: T.small(context, color: c.text2)),
+            Padding(padding: const EdgeInsets.only(top: 2), child: Text('Room ${r.roomNumber}', style: T.largeTitle(context))),
+          ]),
         ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load room: $error')),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(inr(r.monthlyRent), style: T.moneyL(context)),
+          Text('per bed / month', style: T.xs(context, color: c.text2)),
+        ]),
+      ]),
+      const SizedBox(height: 12),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        HmBadge('${r.typeLabel} sharing', tone: Tone.indigo, icon: 'users'),
+        r.isAc ? const HmBadge('AC', tone: Tone.blue, icon: 'snow') : const HmBadge('Non-AC', tone: Tone.slate),
+        HmBadge('${occ.length}/$cap occupied', tone: occ.length == cap ? Tone.green : Tone.amber),
+        if (r.status == 'maintenance') const HmBadge('Under maintenance', tone: Tone.slate, icon: 'wrench'),
+      ]),
+      SectionHeader('Bed layout', trailing: Text('Tap a bed', style: T.small(context, color: c.text2))),
+      if (beds.isEmpty)
+        const EmptyCard(kind: 'room', title: 'No beds yet', message: 'Beds added to this room will appear here.')
+      else ...[
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: c.card2, borderRadius: BorderRadius.circular(30), border: Border.all(color: c.border)),
+          child: Stack(clipBehavior: Clip.none, children: [
+            Grid(columns: 2, gap: 12, children: [for (final b in beds) _BedSlot(bed: b, onChanged: _refresh)]),
+            Positioned(
+              bottom: -17,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Container(width: 56, height: 6, decoration: BoxDecoration(color: c.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(3)))),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          HmIcon('door', size: 13, sw: 2, color: c.text2),
+          const SizedBox(width: 6),
+          Text('Entrance', style: T.xs(context, color: c.text2)),
+        ]),
+      ],
+      const SectionHeader('Room details'),
+      HmCard(
+        child: KvList([
+          ('Monthly income', inr(income)),
+          ('Potential at full occupancy', inr(r.monthlyRent * cap)),
+          if ((r.securityDeposit ?? 0) > 0) ('Security deposit', inr(r.securityDeposit!)),
+          if (r.amenities != null && r.amenities!.isNotEmpty) ('Amenities', r.amenities!.join(' · ')),
+          if ((r.description ?? '').isNotEmpty) ('Notes', Text(r.description!, textAlign: TextAlign.right, style: hmText(14.5, w: 500, color: c.text))),
+        ]),
       ),
+      const SizedBox(height: 20),
+      if (r.status != 'maintenance') ...[
+        HmButton(label: 'Mark under maintenance', icon: 'wrench', kind: BtnKind.ghost, block: true, onTap: _setMaintenance),
+        const SizedBox(height: 10),
+      ],
+      HmButton(label: 'Delete room', icon: 'trash', kind: BtnKind.danger, block: true, onTap: _delete),
+    ];
+  }
+}
+
+/// `.bed-slot` — occupied / available / maintenance tile in the bed plan.
+class _BedSlot extends StatelessWidget {
+  const _BedSlot({required this.bed, required this.onChanged});
+  final Bed bed;
+  final VoidCallback onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final s = bed.status;
+    final label = 'BED ${bed.bedCode}'.toUpperCase();
+    Widget content;
+    BoxDecoration deco;
+    Widget? painter;
+    switch (s) {
+      case 'occupied':
+        deco = BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(22), boxShadow: c.sh1);
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          HmAvatar(name: bed.activeTenantName ?? '?', size: 34, fontSize: 12.5),
+          const SizedBox(height: 8),
+          Text(bed.activeTenantName ?? 'Occupied', maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(13, w: 700, color: c.text)),
+          Text(inr(bed.monthlyRent), style: T.xs(context, color: c.text2)),
+        ]);
+      case 'available':
+        deco = BoxDecoration(color: c.successSoft, borderRadius: BorderRadius.circular(22));
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          const HmTile(icon: 'plus', tone: Tone.green, size: 36, iconSize: 17),
+          const SizedBox(height: 8),
+          Text('Available', style: hmText(13, w: 700, color: c.success)),
+          Text('Tap to assign', style: T.xs(context, color: c.text2)),
+        ]);
+      case 'reserved':
+        deco = BoxDecoration(color: c.warningSoft, borderRadius: BorderRadius.circular(22), border: Border.all(color: c.warningFill, width: 1.5));
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          const HmTile(icon: 'clock', tone: Tone.amber, size: 36, iconSize: 17),
+          const SizedBox(height: 8),
+          Text('Reserved', style: hmText(13, w: 700, color: c.text)),
+          if ((bed.notes ?? '').isNotEmpty) Text(bed.notes!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.xs(context, color: c.text2)),
+        ]);
+      default:
+        deco = BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: c.border));
+        painter = Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(22), child: CustomPaint(painter: Hatch(c.card, c.sunken, 6))));
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          const HmTile(icon: 'wrench', tone: Tone.slate, size: 36, iconSize: 16),
+          const SizedBox(height: 8),
+          Text('Under maintenance', style: hmText(13, w: 700, color: c.text)),
+          if ((bed.notes ?? '').isNotEmpty) Text(bed.notes!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.xs(context, color: c.text2)),
+        ]);
+    }
+    final slot = Container(
+      constraints: const BoxConstraints(minHeight: 118),
+      decoration: deco,
+      child: Stack(children: [
+        if (painter != null) painter,
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Row(children: [
+              Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(12, w: 700, ls: .06, color: s == 'available' ? c.success : c.text2))),
+              HmIcon('bed', size: 16, color: c.text),
+            ]),
+            const SizedBox(height: 10),
+            content,
+          ]),
+        ),
+      ]),
+    );
+    final w = s == 'available'
+        ? DashedBorder(color: c.successFill, radius: 22, width: 1.5, child: slot)
+        : slot;
+    return Pressable(
+      scale: .97,
+      onTap: () async {
+        await hmPush(context, BedDetailScreen(bedId: bed.id));
+        onChanged();
+      },
+      child: w,
     );
   }
 }

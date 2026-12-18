@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
@@ -12,10 +14,11 @@ class HostelRulesScreen extends ConsumerWidget {
   const HostelRulesScreen({super.key});
 
   Future<void> _openForm(BuildContext context, WidgetRef ref, {HostelRule? rule}) async {
+    final providers = context.providers;
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => HostelRuleFormScreen(rule: rule)),
+      HmPageRoute(hideTabBar: true, builder: (_) => HostelRuleFormScreen(rule: rule)),
     );
-    if (saved == true) ref.invalidate(hostelRulesProvider);
+    if (saved == true) providers.invalidate(hostelRulesProvider);
   }
 
   @override
@@ -26,7 +29,7 @@ class HostelRulesScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Hostel Rules')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(context, ref),
-        child: const Icon(Icons.add),
+        child: const HmIcon('plus'),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(hostelRulesProvider.future),
@@ -42,6 +45,7 @@ class HostelRulesScreen extends ConsumerWidget {
             onTap: () => _openForm(context, ref, rule: rule),
             trailing: PopupMenuButton<String>(
               onSelected: (action) async {
+                final providers = context.providers;
                 final repo = ref.read(hostelRuleRepositoryProvider);
                 switch (action) {
                   case 'toggle':
@@ -55,7 +59,7 @@ class HostelRulesScreen extends ConsumerWidget {
                     if (!confirmed) return;
                     await repo.delete(rule.id);
                 }
-                ref.invalidate(hostelRulesProvider);
+                providers.invalidate(hostelRulesProvider);
               },
               itemBuilder: (context) => [
                 PopupMenuItem(value: 'toggle', child: Text(rule.isActive ? 'Deactivate' : 'Activate')),

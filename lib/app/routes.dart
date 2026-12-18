@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../features/auth/screens/otp_verify_screen.dart';
 import '../features/auth/screens/phone_login_screen.dart';
-import '../features/auth/screens/register_screen.dart';
 import '../features/shell/screens/owner_shell.dart';
 import '../features/splash/screens/splash_screen.dart';
+import '../shared/ui/hm_scaffold.dart';
 
 class AppRoutes {
   /// Lets [SessionController] navigate on logout without needing a
@@ -21,11 +21,44 @@ class AppRoutes {
   static Map<String, WidgetBuilder> get routes => {
         splash: (_) => const SplashScreen(),
         phoneLogin: (_) => const PhoneLoginScreen(),
-        register: (_) => const RegisterScreen(),
         otpVerify: (ctx) {
           final args = ModalRoute.of(ctx)!.settings.arguments as Map<String, String>;
           return OtpVerifyScreen(phone: args['phone']!, channel: args['channel'] ?? 'whatsapp');
         },
         shell: (_) => const OwnerShell(),
       };
+
+  /// Splash/login/shell swaps fade (`.screen.fade` 220ms); auth pushes use
+  /// the prototype push transition.
+  static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    final b = routes[settings.name];
+    if (b == null) return null;
+    if (settings.name == otpVerify) {
+      return HmPageRoute(builder: b, settings: settings);
+    }
+    return PageRouteBuilder(
+      settings: settings,
+      transitionDuration: AppFade.duration,
+      reverseTransitionDuration: AppFade.duration,
+      pageBuilder: (ctx, _, __) => b(ctx),
+      transitionsBuilder: (_, a, __, child) => AppFade(animation: a, child: child),
+    );
+  }
+}
+
+/// `@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}}` .22s ease.
+class AppFade extends StatelessWidget {
+  const AppFade({super.key, required this.animation, required this.child});
+  static const duration = Duration(milliseconds: 220);
+  final Animation<double> animation;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final a = CurvedAnimation(parent: animation, curve: Curves.ease);
+    return AnimatedBuilder(
+      animation: a,
+      child: child,
+      builder: (_, c) => Opacity(opacity: a.value, child: Transform.translate(offset: Offset(0, 6 * (1 - a.value)), child: c)),
+    );
+  }
 }

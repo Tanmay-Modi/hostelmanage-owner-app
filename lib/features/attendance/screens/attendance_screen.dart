@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
@@ -18,10 +20,11 @@ class AttendanceScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Attendance')),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AttendanceFormScreen()));
-          if (saved == true) ref.invalidate(attendanceSummaryProvider);
+          final providers = context.providers;
+          final saved = await Navigator.of(context).push<bool>(HmPageRoute(hideTabBar: true, builder: (_) => const AttendanceFormScreen()));
+          if (saved == true) providers.invalidate(attendanceSummaryProvider);
         },
-        child: const Icon(Icons.add),
+        child: const HmIcon('plus'),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(attendanceSummaryProvider.future),

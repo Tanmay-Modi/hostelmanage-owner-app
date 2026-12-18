@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -38,10 +39,11 @@ class _TenantLeaveTabState extends ConsumerState<_TenantLeaveTab> {
   String? _busyId;
 
   Future<void> _approve(LeaveRequest request) async {
+    final providers = context.providers;
     setState(() => _busyId = request.id);
     try {
       await ref.read(leaveRepositoryProvider).approveTenant(request.id);
-      ref.invalidate(tenantLeaveRequestsProvider);
+      providers.invalidate(tenantLeaveRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -51,10 +53,11 @@ class _TenantLeaveTabState extends ConsumerState<_TenantLeaveTab> {
   }
 
   Future<void> _reject(LeaveRequest request) async {
+    final providers = context.providers;
     setState(() => _busyId = request.id);
     try {
       await ref.read(leaveRepositoryProvider).rejectTenant(request.id);
-      ref.invalidate(tenantLeaveRequestsProvider);
+      providers.invalidate(tenantLeaveRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -86,8 +89,8 @@ class _TenantLeaveTabState extends ConsumerState<_TenantLeaveTab> {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request)),
-                          IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request)),
+                          IconButton(icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(request)),
+                          IconButton(icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(request)),
                         ],
                       )
                     : StatusChip(label: request.status, color: statusColor(request.status)),
@@ -109,10 +112,11 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
   String? _busyId;
 
   Future<void> _approve(LeaveRequest request) async {
+    final providers = context.providers;
     setState(() => _busyId = request.id);
     try {
       await ref.read(leaveRepositoryProvider).approveStaff(request.id);
-      ref.invalidate(staffLeaveRequestsProvider);
+      providers.invalidate(staffLeaveRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -122,6 +126,7 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
   }
 
   Future<void> _reject(LeaveRequest request) async {
+    final providers = context.providers;
     final controller = TextEditingController();
     final comment = await showDialog<String>(
       context: context,
@@ -139,7 +144,7 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
     setState(() => _busyId = request.id);
     try {
       await ref.read(leaveRepositoryProvider).rejectStaff(request.id, comment);
-      ref.invalidate(staffLeaveRequestsProvider);
+      providers.invalidate(staffLeaveRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -171,8 +176,8 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request)),
-                          IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request)),
+                          IconButton(icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(request)),
+                          IconButton(icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(request)),
                         ],
                       )
                     : StatusChip(label: request.status, color: statusColor(request.status)),

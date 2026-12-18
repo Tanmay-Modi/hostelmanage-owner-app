@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
@@ -19,9 +21,9 @@ class DepositsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Deposits')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const RecordDepositScreen()))
+            .push(HmPageRoute(hideTabBar: true, builder: (_) => const RecordDepositScreen()))
             .then((_) => ref.invalidate(depositsProvider)),
-        child: const Icon(Icons.add),
+        child: const HmIcon('plus'),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(depositsProvider.future),

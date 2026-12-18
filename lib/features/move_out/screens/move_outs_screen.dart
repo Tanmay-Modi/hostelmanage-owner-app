@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -19,10 +20,11 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
   String? _busyId;
 
   Future<void> _approve(String id) async {
+    final providers = context.providers;
     setState(() => _busyId = id);
     try {
       await ref.read(moveOutRepositoryProvider).approve(id);
-      ref.invalidate(moveOutRequestsProvider);
+      providers.invalidate(moveOutRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -32,6 +34,7 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
   }
 
   Future<void> _reject(String id) async {
+    final providers = context.providers;
     final controller = TextEditingController();
     final reason = await showDialog<String>(
       context: context,
@@ -49,7 +52,7 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
     setState(() => _busyId = id);
     try {
       await ref.read(moveOutRepositoryProvider).reject(id, reason);
-      ref.invalidate(moveOutRequestsProvider);
+      providers.invalidate(moveOutRequestsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -82,8 +85,8 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const Icon(Icons.check, color: AppColors.success), onPressed: () => _approve(request.id)),
-                        IconButton(icon: const Icon(Icons.close, color: AppColors.danger), onPressed: () => _reject(request.id)),
+                        IconButton(icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(request.id)),
+                        IconButton(icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(request.id)),
                       ],
                     ),
             );

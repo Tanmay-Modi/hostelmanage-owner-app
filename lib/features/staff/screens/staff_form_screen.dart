@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../shared/ui/ui.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 
 class StaffFormScreen extends ConsumerStatefulWidget {
@@ -20,25 +21,34 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
   final _phone = TextEditingController();
   final _joinedOn = TextEditingController(text: DateTime.now().toIso8601String().split('T').first);
   bool _saving = false;
+  String? _phoneError;
 
   Future<void> _save() async {
+    if (_saving) return;
+    final phoneError = IndianPhone.validate(_phone.text, required: false);
+    setState(() => _phoneError = phoneError);
+    if (phoneError != null) return;
     setState(() => _saving = true);
+    // Read everything from `ref` before the first await: the screen can be
+    // popped while a request is in flight, and `ref` is unusable after that.
+    final repo = ref.read(staffRepositoryProvider);
+    final propertyIdFuture = ref.read(myFirstPropertyIdProvider.future);
     try {
-      final propertyId = await ref.read(myFirstPropertyIdProvider.future);
-      if (propertyId == null) return;
-      await ref.read(staffRepositoryProvider).create(
+      final propertyId = await propertyIdFuture;
+      if (propertyId == null || !mounted) return;
+      await repo.create(
             propertyId: propertyId,
             firstName: _firstName.text.trim(),
             lastName: _lastName.text.trim(),
             role: _role.text.trim(),
             monthlySalary: double.tryParse(_salary.text) ?? 0,
             joinedOn: _joinedOn.text.trim(),
-            phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+            phone: IndianPhone.e164(_phone.text),
           );
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      showToast(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -57,7 +67,12 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
         formFieldGap,
         TextField(controller: _role, decoration: const InputDecoration(labelText: 'Role (e.g. Caretaker)')),
         formFieldGap,
-        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (optional)')),
+        HmPhoneField(
+          controller: _phone,
+          label: 'Phone (optional)',
+          errorText: _phoneError,
+          onChanged: (_) => _phoneError == null ? null : setState(() => _phoneError = null),
+        ),
         formFieldGap,
         TextField(controller: _salary, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Monthly salary (₹)')),
         formFieldGap,

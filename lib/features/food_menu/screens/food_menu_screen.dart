@@ -3,65 +3,210 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/food_menu_item.dart';
-import '../../../shared/widgets/app_list_card.dart';
-import '../../../shared/widgets/confirm_delete.dart';
-import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/ui/ui.dart';
+import '../../operations/screens/operations_screen.dart' show kMeals, todaysItems;
 import 'food_menu_form_screen.dart';
 
-class FoodMenuScreen extends ConsumerWidget {
+/// `SCREENS.food` — day strip + one card per meal, built from the menu items.
+class FoodMenuScreen extends ConsumerStatefulWidget {
   const FoodMenuScreen({super.key});
 
-  Future<void> _openForm(BuildContext context, WidgetRef ref, {FoodMenuItem? existing}) async {
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => FoodMenuFormScreen(existing: existing)),
-    );
-    if (saved == true) ref.invalidate(foodMenuProvider);
+  @override
+  ConsumerState<FoodMenuScreen> createState() => _FoodMenuScreenState();
+}
+
+class _FoodMenuScreenState extends ConsumerState<FoodMenuScreen> {
+  late DateTime _day = _today();
+
+  static DateTime _today() {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  Future<void> _openForm({FoodMenuItem? existing}) async {
+    final providers = context.providers;
+    final saved = await hmPush<bool>(context, FoodMenuFormScreen(existing: existing), form: true);
+    if (saved == true) {
+      providers.invalidate(foodMenuProvider);
+      if (mounted) showToast(context, 'Menu updated');
+    }
+  }
+
+  Future<void> _delete(FoodMenuItem item) async {
+    final providers = context.providers;
+    final ok = await confirmDialog(context, title: 'Remove “${item.itemName}”?', message: 'It will no longer show on the tenants’ menu.', ok: 'Remove', icon: 'trash');
+    if (!ok || !mounted) return;
+    final done = await runGuarded(context, () => ref.read(foodMenuRepositoryProvider).delete(item.id), success: 'Removed from menu');
+    if (done) providers.invalidate(foodMenuProvider);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final itemsAsync = ref.watch(foodMenuProvider);
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final async = ref.watch(foodMenuProvider);
+    final all = async.valueOrNull ?? const <FoodMenuItem>[];
+    final today = _today();
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    final veg = all.isNotEmpty && all.every((m) => m.isVeg);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Food Menu')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _openForm(context, ref),
-        child: const Icon(Icons.add),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(foodMenuProvider.future),
-        child: AsyncListView<FoodMenuItem>(
-          asyncValue: itemsAsync,
-          emptyIcon: Icons.restaurant_menu_outlined,
-          emptyMessage: 'No menu items yet. Tap + to add one.',
-          separator: false,
-          itemBuilder: (context, item) => AppListCard(
-            leading: AppListIcon(
-              icon: item.isVeg ? Icons.eco_outlined : Icons.set_meal_outlined,
-              color: item.isVeg ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
-            ),
-            title: item.itemName,
-            subtitle: '${mealTypes[item.mealType] ?? item.mealType} · ${item.daysOfWeek.join(', ')}',
-            onTap: () => _openForm(context, ref, existing: item),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                StatusChip(label: item.status, color: statusColor(item.status)),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 20),
-                  onPressed: () async {
-                    final confirmed = await confirmDelete(context, title: 'Remove "${item.itemName}"?');
-                    if (!confirmed) return;
-                    await ref.read(foodMenuRepositoryProvider).delete(item.id);
-                    ref.invalidate(foodMenuProvider);
-                  },
-                ),
-              ],
+    Widget content;
+    if (async.isLoading && !async.hasValue) {
+      content = const SkeletonList(rows: 4, header: false);
+    } else if (async.hasError && !async.hasValue) {
+      content = ErrorCard(what: 'the menu', onRetry: () => ref.invalidate(foodMenuProvider));
+    } else if (all.isEmpty) {
+      content = EmptyCard(
+        kind: 'food',
+        title: 'No menu yet',
+        message: 'Add dishes for breakfast, lunch, snacks and dinner. Tenants see them in their app.',
+        action: HmButton(label: 'Add a dish', icon: 'plus', size: BtnSize.sm, onTap: _openForm),
+      );
+    } else {
+      content = Column(children: [
+        for (final (i, m) in kMeals.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          FadeInUp(
+            delay: staggerDelay(i),
+            child: _MealCard(
+              meal: m,
+              items: todaysItems(all, m.$1, day: _day),
+              inactive: all.where((x) => x.mealType.toLowerCase() == m.$1 && x.status == 'inactive').length,
+              onEdit: (it) => _openForm(existing: it),
+              onDelete: _delete,
             ),
           ),
+        ],
+      ]);
+    }
+
+    return HmScreen(
+      title: 'Food & mess',
+      hideTabBar: true,
+      subtitle: async.hasValue && all.isNotEmpty ? Text('${plural(all.where((m) => m.status != 'inactive').length, 'dish')}${veg ? ' · Veg' : ''}'.replaceAll('dishs', 'dishes')) : null,
+      right: [HmIconButton(icon: 'plus', iconSize: 24, sw: 2, onTap: _openForm, semanticLabel: 'Add dish')],
+      onRefresh: () async {
+        ref.invalidate(foodMenuProvider);
+        await ref.read(foodMenuProvider.future);
+      },
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(children: [
+            for (var i = 0; i < 7; i++)
+              Padding(
+                padding: EdgeInsets.only(right: i < 6 ? 8 : 0),
+                child: _DayChip(
+                  day: monday.add(Duration(days: i)),
+                  on: monday.add(Duration(days: i)) == _day,
+                  onTap: () => setState(() => _day = monday.add(Duration(days: i))),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        content,
+        if (all.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          HmCard(
+            child: Row(children: [
+              const HmTile(icon: 'checkCircle', tone: Tone.green),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Tenants see this menu in their app', style: hmText(15, w: 600, color: c.text)),
+                  Text('Changes show up as soon as you save them.', style: T.small(context, color: c.text2)),
+                ]),
+              ),
+            ]),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// `.menu-day`.
+class _DayChip extends StatelessWidget {
+  const _DayChip({required this.day, required this.on, required this.onTap});
+  final DateTime day;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Pressable(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppDurations.press,
+          width: 56,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(color: on ? c.btnDarkBg : c.card, borderRadius: BorderRadius.circular(18), boxShadow: on ? const [] : c.sh1),
+          child: Column(children: [
+            Text(kDays[day.weekday - 1].substring(0, 3), style: hmText(12, w: 600, color: on ? c.btnDarkFg.withValues(alpha: .75) : c.text2)),
+            const SizedBox(height: 2),
+            Text('${day.day}', style: hmText(18, w: 800, color: on ? c.btnDarkFg : c.text, tabular: true)),
+          ]),
         ),
       ),
+    );
+  }
+}
+
+class _MealCard extends StatelessWidget {
+  const _MealCard({required this.meal, required this.items, required this.inactive, required this.onEdit, required this.onDelete});
+  final (String, String, String, Tone) meal;
+  final List<FoodMenuItem> items;
+  final int inactive;
+  final ValueChanged<FoodMenuItem> onEdit;
+  final ValueChanged<FoodMenuItem> onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return HmCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          HmTile(icon: meal.$3, tone: meal.$4),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(meal.$2, style: hmText(15, w: 700, color: c.text)),
+              Text(items.isEmpty ? 'Nothing planned' : plural(items.length, 'item'), style: T.xs(context, color: c.text2)),
+            ]),
+          ),
+        ]),
+        if (items.isEmpty)
+          Padding(padding: const EdgeInsets.only(top: 10), child: Text('No dishes for this day.', style: hmText(14.5, color: c.text3)))
+        else
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Column(children: [
+              for (final it in items)
+                Pressable(
+                  onTap: () => onEdit(it),
+                  onLongPress: () => onDelete(it),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(children: [
+                      Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(border: Border.all(color: it.isVeg ? c.successFill : c.dangerFill, width: 1.5), borderRadius: BorderRadius.circular(3)),
+                        child: Center(child: Container(width: 6, height: 6, decoration: BoxDecoration(color: it.isVeg ? c.successFill : c.dangerFill, shape: BoxShape.circle))),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(it.itemName, style: hmText(14.5, color: c.text))),
+                      HmIcon('edit', size: 16, color: c.text3),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+      ]),
     );
   }
 }

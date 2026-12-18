@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_theme.dart';
 
-/// Staggered fade + slide-up entrance for a list row — each row starts a
-/// little later than the one above it (capped so a long list doesn't make
-/// the user wait), giving the data a moment of motion instead of just
-/// popping onto the screen all at once.
 class FadeInItem extends StatefulWidget {
   const FadeInItem({super.key, required this.index, required this.child});
 
@@ -17,14 +14,15 @@ class FadeInItem extends StatefulWidget {
 class _FadeInItemState extends State<FadeInItem> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 320),
+    duration: const Duration(milliseconds: 380),
   );
-  late final Animation<double> _curved = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+  late final Animation<double> _curved = CurvedAnimation(parent: _controller, curve: kEase);
 
   @override
   void initState() {
     super.initState();
-    final delay = Duration(milliseconds: 30 * widget.index.clamp(0, 10));
+    // .stagger > *:nth-child(n) delays: 0, 30ms, 60ms, 90ms, 120ms, 150ms, then 180ms cap
+    final delay = Duration(milliseconds: 30 * widget.index.clamp(0, 6));
     Future.delayed(delay, () {
       if (mounted) _controller.forward();
     });

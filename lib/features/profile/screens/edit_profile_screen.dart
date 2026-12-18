@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/owner_profile.dart';
+import '../../../shared/ui/ui.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key, required this.profile});
@@ -15,11 +17,12 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
-  final _formKey = GlobalKey<FormState>();
   late final _firstName = TextEditingController(text: _firstNameOf(widget.profile.name));
   late final _lastName = TextEditingController(text: _lastNameOf(widget.profile.name));
-  late final _phone = TextEditingController(text: widget.profile.phone ?? '');
+  late final _phone = TextEditingController(text: IndianPhone.local(widget.profile.phone));
+  late final _email = TextEditingController(text: widget.profile.email);
   bool _saving = false;
+  Map<String, String> _errors = {};
 
   static String _firstNameOf(String name) => name.split(' ').first;
   static String _lastNameOf(String name) => name.split(' ').length > 1 ? name.split(' ').sublist(1).join(' ') : '';
@@ -29,24 +32,32 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _firstName.dispose();
     _lastName.dispose();
     _phone.dispose();
+    _email.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    final e = <String, String>{
+      if (_firstName.text.trim().isEmpty) 'first': 'First name is required',
+      if (_lastName.text.trim().isEmpty) 'last': 'Last name is required',
+      if (IndianPhone.validate(_phone.text, required: false) case final err?) 'phone': err,
+    };
+    setState(() => _errors = e);
+    if (e.isNotEmpty) return;
 
     setState(() => _saving = true);
     try {
       await ref.read(profileRepositoryProvider).update(
             firstName: _firstName.text.trim(),
             lastName: _lastName.text.trim(),
-            phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+            phone: IndianPhone.e164(_phone.text),
           );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      showToast(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -54,40 +65,28 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Edit Profile')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _firstName,
-              decoration: const InputDecoration(labelText: 'First name'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _lastName,
-              decoration: const InputDecoration(labelText: 'Last name'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Phone'),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _saving ? null : _submit,
-              child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Save Changes'),
-            ),
-          ],
-        ),
-      ),
+    return HmScreen(
+      title: 'Edit profile',
+      large: false,
+      hideTabBar: true,
+      sticky: HmButton(label: 'Save changes', block: true, loading: _saving, loadingLabel: 'Saving…', onTap: _saving ? null : _submit),
+      children: [
+        FormSection(top: 8, label: 'Your details', children: [
+          FieldGrid(
+            left: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HmField(label: 'First name', controller: _firstName, error: _errors['first'] != null, textCapitalization: TextCapitalization.words),
+              if (_errors['first'] != null) FieldError(_errors['first']!),
+            ]),
+            right: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HmField(label: 'Last name', controller: _lastName, error: _errors['last'] != null, textCapitalization: TextCapitalization.words),
+              if (_errors['last'] != null) FieldError(_errors['last']!),
+            ]),
+          ),
+          HmPhoneField(controller: _phone, errorText: _errors['phone'], onChanged: (_) => _errors.containsKey('phone') ? setState(() => _errors = {..._errors}..remove('phone')) : null),
+          HmField(label: 'Email', controller: _email, icon: 'mail', readOnly: true, enabled: false),
+          const FieldHint('Email can’t be changed from the app.'),
+        ]),
+      ],
     );
   }
 }

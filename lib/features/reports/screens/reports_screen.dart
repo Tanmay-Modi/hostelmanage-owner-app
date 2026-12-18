@@ -2,65 +2,98 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/fade_in_item.dart';
-import '../../../shared/widgets/stat_tile.dart';
+import '../../../shared/ui/ui.dart';
+import '../../payments/payment_math.dart';
 
+/// `SCREENS.reports` — summary tiles from `/pg/reports` and the month-wise
+/// collection chart from the payment records. (PDF downloads are not offered:
+/// the API has no report-export endpoint.)
 class ReportsScreen extends ConsumerWidget {
   const ReportsScreen({super.key});
 
+  static num _n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reportAsync = ref.watch(propertyReportProvider);
+    final c = context.c;
+    final async = ref.watch(propertyReportProvider);
+    final payments = ref.watch(paymentsProvider).valueOrNull;
+    final report = async.valueOrNull;
+    final mon = payments == null ? null : lastMonths(payments);
+    final first = mon?.first.month;
+    final last = mon?.last.month;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reports')),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(propertyReportProvider.future),
-        child: reportAsync.when(
-          data: (report) {
-            if (report == null) {
-              return ListView(children: const [Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No property found.')))]);
-            }
-            final occupancy = report.occupancy;
-            final revenue = report.revenue;
-            final profit = report.profit;
-            final payments = report.payments;
-            final complaints = report.complaints;
+    Widget tile(String label, String value, {Color? color}) => FinTile(children: [
+          Text(label.toUpperCase(), style: T.label(context)),
+          Text(value, style: T.moneyL(context, color: color)),
+        ]);
 
-            return ListView(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              children: [
-                Text('${report.periodFrom} — ${report.periodTo}', style: const TextStyle(color: AppColors.textSecondary)),
-                const SizedBox(height: AppSpacing.md),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: AppSpacing.sm,
-                  mainAxisSpacing: AppSpacing.sm,
-                  childAspectRatio: 1.6,
-                  children: [
-                    for (final (i, tile) in <StatTile>[
-                      StatTile(label: 'Occupancy Rate', value: '${occupancy['occupancy_rate'] ?? 0}%'),
-                      StatTile(label: 'Occupied Beds', value: '${occupancy['occupied_beds'] ?? 0}/${occupancy['total_beds'] ?? 0}'),
-                      StatTile(label: 'Rent Collected', value: '₹${revenue['rent_collected'] ?? 0}', valueColor: AppColors.success),
-                      StatTile(label: 'Pending Rent', value: '₹${revenue['pending_rent'] ?? 0}', valueColor: AppColors.warning),
-                      StatTile(label: 'Net Profit', value: '₹${profit['net_profit'] ?? 0}', valueColor: AppColors.success),
-                      StatTile(label: 'Total Expenses', value: '₹${profit['total_expenses'] ?? 0}', valueColor: AppColors.danger),
-                      StatTile(label: 'Unpaid Tenants', value: '${payments['unpaid_tenants'] ?? 0}'),
-                      StatTile(label: 'Open Complaints', value: '${complaints['pending'] ?? 0}', valueColor: AppColors.danger),
-                    ].indexed)
-                      FadeInItem(index: i, child: tile),
-                  ],
-                ),
-              ],
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('Could not load report: $error')),
+    final children = <Widget>[];
+    if (report == null && async.hasError) {
+      children.add(ErrorCard(what: 'reports', onRetry: () => ref.invalidate(propertyReportProvider)));
+    } else if (async.isLoading && !async.hasValue) {
+      children.add(const SkeletonList(rows: 4, header: false));
+    } else if (report == null) {
+      children.add(const EmptyCard(kind: 'chart', title: 'No property found', message: 'Reports appear once your hostel is set up.'));
+    } else {
+      final o = report.occupancy, r = report.revenue, p = report.profit, pay = report.payments, cm = report.complaints;
+      children.addAll([
+        Grid(columns: 2, gap: 10, children: [
+          tile('Collected (6 mo)', mon == null ? '—' : inrS(mon.fold<double>(0, (s, m) => s + m.collected))),
+          tile('Occupancy', '${_n(o['occupancy_rate'])}%'),
+          tile('Rent collected', inrS(_n(r['rent_collected'])), color: c.success),
+          tile('Pending rent', inrS(_n(r['pending_rent'])), color: c.warning),
+          tile('Net profit', inrS(_n(p['net_profit'])), color: _n(p['net_profit']) < 0 ? c.danger : c.success),
+          tile('Expenses', inrS(_n(p['total_expenses']))),
+          tile('Occupied beds', '${_n(o['occupied_beds'])}/${_n(o['total_beds'])}'),
+          tile('Unpaid tenants', '${_n(pay['unpaid_tenants'])}'),
+        ]),
+        const SizedBox(height: 12),
+        HmCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Rent collected by month', style: hmText(15, w: 600, color: c.text)),
+            Text('Tap a bar for details', style: T.xs(context, color: c.text2)),
+            const SizedBox(height: 12),
+            if (mon == null)
+              const Skeleton(height: 150, radius: 16)
+            else ...[
+              HmBarChart(
+                highlight: mon.length - 1,
+                fmt: (v) => inrS(v),
+                data: [for (final m in mon) ChartPoint(kMonths[m.month.month - 1], m.collected, secondary: m.expected)],
+              ),
+              ChartLegend(items: [(c.primaryBtn, 'Collected', false), (c.sunken, 'Expected', true)]),
+            ],
+          ]),
         ),
-      ),
+        const SizedBox(height: 12),
+        HmCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Complaints', style: hmText(15, w: 600, color: c.text)),
+            const SizedBox(height: 4),
+            KvList([
+              for (final e in cm.entries.where((e) => e.value is num)) (e.key.replaceAll('_', ' ').replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase()), '${e.value}'),
+            ]),
+          ]),
+        ),
+        if (report.periodFrom.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text('Report period ${dstr(report.periodFrom, year: true)} – ${dstr(report.periodTo, year: true)}', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
+        ],
+      ]);
+    }
+
+    return HmScreen(
+      title: 'Reports',
+      hideTabBar: true,
+      subtitle: first == null ? null : Text('${kFullMonths[first.month - 1]} – ${kFullMonths[last!.month - 1]} ${last.year}'),
+      onRefresh: () async {
+        ref.invalidate(propertyReportProvider);
+        ref.invalidate(paymentsProvider);
+        await ref.read(propertyReportProvider.future);
+      },
+      children: children,
     );
   }
 }
+

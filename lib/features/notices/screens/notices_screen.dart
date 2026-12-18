@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
+import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
@@ -20,10 +22,11 @@ class NoticesScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Notices')),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          final posted = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const NoticeFormScreen()));
-          if (posted == true) ref.invalidate(noticesProvider);
+          final providers = context.providers;
+          final posted = await Navigator.of(context).push<bool>(HmPageRoute(hideTabBar: true, builder: (_) => const NoticeFormScreen()));
+          if (posted == true) providers.invalidate(noticesProvider);
         },
-        child: const Icon(Icons.add),
+        child: const HmIcon('plus'),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(noticesProvider.future),
@@ -41,12 +44,13 @@ class NoticesScreen extends ConsumerWidget {
               children: [
                 StatusChip(label: notice.isExpired ? 'Expired' : notice.status, color: statusColor(notice.isExpired ? 'expired' : notice.status)),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 20),
+                  icon: const HmIcon('trash', size: 20),
                   onPressed: () async {
+                    final providers = context.providers;
                     final confirmed = await confirmDelete(context, title: 'Delete this notice?');
                     if (!confirmed) return;
                     await ref.read(noticeRepositoryProvider).delete(notice.id);
-                    ref.invalidate(noticesProvider);
+                    providers.invalidate(noticesProvider);
                   },
                 ),
               ],

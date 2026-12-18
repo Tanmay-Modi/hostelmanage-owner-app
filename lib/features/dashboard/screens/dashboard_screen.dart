@@ -3,351 +3,575 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../data/models/property.dart';
-import '../../ac_meters/screens/ac_meters_screen.dart';
-import '../../attendance/screens/attendance_screen.dart';
-import '../../calendar/screens/calendar_screen.dart';
-import '../../beds/screens/beds_screen.dart';
-import '../../book_visit/screens/book_visits_screen.dart';
-import '../../bookings/screens/booking_requests_screen.dart';
+import '../../../core/providers/prefs_provider.dart';
+import '../../../data/models/app_notification.dart';
+import '../../../data/models/bed.dart';
+import '../../../shared/ui/ui.dart';
 import '../../complaints/screens/complaints_screen.dart';
-import '../../deposits/screens/deposits_screen.dart';
-import '../../food_menu/screens/food_menu_screen.dart';
-import '../../gallery/screens/gallery_screen.dart';
 import '../../gate_pass/screens/gate_passes_screen.dart';
-import '../../hostel_rules/screens/hostel_rules_screen.dart';
-import '../../invoices/screens/invoices_screen.dart';
-import '../../leave_balances/screens/leave_balances_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
-import '../../leave/screens/leave_requests_screen.dart';
 import '../../move_out/screens/move_outs_screen.dart';
-import '../../notices/screens/notices_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
-import '../../payment_verification/screens/payment_verifications_screen.dart';
-import '../../payments/screens/payments_screen.dart';
+import '../../payments/payment_math.dart';
+import '../../payments/widgets/payment_flows.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../reports/screens/reports_screen.dart';
-import '../../reviews/screens/reviews_screen.dart';
-import '../../room_transfer/screens/room_transfer_requests_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
+import '../../search/screens/search_screen.dart';
+import '../../shell/screens/owner_shell.dart';
 import '../../staff/screens/staff_screen.dart';
-import '../../subscription/screens/subscription_screen.dart';
-import '../../support_tickets/screens/support_tickets_screen.dart';
-import '../../tenants/screens/tenants_screen.dart';
-import '../../visitor_requests/screens/visitor_requests_screen.dart';
-import '../../../shared/widgets/fade_in_item.dart';
-import '../../../shared/widgets/stat_tile.dart';
-import '../widgets/quick_action_card.dart';
+import '../../tenants/screens/add_edit_tenant_screen.dart';
 
-class _QuickAction {
-  const _QuickAction({required this.icon, required this.label, required this.builder});
-
-  final IconData icon;
-  final String label;
-  final Widget Function() builder;
+String greeting([DateTime? now]) {
+  final h = (now ?? DateTime.now()).hour;
+  return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
 }
 
-class _Group {
-  const _Group(this.accent, this.actions);
-
-  final Color accent;
-  final List<_QuickAction> actions;
+/// Notification type → (icon, tone) — the prototype's `ACT_IC`.
+(String, Tone) notificationIcon(AppNotification n) {
+  final t = '${n.type} ${n.title}'.toLowerCase();
+  if (t.contains('pay') || t.contains('rent') || t.contains('invoice')) return ('rupee', Tone.green);
+  if (t.contains('complaint') || t.contains('maint')) return ('wrench', Tone.blue);
+  if (t.contains('gate')) return ('qr', Tone.violet);
+  if (t.contains('move') || t.contains('check')) return ('logout', Tone.slate);
+  if (t.contains('kyc') || t.contains('document')) return ('idcard', Tone.amber);
+  if (t.contains('tenant') || t.contains('booking')) return ('userPlus', Tone.indigo);
+  if (t.contains('room') || t.contains('bed')) return ('door', Tone.blue);
+  return ('info', Tone.slate);
 }
 
+class _Occ {
+  _Occ(List<Bed> beds, Map<String, dynamic> report) {
+    if (beds.isNotEmpty) {
+      total = beds.length;
+      occ = beds.where((b) => b.status == 'occupied').length;
+      vac = beds.where((b) => b.status == 'available').length;
+      mnt = beds.where((b) => b.status == 'maintenance').length;
+      vacRooms = beds.where((b) => b.status == 'available').map((b) => b.roomId ?? b.roomNumber).toSet().length;
+    } else {
+      total = (report['total_beds'] as num?)?.toInt() ?? 0;
+      occ = (report['occupied_beds'] as num?)?.toInt() ?? 0;
+      vac = (total - occ).clamp(0, total);
+    }
+  }
+  int total = 0, occ = 0, vac = 0, mnt = 0, vacRooms = 0;
+  double get pct => total == 0 ? 0 : occ / total * 100;
+}
+
+/// Prototype `SCREENS.home`.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
-  static const _groups = <String, _Group>{
-    'Tenant Management': _Group(AppColors.primary, [
-      _QuickAction(icon: Icons.people_outline, label: 'Tenants', builder: _tenants),
-      _QuickAction(icon: Icons.meeting_room_outlined, label: 'Rooms', builder: _rooms),
-      _QuickAction(icon: Icons.badge_outlined, label: 'KYC Documents', builder: _kyc),
-      _QuickAction(icon: Icons.bed_outlined, label: 'Beds', builder: _beds),
-      _QuickAction(icon: Icons.ac_unit_outlined, label: 'AC Meters', builder: _acMeters),
-      _QuickAction(icon: Icons.restaurant_menu_outlined, label: 'Food Menu', builder: _foodMenu),
-      _QuickAction(icon: Icons.star_outline, label: 'Reviews', builder: _reviews),
-    ]),
-    'Finance': _Group(AppColors.success, [
-      _QuickAction(icon: Icons.payments_outlined, label: 'Payments', builder: _payments),
-      _QuickAction(icon: Icons.receipt_long_outlined, label: 'Invoices', builder: _invoices),
-      _QuickAction(icon: Icons.verified_outlined, label: 'Verify Payments', builder: _paymentVerifications),
-      _QuickAction(icon: Icons.savings_outlined, label: 'Deposits', builder: _deposits),
-    ]),
-    'Requests & Approvals': _Group(AppColors.warning, [
-      _QuickAction(icon: Icons.qr_code_outlined, label: 'Gate Pass', builder: _gatePass),
-      _QuickAction(icon: Icons.report_problem_outlined, label: 'Complaints', builder: _complaints),
-      _QuickAction(icon: Icons.logout_outlined, label: 'Move-Out', builder: _moveOut),
-      _QuickAction(icon: Icons.how_to_reg_outlined, label: 'Visitor Requests', builder: _visitors),
-      _QuickAction(icon: Icons.swap_horiz, label: 'Room Transfer', builder: _roomTransfer),
-      _QuickAction(icon: Icons.event_available_outlined, label: 'Bookings', builder: _bookings),
-      _QuickAction(icon: Icons.event_busy_outlined, label: 'Leave Requests', builder: _leaveRequests),
-      _QuickAction(icon: Icons.event_outlined, label: 'Visit Bookings', builder: _bookVisits),
-    ]),
-    'Property': _Group(AppColors.info, [
-      _QuickAction(icon: Icons.calendar_month_outlined, label: 'Calendar', builder: _calendar),
-      _QuickAction(icon: Icons.photo_library_outlined, label: 'Gallery', builder: _gallery),
-      _QuickAction(icon: Icons.rule_outlined, label: 'Hostel Rules', builder: _hostelRules),
-      _QuickAction(icon: Icons.bar_chart_outlined, label: 'Reports', builder: _reports),
-      _QuickAction(icon: Icons.campaign_outlined, label: 'Notices', builder: _notices),
-      _QuickAction(icon: Icons.support_agent_outlined, label: 'Support Tickets', builder: _supportTickets),
-      _QuickAction(icon: Icons.badge_outlined, label: 'Staff', builder: _staff),
-      _QuickAction(icon: Icons.event_available_outlined, label: 'Attendance', builder: _attendance),
-      _QuickAction(icon: Icons.event_busy_outlined, label: 'Leave Balances', builder: _leaveBalances),
-      _QuickAction(icon: Icons.workspace_premium_outlined, label: 'Subscription', builder: _subscription),
-    ]),
-  };
-
-  static Widget _tenants() => const TenantsScreen();
-  static Widget _rooms() => const RoomsScreen();
-  static Widget _kyc() => const KycScreen();
-  static Widget _beds() => const BedsScreen();
-  static Widget _acMeters() => const AcMetersScreen();
-  static Widget _foodMenu() => const FoodMenuScreen();
-  static Widget _reviews() => const ReviewsScreen();
-  static Widget _payments() => const PaymentsScreen();
-  static Widget _invoices() => const InvoicesScreen();
-  static Widget _paymentVerifications() => const PaymentVerificationsScreen();
-  static Widget _deposits() => const DepositsScreen();
-  static Widget _gatePass() => const GatePassesScreen();
-  static Widget _complaints() => const ComplaintsScreen();
-  static Widget _moveOut() => const MoveOutsScreen();
-  static Widget _visitors() => const VisitorRequestsScreen();
-  static Widget _roomTransfer() => const RoomTransferRequestsScreen();
-  static Widget _bookings() => const BookingRequestsScreen();
-  static Widget _leaveRequests() => const LeaveRequestsScreen();
-  static Widget _bookVisits() => const BookVisitsScreen();
-  static Widget _hostelRules() => const HostelRulesScreen();
-  static Widget _reports() => const ReportsScreen();
-  static Widget _notices() => const NoticesScreen();
-  static Widget _supportTickets() => const SupportTicketsScreen();
-  static Widget _staff() => const StaffScreen();
-  static Widget _attendance() => const AttendanceScreen();
-  static Widget _leaveBalances() => const LeaveBalancesScreen();
-  static Widget _calendar() => const CalendarScreen();
-  static Widget _gallery() => const GalleryScreen();
-  static Widget _subscription() => const SubscriptionScreen();
+  Future<void> _refresh(WidgetRef ref) async {
+    for (final p in [paymentsProvider, bedsProvider, tenantsProvider, roomsProvider, kycDocumentsProvider, complaintsProvider, gatePassesProvider, moveOutRequestsProvider, notificationsProvider, unreadNotificationCountProvider, propertyReportProvider]) {
+      ref.invalidate(p);
+    }
+    ref.invalidate(myPropertiesProvider);
+    await Future.wait([ref.read(paymentsProvider.future), ref.read(bedsProvider.future)]);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionControllerProvider).session;
-    final propertiesAsync = ref.watch(myPropertiesProvider);
-    final unreadAsync = ref.watch(unreadNotificationCountProvider);
-    final reportAsync = ref.watch(propertyReportProvider);
+    final paysA = ref.watch(paymentsProvider);
+    final bedsA = ref.watch(bedsProvider);
+    final tenantsA = ref.watch(tenantsProvider);
+    final roomsA = ref.watch(roomsProvider);
+    final loading = (!paysA.hasValue && paysA.isLoading) || (!bedsA.hasValue && bedsA.isLoading) || (!tenantsA.hasValue && tenantsA.isLoading);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard'),
-        actions: [
-          IconButton(
-            icon: Badge(
-              isLabelVisible: unreadAsync.maybeWhen(data: (c) => c > 0, orElse: () => false),
-              label: unreadAsync.maybeWhen(data: (c) => Text('$c'), orElse: () => null),
-              child: const Icon(Icons.notifications_outlined),
-            ),
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const NotificationsScreen()))
-                .then((_) => ref.invalidate(unreadNotificationCountProvider)),
-          ),
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () {
-          ref.invalidate(propertyReportProvider);
-          return ref.refresh(myPropertiesProvider.future);
-        },
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
-            Text('Welcome back,', style: const TextStyle(color: AppColors.textSecondary, fontSize: 14)),
-            Text(session?.name ?? '', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.md),
-            propertiesAsync.when(
-              data: (properties) {
-                if (properties.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                    child: Center(child: Text('No properties found for your account yet.')),
-                  );
-                }
-                return Column(
-                  children: properties.map((p) => _PropertyCard(property: p)).toList(),
-                );
-              },
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (error, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Center(child: Text('Could not load properties: $error')),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            reportAsync.maybeWhen(
-              data: (report) {
-                if (report == null) return const SizedBox.shrink();
-                final occupancy = report.occupancy;
-                final revenue = report.revenue;
-                final complaints = report.complaints;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('This Month', style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: AppSpacing.sm),
-                    GridView.count(
-                      crossAxisCount: 2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: AppSpacing.sm,
-                      mainAxisSpacing: AppSpacing.sm,
-                      childAspectRatio: 1.7,
-                      children: [
-                        FadeInItem(
-                          index: 0,
-                          child: StatTile(
-                            icon: Icons.meeting_room_outlined,
-                            label: 'Occupancy Rate',
-                            value: '${occupancy['occupancy_rate'] ?? 0}%',
-                          ),
-                        ),
-                        FadeInItem(
-                          index: 1,
-                          child: StatTile(
-                            icon: Icons.payments_outlined,
-                            label: 'Rent Collected',
-                            value: '₹${revenue['rent_collected'] ?? 0}',
-                            valueColor: AppColors.success,
-                          ),
-                        ),
-                        FadeInItem(
-                          index: 2,
-                          child: StatTile(
-                            icon: Icons.schedule_outlined,
-                            label: 'Pending Rent',
-                            value: '₹${revenue['pending_rent'] ?? 0}',
-                            valueColor: AppColors.warning,
-                          ),
-                        ),
-                        FadeInItem(
-                          index: 3,
-                          child: StatTile(
-                            icon: Icons.report_problem_outlined,
-                            label: 'Open Complaints',
-                            value: '${complaints['pending'] ?? 0}',
-                            valueColor: AppColors.danger,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                  ],
-                );
-              },
-              orElse: () => const SizedBox.shrink(),
-            ),
-            for (final entry in _groups.entries) ...[
-              Text(entry.key, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: AppSpacing.sm),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: AppSpacing.sm,
-                mainAxisSpacing: AppSpacing.sm,
-                childAspectRatio: 1,
-                children: [
-                  for (final (i, action) in entry.value.actions.indexed)
-                    FadeInItem(
-                      index: i,
-                      child: QuickActionCard(
-                        icon: action.icon,
-                        label: action.label,
-                        accent: entry.value.accent,
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => action.builder())),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
-          ],
-        ),
-      ),
+    final List<Widget> body;
+    if (loading) {
+      body = [const _HomeSkeleton()];
+    } else if ((tenantsA.valueOrNull?.isEmpty ?? false) && (roomsA.valueOrNull?.isEmpty ?? false)) {
+      body = [const _Header(), const _Onboarding()];
+    } else {
+      body = [const _Header(), const _Body()];
+    }
+    return HmScreen(
+      title: 'Home',
+      large: false,
+      flush: true,
+      onRefresh: () => _refresh(ref),
+      children: body,
     );
   }
 }
 
-class _PropertyCard extends StatelessWidget {
-  const _PropertyCard({required this.property});
-
-  final Property property;
-
+class _Header extends ConsumerWidget {
+  const _Header();
   @override
-  Widget build(BuildContext context) {
-    final occupancyFraction = property.totalRooms > 0 ? 1 - (property.availableRooms / property.totalRooms) : 0.0;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1E3A8A), AppColors.primary, Color(0xFF3B82F6)],
-        ),
-        boxShadow: AppShadows.raised,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: const Icon(Icons.apartment_outlined, color: Colors.white),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
+    final name = ref.watch(sessionControllerProvider).session?.name ?? '';
+    final first = name.trim().split(RegExp(r'\s+')).first;
+    final unread = ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
+    final propName = ref.watch(selectedPropertyProvider).valueOrNull?.name ?? '…';
+    final now = DateTime.now();
+    final narrow = MediaQuery.sizeOf(context).width <= 360;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(children: [
+          Pressable(
+            onTap: () => hmPush(context, const ProfileScreen()),
+            child: Semantics(label: 'Open profile', button: true, child: HmAvatar(name: name.isEmpty ? '?' : name, index: 0, size: 46)),
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(property.name, style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
-                const SizedBox(height: 2),
-                Text('${property.city}, ${property.state}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                const SizedBox(height: AppSpacing.sm),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: occupancyFraction.clamp(0.0, 1.0)),
-                    duration: const Duration(milliseconds: 700),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, _) => LinearProgressIndicator(
-                      value: value,
-                      minHeight: 6,
-                      backgroundColor: Colors.white.withValues(alpha: 0.2),
-                      valueColor: const AlwaysStoppedAnimation(Colors.white),
-                    ),
-                  ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${greeting(now)},', style: hmText(15, w: 600, color: c.text2)),
+              Text(first.isEmpty ? 'Owner' : first, maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(narrow ? 23 : 28, w: 900, ls: -.02, height: 1.1, color: c.text)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          HmIconButton(icon: 'search', filled: true, semanticLabel: 'Search', onTap: () => hmPush(context, const SearchScreen())),
+          const SizedBox(width: 12),
+          HmIconButton(
+            icon: 'bell',
+            filled: true,
+            badge: unread > 0 ? unread : null,
+            badgeBorder: c.card,
+            semanticLabel: 'Notifications, $unread unread',
+            onTap: () async {
+              final providers = context.providers;
+              await hmPush(context, const NotificationsScreen());
+              providers.invalidate(unreadNotificationCountProvider);
+            },
+          ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Flexible(
+          child: Pressable(
+            onTap: () => _propSheet(context, ref),
+            child: Container(
+              height: 34,
+              padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
+              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), boxShadow: c.sh1),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(color: c.primarySoft, shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: HmIcon('building', size: 13, sw: 2, color: c.primary),
                 ),
-              ],
+                const SizedBox(width: 6),
+                Flexible(child: Text(propName, maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(13, w: 600, color: c.text))),
+                const SizedBox(width: 6),
+                HmIcon('down', size: 15, sw: 2.2, color: c.text),
+              ]),
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('${property.availableRooms}/${property.totalRooms}', style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
-              const Text('available', style: TextStyle(color: Colors.white70, fontSize: 12)),
-            ],
+        ),
+        const SizedBox(width: 8),
+        Text('${kDays[now.weekday - 1].substring(0, 3)}, ${now.day} ${kMonths[now.month - 1]}', style: hmText(12, w: 600, color: c.text2)),
+      ])),
+    ]);
+  }
+
+  /// `A.propSwitch` — the owner's hostels; tapping one makes it the hostel
+  /// the whole app shows (saved across restarts).
+  void _propSheet(BuildContext context, WidgetRef ref) {
+    showHmSheet<void>(context, title: 'Your hostels', builder: (ctx) {
+      final c = ctx.c;
+      final props = ref.read(myPropertiesProvider).valueOrNull ?? const [];
+      final selectedId = ref.read(selectedPropertyProvider).valueOrNull?.id;
+      return HmList(inSheet: true, children: [
+        for (var i = 0; i < props.length; i++)
+          HmListItem(
+            leading: const HmTile(icon: 'building', tone: Tone.indigo, iconSize: 19),
+            title: props[i].name,
+            subtitle: [props[i].city, if (props[i].totalRooms > 0) '${props[i].totalRooms - props[i].availableRooms}/${props[i].totalRooms} rooms filled'].where((s) => s.isNotEmpty).join(' · '),
+            trailing: props[i].id == selectedId ? HmIcon('checkCircle', size: 22, sw: 2, color: c.primary) : null,
+            onTap: () {
+              Navigator.of(ctx).pop();
+              if (props[i].id != selectedId) {
+                ref.read(selectedPropertyIdPrefProvider.notifier).select(props[i].id);
+                showToast(context, 'Switched to ${props[i].name}', kind: ToastKind.info);
+              }
+            },
           ),
-        ],
+      ]);
+    });
+  }
+}
+
+class _Body extends ConsumerWidget {
+  const _Body();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
+    final pays = ref.watch(paymentsProvider).valueOrNull ?? const [];
+    final beds = ref.watch(bedsProvider).valueOrNull ?? const [];
+    final report = ref.watch(propertyReportProvider).valueOrNull;
+    final kyc = ref.watch(kycDocumentsProvider).valueOrNull ?? const [];
+    final cs = ref.watch(complaintsProvider).valueOrNull ?? const [];
+    final gp = ref.watch(gatePassesProvider).valueOrNull ?? const [];
+    final mo = ref.watch(moveOutRequestsProvider).valueOrNull ?? const [];
+    final notes = ref.watch(notificationsProvider).valueOrNull;
+
+    final now = DateTime.now();
+    final f = MonthFin(thisMonth(), pays);
+    final mon = lastMonths(pays);
+    final o = _Occ(beds, report?.occupancy ?? const {});
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    final cmpOpen = cs.where((x) => x.status == 'open' || x.status == 'in_progress').toList();
+    final kycN = kyc.where((k) => k.overallStatus == 'pending' || k.overallStatus == 'submitted').length;
+    final gpN = gp.where((g) => g.status == 'pending').length;
+    void go(Widget w, {bool form = false}) => hmPush(context, w, form: form);
+
+    final att = <(String, Color, Color, String, String, int, VoidCallback)>[
+      ('alert', c.blush, c.danger, 'Overdue rent', '${inrS(f.overdue)} to collect', f.odN, () => HmShell.go(HmShell.payments)),
+      ('idcard', c.butter, c.warning, 'KYC to verify', 'New uploads', kycN, () => go(const KycScreen())),
+      ('wrench', c.sky, c.info, 'Complaints', '${cmpOpen.where((x) => x.status == 'in_progress').length} in progress', cmpOpen.length, () => go(const ComplaintsScreen())),
+      ('qr', c.lilac, c.violet, 'Gate passes', 'Waiting for you', gpN, () => go(const GatePassesScreen())),
+      ('logout', c.peach, c.primary, 'Check-outs', 'Awaiting review', mo.length, () => go(const MoveOutsScreen())),
+    ].where((a) => a.$6 > 0).toList();
+
+    final qa = <(String, String, Color, Color, VoidCallback)>[
+      ('userPlus', 'Add tenant', c.peach, c.primary, () => go(const AddEditTenantScreen(), form: true)),
+      ('rupee', 'Record payment', c.mint, c.success, () => recordPaymentFlow(context)),
+      ('qr', 'Gate pass', c.lilac, c.violet, () => go(const GatePassesScreen())),
+      ('door', 'Add room', c.sky, c.info, () => createRoomFlow(context)),
+      ('chart', 'Reports', c.tealSoft, c.teal, () => go(const ReportsScreen())),
+      ('briefcase', 'Staff', c.butter, c.warning, () => go(const StaffScreen())),
+    ];
+
+    final monthName = kFullMonths[now.month - 1];
+    final exp = f.expected == 0 ? 1.0 : f.expected;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 16),
+      FadeInUp(
+        duration: const Duration(milliseconds: 400),
+        child: HeroCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Text('$monthName rent', style: hmText(15, w: 800, color: c.text))),
+              HmBadge('Day ${now.day} of $daysInMonth', icon: 'calendar', height: 26, padding: 10, bg: c.glass, fg: c.primaryInk),
+            ]),
+            const SizedBox(height: 14),
+            Text('Collected so far', style: hmText(12.5, w: 600, color: c.text2)),
+            CountUp(value: f.collected, format: (v) => inr(v), style: hmText(36, w: 900, ls: -.02, height: 1.1, color: c.text, tabular: true)),
+            const SizedBox(height: 2),
+            Text.rich(
+              TextSpan(children: [
+                const TextSpan(text: 'of '),
+                TextSpan(text: inr(f.expected), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
+                const TextSpan(text: ' expected · '),
+                TextSpan(text: '${f.pct.round()}%', style: TextStyle(color: c.primaryInk, fontWeight: FontWeight.w700)),
+              ]),
+              style: T.small(context, color: c.text2),
+            ),
+            const SizedBox(height: 14),
+            StackBar(
+              height: 12,
+              radius: 6,
+              segmentRadius: 6,
+              track: c.glass,
+              parts: [
+                (f.collected / exp, c.primaryBtn),
+                (f.due / exp, const Color(0xFFEFA43A)),
+                (f.overdue / exp, const Color(0xFFE0574D)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Grid(columns: 2, gap: 8, children: [
+              HeroStat(
+                onTap: () => HmShell.go(HmShell.payments),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _Dot(color: const Color(0xFFEFA43A), label: 'Due soon · ${f.dueN}'),
+                  CountUp(value: f.due, format: (v) => inr(v), style: hmText(20, w: 800, ls: -.01, color: c.text, tabular: true)),
+                ]),
+              ),
+              HeroStat(
+                onTap: () => HmShell.go(HmShell.payments),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _Dot(color: const Color(0xFFE0574D), label: 'Overdue · ${f.odN}'),
+                  CountUp(value: f.overdue, format: (v) => inr(v), style: hmText(20, w: 800, ls: -.01, color: c.danger, tabular: true)),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            HmButton(label: 'Record payment', icon: 'rupee', size: BtnSize.md, block: true, onTap: () => recordPaymentFlow(context)),
+          ]),
+        ),
       ),
+      const SizedBox(height: 12),
+      Grid(columns: 2, children: [
+        FinTile(
+          color: c.mint,
+          flat: true,
+          onTap: () => go(const RoomsScreen()),
+          children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Text('Occupancy', style: hmText(13, w: 700, color: c.success))),
+              HmIcon('right', size: 16, color: c.text),
+            ]),
+            ProgressRing(
+              pct: o.pct,
+              size: 74,
+              stroke: 9,
+              color: const Color(0xFF3FA36B),
+              track: c.glass,
+              center: CountUp(value: o.pct, format: (v) => '${v.round()}%', style: hmText(16, w: 700, color: c.text, tabular: true, height: 1.05)),
+            ),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${o.occ}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: ' of ${o.total} beds filled', style: TextStyle(color: c.text2)),
+              ]),
+              style: T.small(context),
+            ),
+          ],
+        ),
+        FinTile(
+          color: c.butter,
+          flat: true,
+          onTap: () => go(const RoomsScreen()),
+          children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Text('Free beds', style: hmText(13, w: 700, color: c.warning))),
+              HmIcon('right', size: 16, color: c.text),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 4),
+              child: CountUp(value: o.vac.toDouble(), format: (v) => '${v.round()}', style: hmText(44, w: 900, height: 1, color: c.text, tabular: true)),
+            ),
+            Text('${o.mnt} under repair · ${plural(o.vacRooms, 'room')}', style: T.small(context, color: c.text2)),
+          ],
+        ),
+      ]),
+      const SectionHeader('Quick actions'),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.fromLTRB(0, 2, 0, 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (var i = 0; i < qa.length; i++) ...[
+            if (i > 0) const SizedBox(width: 14),
+            Pressable(
+              onTap: qa[i].$5,
+              child: SizedBox(
+                width: 72,
+                child: Column(children: [
+                  Container(
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(color: qa[i].$3, shape: BoxShape.circle),
+                    alignment: Alignment.center,
+                    child: HmIcon(qa[i].$1, size: 24, color: qa[i].$4),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(qa[i].$2, textAlign: TextAlign.center, style: hmText(12, w: 700, height: 1.2, color: c.text)),
+                ]),
+              ),
+            ),
+          ],
+        ]),
+      ),
+      SectionHeader('Needs attention', trailing: Text(plural(att.fold<int>(0, (s, a) => s + a.$6), 'item'), style: hmText(13, w: 600, color: c.text2))),
+      if (att.isEmpty)
+        const EmptyCard(kind: 'ok', title: 'All caught up', message: 'Nothing needs your attention right now.')
+      else
+        Grid(columns: 2, children: [
+          for (var i = 0; i < att.length; i++)
+            FadeInUp(
+              delay: staggerDelay(i),
+              child: FinTile(
+                color: att[i].$2,
+                flat: true,
+                gap: 2,
+                onTap: att[i].$7,
+                children: [
+                  Row(children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(color: c.glass, shape: BoxShape.circle),
+                      alignment: Alignment.center,
+                      child: HmIcon(att[i].$1, size: 18, color: att[i].$3),
+                    ),
+                    const Spacer(),
+                    Text('${att[i].$6}', style: hmText(28, w: 900, color: att[i].$3, tabular: true)),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text(att[i].$4, style: hmText(15, w: 700, color: c.text)),
+                  Text(att[i].$5, style: T.xs(context, color: c.text2)),
+                ],
+              ),
+            ),
+        ]),
+      SectionHeader('Trends', action: 'Reports', onAction: () => go(const ReportsScreen())),
+      HmCard(
+        radius: 28,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Last 6 months', style: hmText(12, w: 600, color: c.text2)),
+                Text(inrS(mon.fold<double>(0, (s, m) => s + m.collected)), style: T.moneyL(context)),
+              ]),
+            ),
+            HmBadge('${f.pct.round()}% this month', tone: Tone.green, icon: 'trendUp'),
+          ]),
+          const SizedBox(height: 12),
+          HmBarChart(
+            highlight: 5,
+            fmt: (v) => inrS(v),
+            data: [for (final m in mon) ChartPoint(kMonths[m.month.month - 1], m.collected, secondary: m.expected)],
+          ),
+          ChartLegend(items: [(c.primaryBtn, 'Collected', false), (c.sunken, 'Expected', true)], trailing: 'Tap a bar'),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            HmBadge('${f.paidN} paid', tone: Tone.green, height: 26),
+            HmBadge('${f.dueN} due', tone: Tone.amber, height: 26),
+            HmBadge('${f.odN} overdue', tone: Tone.red, height: 26),
+          ]),
+        ]),
+      ),
+      SectionHeader('Recent activity', action: 'See all', onAction: () => go(const NotificationsScreen())),
+      HmCard(
+        radius: 28,
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+        child: notes == null
+            ? const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Skeleton(height: 40))
+            : notes.isEmpty
+                ? Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text('No recent activity yet.', style: T.small(context, color: c.text2)))
+                : Timeline(items: [
+                    for (final n in notes.take(5))
+                      TimelineItem(
+                        icon: notificationIcon(n).$1,
+                        tone: notificationIcon(n).$2,
+                        title: Text(n.title.isNotEmpty ? n.title : n.description),
+                        sub: parseDate(n.createdAt) == null ? null : Text(ago(parseDate(n.createdAt)!)),
+                        onTap: () => go(const NotificationsScreen()),
+                      ),
+                  ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(0, 22, 0, 4),
+        child: Text('Synced today at ${tfmt(now)} · Pull down to refresh', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
+      ),
+    ]);
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.color, required this.label});
+  final Color color;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(12.5, w: 600, color: context.c.text2))),
+      ]);
+}
+
+/// `homeSkeleton()`.
+class _HomeSkeleton extends StatelessWidget {
+  const _HomeSkeleton();
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading dashboard',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Row(children: [
+          Skeleton(width: 46, height: 46, circle: true),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FractionallySizedBox(widthFactor: .55, child: Skeleton(height: 12)),
+              SizedBox(height: 6),
+              FractionallySizedBox(widthFactor: .4, child: Skeleton(height: 24)),
+            ]),
+          ),
+          Skeleton(width: 44, height: 44, circle: true),
+        ]),
+        const SizedBox(height: 12),
+        const Align(alignment: Alignment.centerLeft, child: Skeleton(width: 200, height: 34, radius: 999)),
+        const SizedBox(height: 12),
+        const Skeleton(height: 236, radius: 26),
+        const SizedBox(height: 24),
+        const FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: .4, child: Skeleton(height: 20)),
+        const SizedBox(height: 12),
+        const Skeleton(height: 150, radius: 18),
+        const SizedBox(height: 12),
+        const Grid(columns: 2, children: [Skeleton(height: 110, radius: 18), Skeleton(height: 110, radius: 18)]),
+        const SizedBox(height: 12),
+        Grid(columns: 3, children: [for (var i = 0; i < 6; i++) const Skeleton(height: 96, radius: 18)]),
+      ]),
     );
+  }
+}
+
+/// `onboardingBody()` — a new hostel with no rooms and no tenants yet.
+class _Onboarding extends ConsumerWidget {
+  const _Onboarding();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
+    final rooms = ref.watch(roomsProvider).valueOrNull ?? const [];
+    final tenants = ref.watch(tenantsProvider).valueOrNull ?? const [];
+    final staff = ref.watch(staffProvider).valueOrNull ?? const [];
+    final beds = ref.watch(bedsProvider).valueOrNull ?? const [];
+    final name = ref.watch(selectedPropertyProvider).valueOrNull?.name ?? 'your hostel';
+    final steps = <(String, bool, String, VoidCallback?)>[
+      ('Create your hostel', true, '', null),
+      ('Add rooms & beds', rooms.isNotEmpty, 'Add your first room', () => createRoomFlow(context)),
+      ('Add your first tenant', tenants.isNotEmpty, 'Takes about a minute', () => hmPush(context, const AddEditTenantScreen(), form: true)),
+      ('Add your staff', staff.isNotEmpty, 'Warden, cook, security', () => hmPush(context, const StaffScreen())),
+    ];
+    final done = steps.where((s) => s.$2).length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 16),
+      HeroCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          HmBadge('New hostel', icon: 'sparkle', bg: c.glass, fg: c.primaryInk),
+          const SizedBox(height: 12),
+          Text('Let’s get $name running', style: hmText(24, w: 750, ls: -.02, height: 1.15, color: c.text)),
+          const SizedBox(height: 6),
+          Text('$done of ${steps.length} steps done', style: T.small(context, color: c.text2)),
+          const SizedBox(height: 12),
+          ProgressBar(value: done / steps.length, height: 10, track: c.glass),
+        ]),
+      ),
+      const SectionHeader('Setup checklist'),
+      HmList(children: [
+        for (var i = 0; i < steps.length; i++)
+          HmListItem(
+            leading: steps[i].$2
+                ? const HmTile(icon: 'check', tone: Tone.green)
+                : HmTile(icon: 'info', tone: Tone.slate, child: Text('${i + 1}', style: hmText(15, w: 700, color: c.text2))),
+            titleWidget: Text(
+              steps[i].$1,
+              style: T.liTitle(context).copyWith(
+                decoration: steps[i].$2 ? TextDecoration.lineThrough : null,
+                color: steps[i].$2 ? c.text2 : c.text,
+              ),
+            ),
+            subtitle: steps[i].$2 ? null : steps[i].$3,
+            chevron: !steps[i].$2,
+            onTap: steps[i].$2 ? null : steps[i].$4,
+          ),
+      ]),
+      const SizedBox(height: 16),
+      Grid(columns: 2, children: [
+        FinTile(children: [
+          const HmTile(icon: 'bed', tone: Tone.indigo, size: 36, iconSize: 17),
+          Text('${beds.length}', style: T.moneyL(context)),
+          Text(rooms.isNotEmpty ? 'Beds created' : 'Beds — add rooms first', style: T.small(context, color: c.text2)),
+        ]),
+        FinTile(children: [
+          const HmTile(icon: 'rupee', tone: Tone.green, size: 36, iconSize: 17),
+          Text(inr(0), style: T.moneyL(context)),
+          Text('Rent starts with your first tenant', style: T.small(context, color: c.text2)),
+        ]),
+      ]),
+    ]);
   }
 }

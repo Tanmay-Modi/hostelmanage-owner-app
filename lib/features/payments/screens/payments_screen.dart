@@ -3,42 +3,319 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/payment.dart';
-import '../../../shared/widgets/app_list_card.dart';
-import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/status_chip.dart';
+import '../../../data/models/tenant.dart';
+import '../../../shared/ui/ui.dart';
+import '../../tenants/screens/tenants_screen.dart';
+import '../payment_math.dart';
+import '../widgets/payment_flows.dart';
+import '../widgets/payment_ui.dart';
 
-class PaymentsScreen extends ConsumerWidget {
-  const PaymentsScreen({super.key});
+/// `SCREENS.payments`.
+class PaymentsScreen extends ConsumerStatefulWidget {
+  const PaymentsScreen({super.key, this.view});
+
+  /// `received`, `pending` or `overdue`.
+  final String? view;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final paymentsAsync = ref.watch(paymentsProvider);
+  ConsumerState<PaymentsScreen> createState() => _PaymentsScreenState();
+}
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Payments')),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(paymentsProvider.future),
-        child: AsyncListView<Payment>(
-          asyncValue: paymentsAsync,
-          emptyIcon: Icons.payments_outlined,
-          emptyMessage: 'No payments yet.',
-          separator: false,
-          itemBuilder: (context, payment) => AppListCard(
-            leading: const AppListIcon(icon: Icons.payments_outlined),
-            title: payment.tenantName,
-            subtitle: 'Room ${payment.roomNumber} · Due ${payment.dueDate}',
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('₹${payment.amount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                StatusChip(label: payment.statusLabel, color: statusColor(payment.status)),
-              ],
-            ),
+class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
+  static const _span = 6;
+  static const _per = 30;
+  late String _view = widget.view ?? 'received';
+  DateTime _month = thisMonth();
+  String _method = 'all';
+  String _range = 'month';
+  String _q = '';
+  int _page = 1;
+
+  bool get _isCurrent => _month == thisMonth();
+  DateTime get _oldest => addMonths(thisMonth(), -(_span - 1));
+
+  Future<void> _refresh() async {
+    ref.invalidate(paymentsProvider);
+    ref.invalidate(tenantsProvider);
+    await ref.read(paymentsProvider.future);
+  }
+
+  void _shift(int d) {
+    final m = addMonths(_month, d);
+    if (m.isBefore(_oldest) || m.isAfter(thisMonth())) return;
+    setState(() {
+      _month = m;
+      _page = 1;
+    });
+  }
+
+  Future<void> _filterSheet() async {
+    await showHmSheet<void>(
+      context,
+      title: 'Filter payments',
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
+        final c = ctx.c;
+        void set(VoidCallback f) {
+          setState(f);
+          setSheet(() {});
+        }
+
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          GroupLabel('Date range', margin: const EdgeInsets.fromLTRB(4, 0, 4, 8)),
+          HmSegmented<String>(
+            value: _range,
+            onChanged: (v) => set(() => _range = v),
+            options: const [('month', 'Whole month'), ('7', 'Last 7 days')],
           ),
-        ),
-      ),
+          GroupLabel('Month', margin: const EdgeInsets.fromLTRB(4, 20, 4, 8)),
+          HmList(inSheet: true, inset: 14, children: [
+            for (var i = 0; i < _span; i++)
+              Builder(builder: (_) {
+                final m = addMonths(thisMonth(), -i);
+                return HmCheckRow(
+                  radio: true,
+                  checked: _month == m,
+                  onTap: () => set(() {
+                    _month = m;
+                    _page = 1;
+                  }),
+                  child: Text('${kFullMonths[m.month - 1]} ${m.year}', style: hmText(15, w: 600, color: c.text)),
+                );
+              }),
+          ]),
+          const SizedBox(height: 20),
+          HmButton(label: 'Show results', block: true, onTap: () => Navigator.of(ctx).pop()),
+        ]);
+      }),
     );
+  }
+
+  Tenant? _tenantFor(Payment p, List<Tenant> ts) =>
+      ts.where((t) => t.name == p.tenantName && t.activeBooking != null && (p.roomNumber.isEmpty || t.activeBooking!.roomNumber == p.roomNumber)).firstOrNull;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final async = ref.watch(paymentsProvider);
+    final tenantsAsync = ref.watch(tenantsProvider);
+    final all = async.valueOrNull ?? const <Payment>[];
+    final tenants = tenantsAsync.valueOrNull ?? const <Tenant>[];
+    final f = MonthFin(_month, all);
+    final exp = f.expected == 0 ? 1.0 : f.expected;
+    final noTenants = tenantsAsync.hasValue && tenants.isEmpty && async.hasValue && all.isEmpty;
+
+    if (noTenants) {
+      return HmScreen(title: 'Payments', onRefresh: _refresh, children: [
+        const SizedBox(height: 8),
+        EmptyCard(
+          kind: 'pay',
+          title: 'No payment history',
+          message: 'Once you add tenants, their rent dues and payments will appear here.',
+          action: HmButton(label: 'Add a tenant', size: BtnSize.md, onTap: () => addTenantFlow(context)),
+        ),
+      ]);
+    }
+
+    Widget hero = HeroCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          HmIconButton(icon: 'left', size: 36, sw: 2, bg: c.glass, onTap: _month == _oldest ? null : () => _shift(-1), semanticLabel: 'Previous month'),
+          Expanded(child: Text('${kFullMonths[_month.month - 1]} ${_month.year}', textAlign: TextAlign.center, style: hmText(15, w: 800, color: c.text))),
+          HmIconButton(icon: 'right', size: 36, sw: 2, bg: c.glass, onTap: _isCurrent ? null : () => _shift(1), semanticLabel: 'Next month'),
+        ]),
+        const SizedBox(height: 6),
+        Text('Collected', textAlign: TextAlign.center, style: hmText(12.5, w: 600, color: c.text2)),
+        Center(child: CountUp(key: ValueKey(_month), value: f.collected, format: (v) => inr(v), style: hmText(36, w: 900, ls: -.02, height: 1.15, color: c.text, tabular: true))),
+        Text('of ${inr(f.expected)} expected · ${f.pct.round()}%', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+        const SizedBox(height: 12),
+        StackBar(
+          height: 12,
+          radius: 6,
+          segmentRadius: 6,
+          track: c.glass,
+          parts: [
+            (f.collected / exp, c.primaryBtn),
+            (f.due / exp, const Color(0xFFEFA43A)),
+            (f.overdue / exp, const Color(0xFFE0574D)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Grid(columns: 3, gap: 8, children: [
+          for (final (k, v, col) in [('Received', f.collected, c.text), ('Pending', f.due, c.warning), ('Overdue', f.overdue, c.danger)])
+            HeroStat(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(k, style: hmText(12.5, w: 600, color: c.text2)),
+                Text(inrS(v), style: hmText(15, w: 700, color: col, tabular: true)),
+              ]),
+            ),
+        ]),
+      ]),
+    );
+    hero = Center(child: hero);
+
+    Widget list;
+    if (async.isLoading && !async.hasValue) {
+      list = const SkeletonList(rows: 6, header: false);
+    } else if (async.hasError && !async.hasValue) {
+      list = ErrorCard(what: 'payments', onRetry: () => ref.invalidate(paymentsProvider));
+    } else if (_view == 'received') {
+      list = _received(context, f);
+    } else {
+      list = _unpaid(context, f, tenants);
+    }
+
+    return HmScreen(
+      title: 'Payments',
+      onRefresh: _refresh,
+      right: [
+        HmIconButton(icon: 'filter', iconSize: 21, onTap: _filterSheet, semanticLabel: 'Filters'),
+        HmIconButton(icon: 'plus', iconSize: 24, sw: 2, onTap: () => recordPaymentFlow(context), semanticLabel: 'Record payment'),
+      ],
+      children: [
+        FadeInUp(duration: const Duration(milliseconds: 400), child: hero),
+        const SizedBox(height: 12),
+        HmButton(label: 'Record payment', icon: 'plus', iconSw: 2.2, size: BtnSize.md, block: true, onTap: () => recordPaymentFlow(context)),
+        const SizedBox(height: 16),
+        HmSegmented<String>(
+          value: _view,
+          onChanged: (v) => setState(() {
+            _view = v;
+            _page = 1;
+          }),
+          options: const [('received', 'Received'), ('pending', 'Pending'), ('overdue', 'Overdue')],
+        ),
+        if (_view == 'received') ...[
+          const SizedBox(height: 12),
+          HmSearchField(hint: 'Search name, room or amount', onChanged: (v) => setState(() {
+                _q = v;
+                _page = 1;
+              })),
+          const SizedBox(height: 12),
+          HmChips<String>(
+            value: _method,
+            onChanged: (v) => setState(() {
+              _method = v;
+              _page = 1;
+            }),
+            options: [
+              ('all', 'All methods', null),
+              ('upi', 'UPI', null),
+              ('cash', 'Cash', null),
+              ('bank_transfer', 'Bank', null),
+              ('card', 'Card', null),
+              ('other', 'Other', null),
+            ],
+          ),
+        ] else
+          const SizedBox(height: 12),
+        list,
+      ],
+    );
+  }
+
+  Widget _received(BuildContext context, MonthFin f) {
+    final c = context.c;
+    var ps = f.items.where(isPaid).toList();
+    if (_method == 'other') {
+      ps = ps.where((p) => !const {'upi', 'cash', 'bank_transfer', 'card'}.contains(p.paymentMethod)).toList();
+    } else if (_method != 'all') {
+      ps = ps.where((p) => p.paymentMethod == _method).toList();
+    }
+    final q = _q.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      ps = ps.where((p) => p.tenantName.toLowerCase().contains(q) || p.roomNumber.toLowerCase().contains(q) || p.id.toLowerCase().contains(q) || p.amount.toStringAsFixed(0).contains(q)).toList();
+    }
+    if (_range == '7') {
+      final cut = DateTime.now().subtract(const Duration(days: 7));
+      ps = ps.where((p) => (paymentWhen(p) ?? DateTime(0)).isAfter(cut)).toList();
+    }
+    ps.sort((a, b) => (paymentWhen(b) ?? DateTime(0)).compareTo(paymentWhen(a) ?? DateTime(0)));
+    if (ps.isEmpty) {
+      return q.isNotEmpty
+          ? EmptyCard(kind: 'search', title: 'No matching payments', message: 'No payments match “$_q”.')
+          : EmptyCard(
+              kind: 'pay',
+              title: 'No payments yet',
+              message: 'Payments you record will show up here with a receipt.',
+              action: HmButton(label: 'Record payment', size: BtnSize.sm, onTap: () => recordPaymentFlow(context)),
+            );
+    }
+    final shown = ps.take(_page * _per).toList();
+    final today = DateTime.now();
+    final groups = <String, List<Payment>>{};
+    for (final p in shown) {
+      final d = paymentWhen(p);
+      String k;
+      if (d == null) {
+        k = 'Undated';
+      } else {
+        final dd = DateTime(d.year, d.month, d.day);
+        final diff = DateTime(today.year, today.month, today.day).difference(dd).inDays;
+        k = diff == 0 ? 'Today' : diff == 1 ? 'Yesterday' : '${kDays[d.weekday - 1].substring(0, 3)}, ${dfmt(d)}';
+      }
+      (groups[k] ??= []).add(p);
+    }
+    final total = ps.fold(0.0, (s, p) => s + p.amount);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final e in groups.entries) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+          child: Row(children: [
+            Expanded(child: Text(e.key.toUpperCase(), style: T.label(context))),
+            Text(inr(e.value.fold(0.0, (s, p) => s + p.amount)), style: hmText(12, color: c.text2, tabular: true)),
+          ]),
+        ),
+        HmList(children: [for (final p in e.value) PayRow(payment: p)]),
+      ],
+      if (ps.length > shown.length) ...[
+        const SizedBox(height: 12),
+        HmButton(
+          label: 'Load more',
+          kind: BtnKind.ghost,
+          block: true,
+          labelWidget: Text.rich(TextSpan(children: [
+            const TextSpan(text: 'Load more '),
+            TextSpan(text: '(${ps.length - shown.length} older)', style: TextStyle(color: c.text2)),
+          ])),
+          onTap: () => setState(() => _page++),
+        ),
+      ] else
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Text('${plural(ps.length, 'payment')} · ${inr(total)}', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
+        ),
+    ]);
+  }
+
+  Widget _unpaid(BuildContext context, MonthFin f, List<Tenant> tenants) {
+    final c = context.c;
+    var ps = f.items.where((p) => !isPaid(p)).toList();
+    if (_view == 'overdue') ps = ps.where(isOverdue).toList();
+    ps.sort((a, b) => (paymentDue(a) ?? DateTime(0)).compareTo(paymentDue(b) ?? DateTime(0)));
+    if (ps.isEmpty) {
+      return EmptyCard(kind: 'ok', title: _view == 'overdue' ? 'No overdue rent' : 'Everyone has paid', message: 'Great work — there’s nothing to collect in this view.');
+    }
+    final total = ps.fold(0.0, (s, p) => s + p.amount);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+        child: Text('${plural(ps.length, 'due')} · ${inr(total)} to collect${ps.any((p) => _tenantFor(p, tenants) != null) ? ' · swipe left to record' : ''}', style: T.xs(context, color: c.text2)),
+      ),
+      HmList(children: [
+        for (final p in ps)
+          Builder(builder: (context) {
+            final t = _tenantFor(p, tenants);
+            final row = PayRow(payment: p);
+            if (t == null) return row;
+            return SwipeRow(actions: [
+              SwipeAction(icon: 'rupee', label: 'Paid', color: SwipeAction.green, onTap: () {
+                closeSwipes();
+                recordPaymentFlow(context, tenant: t);
+              }),
+            ], child: row);
+          }),
+      ]),
+    ]);
   }
 }

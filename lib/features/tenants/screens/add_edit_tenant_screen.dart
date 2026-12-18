@@ -1,21 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/tenant.dart';
+import '../../../shared/ui/ui.dart';
+import 'tenant_detail_screen.dart' show kIdProofTypes;
 
-const _idProofTypes = {
-  'aadhaar': 'Aadhaar Card',
-  'pan': 'PAN Card',
-  'passport': 'Passport',
-  'voter_id': 'Voter ID',
-  'driving_license': 'Driving License',
-  'college_id': 'College ID',
-  'company_id': 'Company ID',
-  'selfie': 'Selfie with Aadhaar',
-};
-
+/// `SCREENS.tenantForm` — add (modal) or edit a tenant. Same fields,
+/// validation and repository calls as before; only the presentation changed.
 class AddEditTenantScreen extends ConsumerStatefulWidget {
   const AddEditTenantScreen({super.key, this.tenant});
 
@@ -27,17 +21,19 @@ class AddEditTenantScreen extends ConsumerStatefulWidget {
 }
 
 class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
-  final _formKey = GlobalKey<FormState>();
   late final _firstName = TextEditingController(text: _firstNameOf(widget.tenant?.name));
   late final _lastName = TextEditingController(text: _lastNameOf(widget.tenant?.name));
   late final _email = TextEditingController(text: widget.tenant?.email ?? '');
-  late final _phone = TextEditingController(text: widget.tenant?.phone ?? '');
+  late final _phone = TextEditingController(text: IndianPhone.local(widget.tenant?.phone));
   late final _password = TextEditingController();
   late final _emergencyName = TextEditingController(text: widget.tenant?.emergencyContactName ?? '');
-  late final _emergencyPhone = TextEditingController(text: widget.tenant?.emergencyContactPhone ?? '');
+  late final _emergencyPhone = TextEditingController(text: IndianPhone.local(widget.tenant?.emergencyContactPhone));
   late final _address = TextEditingController(text: widget.tenant?.permanentAddress ?? '');
   String? _idProofType;
   bool _saving = false;
+  bool _showPw = false;
+  Map<String, String> _errors = {};
+  String? _serverError;
 
   bool get _isEdit => widget.tenant != null;
 
@@ -64,10 +60,34 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
     super.dispose();
   }
 
+  Map<String, String> _validate() {
+    final e = <String, String>{};
+    if (_firstName.text.trim().isEmpty) e['first'] = 'First name is required';
+    if (_lastName.text.trim().isEmpty) e['last'] = 'Last name is required';
+    if (!_email.text.contains('@')) e['email'] = 'Enter a valid email';
+    final phoneErr = IndianPhone.validate(_phone.text, required: false);
+    if (phoneErr != null) e['phone'] = phoneErr;
+    final emergencyErr = IndianPhone.validate(_emergencyPhone.text, required: false);
+    if (emergencyErr != null) e['emergencyPhone'] = emergencyErr;
+    final pw = _password.text;
+    if (!_isEdit && pw.trim().length < 6) e['password'] = 'Password needs at least 6 characters';
+    if (_isEdit && pw.isNotEmpty && pw.trim().length < 6) e['password'] = 'Password needs at least 6 characters';
+    return e;
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    final providers = context.providers;
+    FocusScope.of(context).unfocus();
+    final errs = _validate();
+    setState(() {
+      _errors = errs;
+      _serverError = null;
+    });
+    if (errs.isNotEmpty) return;
 
     setState(() => _saving = true);
+    final nav = Navigator.of(context);
+    String? opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     try {
       final repo = ref.read(tenantRepositoryProvider);
       if (_isEdit) {
@@ -76,12 +96,12 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           email: _email.text.trim(),
           firstName: _firstName.text.trim(),
           lastName: _lastName.text.trim(),
-          phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+          phone: IndianPhone.e164(_phone.text),
           idProofType: _idProofType,
-          emergencyContactName: _emergencyName.text.trim().isEmpty ? null : _emergencyName.text.trim(),
-          emergencyContactPhone: _emergencyPhone.text.trim().isEmpty ? null : _emergencyPhone.text.trim(),
-          permanentAddress: _address.text.trim().isEmpty ? null : _address.text.trim(),
-          password: _password.text.trim().isEmpty ? null : _password.text.trim(),
+          emergencyContactName: opt(_emergencyName),
+          emergencyContactPhone: IndianPhone.e164(_emergencyPhone.text),
+          permanentAddress: opt(_address),
+          password: opt(_password),
         );
       } else {
         await repo.create(
@@ -89,106 +109,123 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           firstName: _firstName.text.trim(),
           lastName: _lastName.text.trim(),
           password: _password.text.trim(),
-          phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+          phone: IndianPhone.e164(_phone.text),
           idProofType: _idProofType,
-          emergencyContactName: _emergencyName.text.trim().isEmpty ? null : _emergencyName.text.trim(),
-          emergencyContactPhone: _emergencyPhone.text.trim().isEmpty ? null : _emergencyPhone.text.trim(),
-          permanentAddress: _address.text.trim().isEmpty ? null : _address.text.trim(),
+          emergencyContactName: opt(_emergencyName),
+          emergencyContactPhone: IndianPhone.e164(_emergencyPhone.text),
+          permanentAddress: opt(_address),
         );
       }
-      ref.invalidate(tenantsProvider);
+      providers.invalidate(tenantsProvider);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      final name = '${_firstName.text.trim()} ${_lastName.text.trim()}';
+      nav.pop(true);
+      if (!_isEdit && nav.mounted) showToast(nav.context, '$name added');
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      setState(() => _serverError = e.displayMessage);
+      showToast(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
+  Future<void> _pickIdProof() async {
+    final v = await showHmSheet<String?>(
+      context,
+      title: 'ID proof type',
+      builder: (ctx) => HmList(inSheet: true, inset: 14, children: [
+        for (final e in kIdProofTypes.entries)
+          HmCheckRow(
+            radio: true,
+            checked: _idProofType == e.key,
+            onTap: () => Navigator.of(ctx).pop(e.key),
+            child: Text(e.value, style: hmText(15, w: 600, color: ctx.c.text)),
+          ),
+      ]),
+    );
+    if (v != null && mounted) setState(() => _idProofType = v);
+  }
+
+  void _clear(String k) {
+    if (_errors.containsKey(k)) setState(() => _errors = {..._errors}..remove(k));
+  }
+
+  Widget _field(String key, Widget field) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        field,
+        if (_errors[key] != null) FieldError(_errors[key]!),
+      ]);
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit Tenant' : 'Add Tenant')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _firstName,
-              decoration: const InputDecoration(labelText: 'First name'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _lastName,
-              decoration: const InputDecoration(labelText: 'Last name'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email'),
-              validator: (v) => (v ?? '').contains('@') ? null : 'Enter a valid email',
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Phone (optional)'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _password,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: _isEdit ? 'New password (leave blank to keep current)' : 'Password',
-              ),
-              validator: (v) {
-                if (!_isEdit && (v ?? '').trim().length < 6) return 'At least 6 characters';
-                if (_isEdit && (v ?? '').isNotEmpty && v!.trim().length < 6) return 'At least 6 characters';
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _idProofType,
-              decoration: const InputDecoration(labelText: 'ID proof type (optional)'),
-              items: _idProofTypes.entries
-                  .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
-                  .toList(),
-              onChanged: (v) => setState(() => _idProofType = v),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _emergencyName,
-              decoration: const InputDecoration(labelText: 'Emergency contact name (optional)'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _emergencyPhone,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Emergency contact phone (optional)'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _address,
-              maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Permanent address (optional)'),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _saving ? null : _submit,
-              child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Text(_isEdit ? 'Save Changes' : 'Add Tenant'),
-            ),
-          ],
-        ),
+    final c = context.c;
+    return HmScreen(
+      title: _isEdit ? 'Edit tenant' : 'Add tenant',
+      subtitle: Text(_isEdit ? widget.tenant!.name : 'Check in a new resident · 4 sections'),
+      modal: !_isEdit,
+      hideTabBar: true,
+      backLabel: _isEdit ? 'Back' : 'Cancel',
+      sticky: HmButton(
+        label: _isEdit ? 'Save changes' : 'Add tenant',
+        block: true,
+        loading: _saving,
+        loadingLabel: 'Saving…',
+        onTap: _saving ? null : _submit,
       ),
+      children: [
+        FormSection(top: 4, label: '1 · Personal details', children: [
+          FieldGrid(
+            left: _field('first', HmField(label: 'First name *', controller: _firstName, hint: 'e.g. Aarav', error: _errors['first'] != null, textCapitalization: TextCapitalization.words, onChanged: (_) => _clear('first'))),
+            right: _field('last', HmField(label: 'Last name *', controller: _lastName, hint: 'e.g. Shah', error: _errors['last'] != null, textCapitalization: TextCapitalization.words, onChanged: (_) => _clear('last'))),
+          ),
+          HmPhoneField(controller: _phone, hint: '98765 43210', errorText: _errors['phone'], onChanged: (_) => _clear('phone')),
+          _field('email', HmField(label: 'Email *', controller: _email, hint: 'name@mail.com', keyboardType: TextInputType.emailAddress, icon: 'mail', error: _errors['email'] != null, onChanged: (_) => _clear('email'))),
+        ]),
+        FormSection(label: '2 · App login', children: [
+          _field(
+            'password',
+            HmField(
+              label: _isEdit ? 'New password' : 'Password *',
+              controller: _password,
+              hint: _isEdit ? 'Leave blank to keep current' : 'At least 6 characters',
+              obscure: !_showPw,
+              icon: 'lock',
+              error: _errors['password'] != null,
+              onChanged: (_) => _clear('password'),
+              suffix: HmIconButton(icon: 'eye', size: 40, iconSize: 18, color: _showPw ? c.primary : c.text2, onTap: () => setState(() => _showPw = !_showPw), semanticLabel: _showPw ? 'Hide password' : 'Show password'),
+            ),
+          ),
+          if (!_isEdit) const FieldHint('The tenant signs in to the tenant app with their email and this password.'),
+        ]),
+        FormSection(label: '3 · Emergency contact', children: [
+          HmField(label: 'Contact name', controller: _emergencyName, hint: 'e.g. Mahesh Shah', textCapitalization: TextCapitalization.words),
+          HmPhoneField(label: 'Contact mobile', controller: _emergencyPhone, errorText: _errors['emergencyPhone'], onChanged: (_) => _clear('emergencyPhone')),
+        ]),
+        FormSection(label: '4 · KYC & address', children: [
+          HmSelectField(label: 'ID proof type', value: _idProofType == null ? null : (kIdProofTypes[_idProofType] ?? _idProofType), placeholder: 'Choose a document type', onTap: _pickIdProof),
+          HmField(label: 'Permanent address', controller: _address, hint: 'House, street, city', maxLines: 3, minLines: 2),
+          const FieldHint('Tenants upload their KYC documents from the tenant app. Verify them under KYC.'),
+        ]),
+        if (_errors.isNotEmpty || _serverError != null) ...[
+          const SizedBox(height: 16),
+          HmCard(
+            border: Border.all(color: c.dangerFill, width: 1.5),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                HmIcon('alert', size: 18, sw: 2, color: c.danger),
+                const SizedBox(width: 8),
+                Text(_errors.isNotEmpty ? 'Please fix ${plural(_errors.length, 'field')}' : 'Couldn’t save', style: hmText(15, w: 600, color: c.danger)),
+              ]),
+              const SizedBox(height: 8),
+              for (final m in _errors.isNotEmpty ? _errors.values : [_serverError!])
+                Padding(
+                  padding: const EdgeInsets.only(left: 6, top: 2),
+                  child: Text('•  $m', style: T.small(context, color: c.text2)),
+                ),
+            ]),
+          ),
+        ],
+      ],
     );
   }
 }
