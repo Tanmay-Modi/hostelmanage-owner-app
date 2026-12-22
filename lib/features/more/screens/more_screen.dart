@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -38,7 +40,7 @@ import '../../staff/screens/staff_screen.dart';
 import '../../subscription/screens/subscription_screen.dart';
 import '../../support_tickets/screens/support_tickets_screen.dart';
 import '../../tenants/screens/add_edit_tenant_screen.dart';
-import '../../tenants/screens/tenants_screen.dart' show tenantIsActive;
+import '../../tenants/screens/tenants_screen.dart' show TenantsScreen, tenantIsActive;
 import '../../visitor_requests/screens/visitor_requests_screen.dart';
 
 /// Shared sign-out flow (`A.logout`): confirm, then clear the session.
@@ -126,7 +128,7 @@ class MoreScreen extends ConsumerWidget {
               sub: beds == null ? null : '${beds.where((b) => (b.status ?? '') == 'available').length} beds available'),
         ]),
         ...group('Tenant management', [
-          item('users', Tone.indigo, 'Tenants', () => HmShell.go(HmShell.tenants), sub: tenants == null ? null : '${tenants.where(tenantIsActive).length} active'),
+          item('users', Tone.indigo, 'Tenants', () => go(const TenantsScreen()), sub: tenants == null ? null : '${tenants.where(tenantIsActive).length} active'),
           item('idcard', Tone.amber, 'KYC documents', () => go(const KycScreen()),
               sub: kyc == null ? null : '${kyc.where((k) => k.overallStatus == 'pending' || k.overallStatus == 'submitted').length} pending'),
           item('userPlus', Tone.green, 'Check-in', () => go(const AddEditTenantScreen(), form: true), sub: 'Add a new tenant'),
@@ -165,7 +167,7 @@ class MoreScreen extends ConsumerWidget {
           item('sparkle', Tone.amber, 'Reviews', () => go(const ReviewsScreen(), form: true)),
           item('image', Tone.violet, 'Gallery', () => go(const GalleryScreen(), form: true)),
           item('calendar', Tone.teal, 'Calendar', () => go(const CalendarScreen(), form: true)),
-          item('card', Tone.indigo, 'Subscription', () => go(const SubscriptionScreen(), form: true)),
+          if (!Platform.isIOS) item('card', Tone.indigo, 'Subscription', () => go(const SubscriptionScreen(), form: true)),
         ]),
         const SizedBox(height: 20),
         HmButton(label: 'Sign out', icon: 'logout', kind: BtnKind.danger, block: true, onTap: () => confirmSignOut(context, ref)),

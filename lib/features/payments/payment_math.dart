@@ -16,7 +16,7 @@ DateTime? paymentMonth(Payment p) {
   return d == null ? null : DateTime(d.year, d.month);
 }
 
-bool isPaid(Payment p) => p.status == 'paid';
+bool isPaid(Payment p) => p.status == 'paid' || p.status == 'waived' || p.status == 'refunded';
 
 bool isOverdue(Payment p, {DateTime? today}) {
   if (isPaid(p)) return false;
@@ -32,6 +32,7 @@ String payState(Payment p) => isPaid(p) ? 'paid' : (isOverdue(p) ? 'overdue' : '
 class MonthFin {
   MonthFin(this.month, Iterable<Payment> all) {
     for (final p in all) {
+      if (p.status == 'rejected') continue;
       final m = paymentMonth(p);
       if (m == null || m.year != month.year || m.month != month.month) continue;
       items.add(p);
@@ -78,7 +79,7 @@ class TenantRent {
   TenantRent(this.payments);
   final List<Payment> payments;
 
-  List<Payment> get unpaid => payments.where((p) => !isPaid(p)).toList();
+  List<Payment> get unpaid => payments.where((p) => p.status != 'rejected' && !isPaid(p)).toList();
   double get balance => unpaid.fold(0.0, (s, p) => s + p.amount);
   double get totalPaid => payments.where(isPaid).fold(0.0, (s, p) => s + p.amount);
 

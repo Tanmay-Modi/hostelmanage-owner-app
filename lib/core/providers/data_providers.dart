@@ -114,22 +114,30 @@ final searchRepositoryProvider = Provider<SearchRepository>((ref) => SearchRepos
 final ownerGatePassScanRepositoryProvider =
     Provider<OwnerGatePassScanRepository>((ref) => OwnerGatePassScanRepository(ref.watch(apiClientProvider)));
 
-/// `/pg/tenants` covers all of the owner's hostels and carries no property
-/// id, so a tenant is placed by their booking's room number among the
-/// selected hostel's rooms. Tenants without a booking show in every hostel.
+/// Room numbers can repeat across properties.
 final tenantsProvider = FutureProvider.autoDispose((ref) async {
-  final all = await ref.watch(tenantRepositoryProvider).list();
-  final rooms = await ref.watch(roomsProvider.future);
-  final roomNumbers = {for (final r in rooms) r.roomNumber};
-  return all.where((t) => t.activeBooking == null || roomNumbers.contains(t.activeBooking!.roomNumber)).toList();
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  final repo = ref.watch(tenantRepositoryProvider);
+  if (propertyId == null) return repo.list();
+  try {
+    return await repo.listByProperty(propertyId);
+  } catch (_) {
+    final all = await repo.list();
+    if (all.isNotEmpty && all.every((t) => t.propertyId == null)) rethrow;
+    return all.where((t) => t.propertyId == propertyId).toList();
+  }
 });
 
 /// Rooms of the selected hostel (`/pg/rooms` returns every hostel's rooms).
 final roomsProvider = FutureProvider.autoDispose((ref) async {
-  final all = await ref.watch(roomRepositoryProvider).list();
   final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
-  if (propertyId == null) return all;
-  return all.where((r) => r.propertyId == null || r.propertyId == propertyId).toList();
+  if (propertyId == null) return ref.watch(roomRepositoryProvider).list();
+  try {
+    return await ref.watch(roomRepositoryProvider).listByProperty(propertyId);
+  } catch (_) {
+    final all = await ref.watch(roomRepositoryProvider).list();
+    return all.where((r) => r.propertyId == null || r.propertyId == propertyId).toList();
+  }
 });
 
 /// Payments of the selected hostel.

@@ -35,6 +35,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
     final room = await ref.read(_roomDetailProvider(widget.roomId).future);
     if (!mounted) return;
     final providers = context.providers;
+    final allBeds = ref.read(bedsProvider).valueOrNull ?? const <Bed>[];
+    final currentBeds = bedsOf(room, allBeds);
+    String? bedMsg;
     final saved = await showRoomFormDialog(context, existing: room, onSubmit: (result) async {
       await providers.read(roomRepositoryProvider).update(
             id: widget.roomId,
@@ -47,10 +50,30 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
             description: result.description,
             isAc: result.isAc,
           );
+      final expectedBeds = switch (result.type) { 'single' => 1, 'double' => 2, 'triple' => 3, _ => 4 };
+      final missing = expectedBeds - currentBeds.length;
+      if (missing > 0) {
+        try {
+          final bedRepo = providers.read(bedRepositoryProvider);
+          final existingCodes = currentBeds.map((b) => b.bedCode).toSet();
+          final letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+          var created = 0;
+          for (var i = 0; i < letters.length && created < missing; i++) {
+            final code = '${result.roomNumber}-${letters[i]}';
+            if (!existingCodes.contains(code)) {
+              await bedRepo.create(roomId: widget.roomId, bedCode: code);
+              created++;
+            }
+          }
+          bedMsg = '$created bed${created > 1 ? 's' : ''} added';
+        } catch (_) {
+          bedMsg = 'Room saved but could not add beds';
+        }
+      }
     });
     if (!saved || !mounted) return;
     _refresh();
-    showToast(context, 'Room updated');
+    showToast(context, bedMsg != null ? 'Room updated · $bedMsg' : 'Room updated');
   }
 
   Future<void> _setMaintenance() async {

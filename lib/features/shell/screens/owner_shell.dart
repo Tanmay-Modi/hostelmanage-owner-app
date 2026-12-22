@@ -21,7 +21,7 @@ class _TabDef {
 
 final _tabs = <_TabDef>[
   _TabDef('Home', 'home', () => const DashboardScreen()),
-  _TabDef('Tenants', 'users', () => const TenantsScreen()),
+  _TabDef('Rooms', 'door', () => const RoomsScreen()),
   _TabDef('Payments', 'wallet', () => const PaymentsScreen()),
   _TabDef('More', 'grid', () => const MoreScreen()),
 ];
@@ -33,7 +33,7 @@ class HmShell {
   static final ValueNotifier<int> tab = ValueNotifier<int>(0);
   static ValueNotifier<int> get reselect => hmTabReselect;
   static void go(int index) => tab.value = index;
-  static const home = 0, tenants = 1, payments = 2, more = 3;
+  static const home = 0, rooms = 1, payments = 2, more = 3;
 }
 
 /// Prototype app shell: one navigation stack for the current tab (switching
@@ -74,6 +74,11 @@ class _OwnerShellState extends ConsumerState<OwnerShell> {
   }
 
   void _switch(int i, {bool force = false}) {
+    if (i == HmShell.rooms) {
+      ref.invalidate(roomsProvider);
+      ref.invalidate(bedsProvider);
+      ref.invalidate(availableBedsProvider);
+    }
     closeSwipes();
     final nav = _navKey.currentState;
     if (!force && i == _index) {
@@ -266,7 +271,7 @@ class _BottomBar extends StatelessWidget {
       child: Row(
         children: [
           tab(HmShell.home),
-          tab(HmShell.tenants),
+          tab(HmShell.rooms),
           // The slot under the raised button opens the sheet too.
           Expanded(
             child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onCreate),

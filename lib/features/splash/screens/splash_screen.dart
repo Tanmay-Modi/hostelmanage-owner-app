@@ -22,6 +22,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
   bool _minElapsed = false;
   bool _navigated = false;
   Timer? _hold;
+  Timer? _fallback;
 
   @override
   void initState() {
@@ -31,11 +32,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       _minElapsed = true;
       _route(ref.read(sessionControllerProvider));
     });
+    // If still on splash after 6 seconds, force to login
+    _fallback = Timer(const Duration(seconds: 6), () {
+      if (!mounted || _navigated) return;
+      _navigated = true;
+      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.phoneLogin, (route) => false);
+    });
   }
 
   @override
   void dispose() {
     _hold?.cancel();
+    _fallback?.cancel();
     _c.dispose();
     super.dispose();
   }

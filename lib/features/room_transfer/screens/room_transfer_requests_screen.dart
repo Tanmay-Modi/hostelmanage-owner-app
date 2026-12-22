@@ -51,6 +51,9 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
       await ref.read(roomTransferRepositoryProvider).approve(request.id, bedId);
       providers.invalidate(roomTransferRequestsProvider);
       providers.invalidate(availableBedsProvider);
+      providers.invalidate(bedsProvider);
+      providers.invalidate(roomsProvider);
+      providers.invalidate(tenantsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));

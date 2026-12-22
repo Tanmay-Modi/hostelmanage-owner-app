@@ -55,7 +55,11 @@ class _RoomFormScreenState extends State<_RoomFormScreen> {
   late final _depositController = TextEditingController(text: widget.existing?.securityDeposit?.toStringAsFixed(0) ?? '');
   late final _floorController = TextEditingController(text: widget.existing?.floor?.toString() ?? '');
   late final _descriptionController = TextEditingController(text: widget.existing?.description ?? '');
-  late String _type = roomTypes.containsKey(widget.existing?.type) ? widget.existing!.type : 'single';
+  late String _type = roomTypes.containsKey(widget.existing?.type)
+      ? widget.existing!.type
+      : widget.existing?.type == 'sharing'
+          ? 'double'
+          : 'single';
   late bool _isAc = widget.existing?.isAc ?? false;
   String? _err;
   String? _bad;

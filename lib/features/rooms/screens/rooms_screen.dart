@@ -22,7 +22,15 @@ Future<void> createRoomFlow(BuildContext context) async {
   final saved = await showRoomFormDialog(context, onSubmit: (result) async {
     final propertyId = await container.read(myFirstPropertyIdProvider.future);
     if (propertyId == null) throw const ApiException(message: 'Add a hostel before adding rooms.');
-    await container.read(roomRepositoryProvider).create(
+    if (result.floor != null) {
+      final floors = await container.read(floorRepositoryProvider).list();
+      final exists = floors.any((f) => f.floorNumber == result.floor);
+      if (!exists) {
+        final label = result.floor == 0 ? 'Ground Floor' : 'Floor ${result.floor}';
+        await container.read(floorRepositoryProvider).create(floorNumber: result.floor!, label: label);
+      }
+    }
+    final room = await container.read(roomRepositoryProvider).create(
           propertyId: propertyId,
           roomNumber: result.roomNumber,
           type: result.type,
@@ -32,11 +40,18 @@ Future<void> createRoomFlow(BuildContext context) async {
           description: result.description,
           isAc: result.isAc,
         );
+    final bedCount = switch (result.type) { 'single' => 1, 'double' => 2, 'triple' => 3, _ => 4 };
+    await container.read(bedRepositoryProvider).bulkCreate(
+          roomId: room.id,
+          bedCodePrefix: '${result.roomNumber}-',
+          count: bedCount,
+        );
     added = result.roomNumber;
     container.invalidate(roomsProvider);
     container.invalidate(bedsProvider);
+    container.invalidate(floorsProvider);
   });
-  if (saved && context.mounted) showToast(context, 'Room $added added');
+  if (saved && context.mounted) showToast(context, 'Room $added added with beds');
 }
 
 String floorLabel(int? f) => f == null ? 'No floor set' : (f == 0 ? 'Ground floor' : 'Floor $f');
@@ -53,6 +68,26 @@ class RoomsScreen extends ConsumerStatefulWidget {
 }
 
 class _RoomsScreenState extends ConsumerState<RoomsScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refreshInventory);
+  }
+
+  void _refreshInventory() {
+    ref.invalidate(roomsProvider);
+    ref.invalidate(bedsProvider);
+    ref.invalidate(availableBedsProvider);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   String _view = 'all';
   int? _floor; // null = all
   bool _allFloors = true;
@@ -93,7 +128,28 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
         ),
       ];
     } else {
+      final totalBeds = beds.length;
+      final occBeds = beds.where((b) => b.status == 'occupied').length;
+      final mntBeds = beds.where((b) => b.status == 'maintenance').length;
       body = [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(20), boxShadow: c.sh1),
+          child: Row(children: [
+            _Stat(label: 'Rooms', value: '${all.length}', color: c.text),
+            _StatDivider(color: c.border),
+            _Stat(label: 'Beds', value: '$totalBeds', color: c.text),
+            _StatDivider(color: c.border),
+            _Stat(label: 'Occupied', value: '$occBeds', color: c.success),
+            _StatDivider(color: c.border),
+            _Stat(label: 'Available', value: '$vac', color: c.primary),
+            if (mntBeds > 0) ...[
+              _StatDivider(color: c.border),
+              _Stat(label: 'Maint.', value: '$mntBeds', color: c.warning),
+            ],
+          ]),
+        ),
+        const SizedBox(height: 14),
         HmChips<String>(
           value: _view,
           onChanged: (v) => setState(() => _view = v),
@@ -187,13 +243,46 @@ class _RoomCard extends ConsumerWidget {
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: Text('$occ/$cap · ${room.typeLabel}', maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(12, w: 600, color: c.text2))),
-              const SizedBox(width: 8),
+              Expanded(child: Text('$occ/$cap occupied · ${room.typeLabel}', maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(12, w: 600, color: c.text2))),
+            ]),
+            const SizedBox(height: 4),
+            Row(children: [
+              if (cap - occ > 0)
+                Text('${cap - occ} bed${cap - occ > 1 ? 's' : ''} free', style: hmText(12, w: 700, color: c.primary))
+              else
+                Text('Full', style: hmText(12, w: 700, color: c.success)),
+              const Spacer(),
               Text(inrS(room.monthlyRent), style: hmText(12, w: 700, color: c.text, tabular: true)),
             ]),
           ]),
         ),
       ),
     );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value, required this.color});
+  final String label;
+  final String value;
+  final Color color;
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(children: [
+        Text(value, style: hmText(22, w: 800, color: color, tabular: true)),
+        const SizedBox(height: 2),
+        Text(label, style: T.xs(context, color: context.c.text2)),
+      ]),
+    );
+  }
+}
+
+class _StatDivider extends StatelessWidget {
+  const _StatDivider({required this.color});
+  final Color color;
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 1, height: 32, color: color);
   }
 }

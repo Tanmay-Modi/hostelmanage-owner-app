@@ -25,6 +25,10 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
     try {
       await ref.read(moveOutRepositoryProvider).approve(id);
       providers.invalidate(moveOutRequestsProvider);
+      providers.invalidate(bedsProvider);
+      providers.invalidate(roomsProvider);
+      providers.invalidate(tenantsProvider);
+      providers.invalidate(availableBedsProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));

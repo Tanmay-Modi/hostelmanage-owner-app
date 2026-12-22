@@ -7,9 +7,18 @@ class PaymentRepository {
   final ApiClient _client;
 
   Future<List<Payment>> listByProperty(String propertyId) async {
-    final body = await _client.get('/pg/payments/property/$propertyId');
-    final data = (body['data'] as List?) ?? const [];
-    return data.map((e) => Payment.fromJson(e as Map<String, dynamic>)).toList();
+    final all = <Payment>[];
+    var page = 1;
+    while (true) {
+      final body = await _client.get('/pg/payments/property/$propertyId', queryParameters: {'page': '$page', 'per_page': '200'});
+      final data = (body['data'] as List?) ?? const [];
+      all.addAll(data.map((e) => Payment.fromJson(e as Map<String, dynamic>)));
+      final pagination = body['pagination'] as Map?;
+      final total = (pagination?['total'] as num? ?? body['total'] as num?)?.toInt() ?? data.length;
+      if (all.length >= total || data.isEmpty) break;
+      page++;
+    }
+    return all;
   }
 
   Future<Map<String, dynamic>> create({
@@ -37,8 +46,11 @@ class PaymentRepository {
     return body['data'] as Map<String, dynamic>? ?? {};
   }
 
-  Future<Map<String, dynamic>> remind(String propertyId) async {
-    final body = await _client.post('/pg/payments/remind', data: {'property_id': propertyId});
+  Future<Map<String, dynamic>> remind(String propertyId, {String? tenantId}) async {
+    final body = await _client.post('/pg/payments/remind', data: {
+      'property_id': propertyId,
+      if (tenantId != null) 'tenant_id': tenantId,
+    });
     return body['data'] as Map<String, dynamic>? ?? {};
   }
 }

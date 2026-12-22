@@ -14,11 +14,11 @@ import '../../move_out/screens/move_outs_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../payments/payment_math.dart';
 import '../../payments/widgets/payment_flows.dart';
+import '../../shell/screens/owner_shell.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../reports/screens/reports_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
 import '../../search/screens/search_screen.dart';
-import '../../shell/screens/owner_shell.dart';
 import '../../staff/screens/staff_screen.dart';
 import '../../tenants/screens/add_edit_tenant_screen.dart';
 

@@ -59,29 +59,29 @@ class SessionController extends StateNotifier<AuthState> {
 
   Future<void> _bootstrap() async {
     final storage = _ref.read(sessionStorageProvider);
-    final token = await storage.readToken();
-    final cachedOwner = await storage.readOwnerJson();
-    if (token == null || cachedOwner == null) {
-      state = AuthState.unauthenticated;
-      return;
-    }
-
-    final session = OwnerSession.fromJson(cachedOwner);
-
     try {
-      // There's no dedicated `/api/pg/me` — listing properties doubles as
-      // the "is this token still valid" check.
-      await _ref.read(propertyRepositoryProvider).listMyProperties();
-      state = AuthState(status: AuthStatus.authenticated, session: session);
-    } on ApiException catch (e) {
-      if (e.isAuthError) {
-        await storage.clear();
+      final token = await storage.readToken();
+      final cachedOwner = await storage.readOwnerJson();
+      if (token == null || cachedOwner == null) {
         state = AuthState.unauthenticated;
-      } else {
-        state = AuthState.offline;
+        return;
+      }
+
+      final session = OwnerSession.fromJson(cachedOwner);
+
+      try {
+        await _ref.read(propertyRepositoryProvider).listMyProperties();
+        state = AuthState(status: AuthStatus.authenticated, session: session);
+      } on ApiException catch (e) {
+        if (e.isAuthError) {
+          await storage.clear();
+          state = AuthState.unauthenticated;
+        } else {
+          state = AuthState.offline;
+        }
       }
     } catch (_) {
-      state = AuthState.offline;
+      state = AuthState.unauthenticated;
     }
   }
 

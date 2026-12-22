@@ -25,6 +25,7 @@ class Tenant {
     required this.kycStatus,
     required this.createdAt,
     this.activeBooking,
+    this.propertyId,
     this.dateOfBirth,
     this.idProofType,
     this.idProofNumber,
@@ -35,6 +36,7 @@ class Tenant {
 
   factory Tenant.fromJson(Map<String, dynamic> json) {
     return Tenant(
+      propertyId: (json['active_booking']?['property_id'] ?? json['property_id']) as String?,
       id: json['id'] as String,
       name: json['name'] as String? ?? '',
       email: json['email'] as String? ?? '',
@@ -57,6 +59,7 @@ class Tenant {
 
   final String id;
   final String name;
+  final String? propertyId;
   final String email;
   final String? phone;
   final bool isActive;

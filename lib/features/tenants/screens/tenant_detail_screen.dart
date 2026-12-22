@@ -75,6 +75,45 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
     hmPush(context, CreateInvoiceScreen(bookingId: b.id, tenantName: t.name, suggestedAmount: b.monthlyRent), form: true);
   }
 
+  bool _checkingOut = false;
+
+  Future<void> _checkout(Tenant tenant) async {
+    if (_checkingOut) return;
+    final booking = tenant.activeBooking!;
+    final ok = await confirmDialog(context, title: 'Check out today?',
+        message: 'Confirm that ${tenant.name} has left room ${booking.roomNumber}. This releases the bed. Settle any deposit separately.',
+        ok: 'Check out', icon: 'exit');
+    if (!mounted || ok != true || _checkingOut) return;
+    setState(() => _checkingOut = true);
+    try {
+      await ref.read(bookingRepositoryProvider).checkout(booking.id);
+      if (!mounted) return;
+      ref.invalidate(tenantsProvider);
+      ref.invalidate(roomsProvider);
+      ref.invalidate(bedsProvider);
+      ref.invalidate(availableBedsProvider);
+      ref.invalidate(_tenantDetailProvider(widget.tenantId));
+      showToast(context, 'Checkout recorded');
+    } catch (_) {
+      if (mounted) showToast(context, 'Checkout failed. Refresh and verify the booking.', kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => _checkingOut = false);
+    }
+  }
+
+  Future<void> _sendReminder(Tenant t) async {
+    final ok = await confirmDialog(context, title: 'Send payment reminder?', message: '${t.name} will receive a WhatsApp payment reminder.', ok: 'Send', icon: 'chat');
+    if (ok != true || !mounted) return;
+    try {
+      final propertyId = await ref.read(myFirstPropertyIdProvider.future);
+      if (propertyId == null || !mounted) return;
+      await ref.read(paymentRepositoryProvider).remind(propertyId, tenantId: t.id);
+      if (mounted) showToast(context, 'Reminder sent to ${t.name}');
+    } catch (e) {
+      if (mounted) showToast(context, 'Failed to send reminder', kind: ToastKind.error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(_tenantDetailProvider(widget.tenantId));
@@ -99,6 +138,11 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
           const _HeaderSkeleton()
         else
           ..._body(context, t),
+        if (t != null && t.activeBooking != null && tenantIsActive(t))
+          OutlinedButton(
+            onPressed: _checkingOut ? null : () => _checkout(t),
+            child: Text(_checkingOut ? 'Checking out…' : 'Check out tenant'),
+          ),
       ],
     );
   }
@@ -153,6 +197,8 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
           const SizedBox(width: 6),
           actBtn('receipt', 'Invoice', () => _invoice(t)),
           const SizedBox(width: 6),
+          actBtn('chat', 'Remind', () => _sendReminder(t)),
+          const SizedBox(width: 6),
           actBtn('edit', 'Edit', () => _edit(t)),
         ]),
       ],
@@ -189,7 +235,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(st == 'paid' ? '${kFullMonths[now.month - 1]} paid' : 'Outstanding', style: T.label(context)),
                   const SizedBox(height: 4),
-                  Text(inr(st == 'paid' ? b.monthlyRent : rent.balance), style: T.moneyXl(context, color: st == 'overdue' ? c.danger : null)),
+                  Text(inr(st == 'paid' ? rent.payments.where(isPaid).where((p) { final m = paymentMonth(p); return m != null && m.year == now.year && m.month == now.month; }).fold(0.0, (s, p) => s + p.amount) : rent.balance), style: T.moneyXl(context, color: st == 'overdue' ? c.danger : null)),
                 ]),
               ),
               if (st != 'paid') HmButton(label: 'Record', icon: 'rupee', size: BtnSize.sm, onTap: () => _payment(t)),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../data/models/bed.dart';
 import '../../../data/models/tenant.dart';
 import '../../../shared/ui/ui.dart';
 import 'tenant_detail_screen.dart' show kIdProofTypes;
@@ -30,6 +31,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
   late final _emergencyPhone = TextEditingController(text: IndianPhone.local(widget.tenant?.emergencyContactPhone));
   late final _address = TextEditingController(text: widget.tenant?.permanentAddress ?? '');
   String? _idProofType;
+  Bed? _selectedBed;
   bool _saving = false;
   bool _showPw = false;
   Map<String, String> _errors = {};
@@ -104,7 +106,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           password: opt(_password),
         );
       } else {
-        await repo.create(
+        final tenant = await repo.create(
           email: _email.text.trim(),
           firstName: _firstName.text.trim(),
           lastName: _lastName.text.trim(),
@@ -115,6 +117,9 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           emergencyContactPhone: IndianPhone.e164(_emergencyPhone.text),
           permanentAddress: opt(_address),
         );
+        if (_selectedBed != null) {
+          await ref.read(bedRepositoryProvider).assign(_selectedBed!.id, tenant.id);
+        }
       }
       providers.invalidate(tenantsProvider);
       if (!mounted) return;
@@ -161,7 +166,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
     final c = context.c;
     return HmScreen(
       title: _isEdit ? 'Edit tenant' : 'Add tenant',
-      subtitle: Text(_isEdit ? widget.tenant!.name : 'Check in a new resident · 4 sections'),
+      subtitle: Text(_isEdit ? widget.tenant!.name : 'Check in a new resident · 5 sections'),
       modal: !_isEdit,
       hideTabBar: true,
       backLabel: _isEdit ? 'Back' : 'Cancel',
@@ -181,7 +186,14 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           HmPhoneField(controller: _phone, hint: '98765 43210', errorText: _errors['phone'], onChanged: (_) => _clear('phone')),
           _field('email', HmField(label: 'Email *', controller: _email, hint: 'name@mail.com', keyboardType: TextInputType.emailAddress, icon: 'mail', error: _errors['email'] != null, onChanged: (_) => _clear('email'))),
         ]),
-        FormSection(label: '2 · App login', children: [
+        if (!_isEdit) FormSection(label: '2 · Room assignment', children: [
+          _BedPicker(
+            selected: _selectedBed,
+            onChanged: (bed) => setState(() => _selectedBed = bed),
+          ),
+          const FieldHint('Select a bed to assign the tenant immediately after check-in.'),
+        ]),
+        FormSection(label: _isEdit ? '2 · App login' : '3 · App login', children: [
           _field(
             'password',
             HmField(
@@ -197,11 +209,11 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           ),
           if (!_isEdit) const FieldHint('The tenant signs in to the tenant app with their email and this password.'),
         ]),
-        FormSection(label: '3 · Emergency contact', children: [
+        FormSection(label: _isEdit ? '3 · Emergency contact' : '4 · Emergency contact', children: [
           HmField(label: 'Contact name', controller: _emergencyName, hint: 'e.g. Mahesh Shah', textCapitalization: TextCapitalization.words),
           HmPhoneField(label: 'Contact mobile', controller: _emergencyPhone, errorText: _errors['emergencyPhone'], onChanged: (_) => _clear('emergencyPhone')),
         ]),
-        FormSection(label: '4 · KYC & address', children: [
+        FormSection(label: _isEdit ? '4 · KYC & address' : '5 · KYC & address', children: [
           HmSelectField(label: 'ID proof type', value: _idProofType == null ? null : (kIdProofTypes[_idProofType] ?? _idProofType), placeholder: 'Choose a document type', onTap: _pickIdProof),
           HmField(label: 'Permanent address', controller: _address, hint: 'House, street, city', maxLines: 3, minLines: 2),
           const FieldHint('Tenants upload their KYC documents from the tenant app. Verify them under KYC.'),
@@ -226,6 +238,49 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _BedPicker extends ConsumerWidget {
+  const _BedPicker({required this.selected, required this.onChanged});
+  final Bed? selected;
+  final ValueChanged<Bed?> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final propertyId = ref.watch(myFirstPropertyIdProvider).valueOrNull;
+    if (propertyId == null) return const SizedBox.shrink();
+
+    return HmSelectField(
+      label: 'Assign bed',
+      value: selected == null ? null : 'Room ${selected!.roomNumber} · ${selected!.bedCode} · ${inr(selected!.monthlyRent)}/mo',
+      placeholder: 'Pick an available bed',
+      onTap: () async {
+        final beds = await ref.read(bedRepositoryProvider).listAvailableByProperty(propertyId);
+        if (!context.mounted) return;
+        if (beds.isEmpty) {
+          showToast(context, 'No available beds. Create rooms & beds first.', kind: ToastKind.warn);
+          return;
+        }
+        final pick = await showHmSheet<Bed?>(
+          context,
+          title: 'Available beds',
+          builder: (ctx) => HmList(inSheet: true, inset: 14, children: [
+            for (final b in beds)
+              HmCheckRow(
+                radio: true,
+                checked: selected?.id == b.id,
+                onTap: () => Navigator.of(ctx).pop(b),
+                child: Row(children: [
+                  Expanded(child: Text('Room ${b.roomNumber} · ${b.bedCode}', style: hmText(15, w: 600, color: ctx.c.text))),
+                  Text(inr(b.monthlyRent), style: T.small(context, color: ctx.c.text2)),
+                ]),
+              ),
+          ]),
+        );
+        if (pick != null) onChanged(pick);
+      },
     );
   }
 }

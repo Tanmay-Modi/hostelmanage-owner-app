@@ -12,12 +12,18 @@ class RoomRepository {
     return data.map((e) => Room.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  Future<List<Room>> listByProperty(String propertyId) async {
+    final body = await _client.get('/pg/rooms/property/$propertyId');
+    final data = (body['data'] as List?) ?? const [];
+    return data.map((e) => Room.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
   Future<Room> get(String id) async {
     final body = await _client.get('/pg/rooms/$id');
     return Room.fromJson(body['data'] as Map<String, dynamic>);
   }
 
-  Future<void> create({
+  Future<Room> create({
     required String propertyId,
     required String roomNumber,
     required String type,
@@ -28,17 +34,19 @@ class RoomRepository {
     String? description,
     bool isAc = false,
   }) async {
-    await _client.post('/pg/rooms', data: {
+    final data = <String, dynamic>{
       'propertyId': propertyId,
       'roomNumber': roomNumber,
       'type': type,
       'monthlyRent': monthlyRent,
       'securityDeposit': securityDeposit,
-      'floor': floor,
-      'amenities': amenities,
-      'description': description,
       'isAc': isAc,
-    });
+    };
+    if (floor != null) data['floor'] = floor;
+    if (amenities != null) data['amenities'] = amenities;
+    if (description != null) data['description'] = description;
+    final body = await _client.post('/pg/rooms', data: data);
+    return Room.fromJson(body['data'] as Map<String, dynamic>);
   }
 
   Future<void> update({
@@ -53,17 +61,18 @@ class RoomRepository {
     String? description,
     bool isAc = false,
   }) async {
-    await _client.put('/pg/rooms/$id', data: {
+    final data = <String, dynamic>{
       'propertyId': propertyId,
       'roomNumber': roomNumber,
       'type': type,
       'monthlyRent': monthlyRent,
       'securityDeposit': securityDeposit,
-      'floor': floor,
-      'amenities': amenities,
-      'description': description,
       'isAc': isAc,
-    });
+    };
+    if (floor != null) data['floor'] = floor;
+    if (amenities != null) data['amenities'] = amenities;
+    if (description != null) data['description'] = description;
+    await _client.put('/pg/rooms/$id', data: data);
   }
 
   Future<void> setMaintenance(String id) async {
