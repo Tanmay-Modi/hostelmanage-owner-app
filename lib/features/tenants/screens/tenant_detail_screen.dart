@@ -129,7 +129,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
         await ref.read(_tenantDetailProvider(widget.tenantId).future);
       },
       right: [
-        if (t != null && tenantIsActive(t)) HmIconButton(icon: 'edit', onTap: () => _edit(t), semanticLabel: 'Edit tenant'),
+        if (t != null && tenantStay(t) != 'left') HmIconButton(icon: 'edit', onTap: () => _edit(t), semanticLabel: 'Edit tenant'),
       ],
       children: [
         if (t == null && async.hasError)
@@ -152,7 +152,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
     final payments = ref.watch(paymentsProvider).valueOrNull ?? const <Payment>[];
     final rent = tenantRent(t.name, t.activeBooking?.roomNumber, payments);
     final active = tenantIsActive(t);
-    final st = active ? rent.state : 'left';
+    final st = active ? rent.state : tenantStay(t);
     final kycOk = !tenantKycPending(t);
     final b = t.activeBooking;
 

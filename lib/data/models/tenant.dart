@@ -25,6 +25,7 @@ class Tenant {
     required this.kycStatus,
     required this.createdAt,
     this.activeBooking,
+    this.stayStatus,
     this.propertyId,
     this.dateOfBirth,
     this.idProofType,
@@ -43,6 +44,7 @@ class Tenant {
       phone: json['phone'] as String?,
       isActive: json['is_active'] as bool? ?? true,
       hasBooking: json['has_booking'] as bool? ?? json['active_booking'] != null,
+      stayStatus: json['stay_status'] as String?,
       kycStatus: json['kyc_status'] as String? ?? 'not_submitted',
       createdAt: json['created_at'] as String? ?? '',
       activeBooking: json['active_booking'] != null
@@ -64,6 +66,10 @@ class Tenant {
   final String? phone;
   final bool isActive;
   final bool hasBooking;
+
+  /// `active`, `unassigned` (added, no bed yet) or `checked_out`; null from
+  /// older servers.
+  final String? stayStatus;
   final String kycStatus;
   final String createdAt;
   final ActiveBooking? activeBooking;

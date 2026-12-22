@@ -27,6 +27,9 @@ Future<void> addTenantFlow(BuildContext context) async {
 /// `has_booking` (the `active_booking` details come from the detail endpoint),
 /// so check both.
 bool tenantIsActive(Tenant t) => t.hasBooking || t.activeBooking != null;
+
+/// `active` (staying now), `unassigned` (added, no bed yet) or `left`.
+String tenantStay(Tenant t) => tenantIsActive(t) ? 'active' : (t.stayStatus == 'unassigned' ? 'unassigned' : 'left');
 bool tenantKycPending(Tenant t) => t.kycStatus != 'verified' && t.kycStatus != 'approved';
 
 const _sorts = {
@@ -40,7 +43,8 @@ const _sorts = {
 class TenantsScreen extends ConsumerStatefulWidget {
   const TenantsScreen({super.key, this.filter});
 
-  /// Initial chip (`all`, `paid`, `due`, `overdue`, `kyc`, `left`).
+  /// Initial chip (`all`, `active`, `unassigned`, `paid`, `due`, `overdue`,
+  /// `kyc`, `left`).
   final String? filter;
 
   @override
@@ -102,14 +106,19 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
     final everyone = async.valueOrNull ?? const <Tenant>[];
     final active = everyone.where(tenantIsActive).toList();
     final rents = {for (final t in everyone) t.id: tenantRent(t.name, t.activeBooking?.roomNumber, payments)};
-    String? st(Tenant t) => tenantIsActive(t) ? rents[t.id]!.state : 'left';
+    final unassigned = everyone.where((t) => tenantStay(t) == 'unassigned').toList();
+    final gone = everyone.where((t) => tenantStay(t) == 'left').toList();
+    final current = [...active, ...unassigned];
+    String? st(Tenant t) => tenantIsActive(t) ? rents[t.id]!.state : tenantStay(t);
     int n(String s) => active.where((t) => st(t) == s).length;
 
     var list = switch (_filter) {
-      'left' => everyone.where((t) => !tenantIsActive(t)).toList(),
+      'active' => active.toList(),
+      'unassigned' => unassigned.toList(),
+      'left' => gone.toList(),
       'paid' || 'due' || 'overdue' => active.where((t) => st(t) == _filter).toList(),
-      'kyc' => active.where(tenantKycPending).toList(),
-      _ => active.toList(),
+      'kyc' => current.where(tenantKycPending).toList(),
+      _ => everyone.toList(),
     };
     final q = _q.trim().toLowerCase();
     if (q.isNotEmpty) list = list.where((t) => _matches(t, q)).toList();
@@ -175,7 +184,7 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
 
     return HmScreen(
       title: 'Tenants',
-      subtitle: async.hasValue && !isEmptyHostel ? Text('${active.length} active${vacant != null ? ' · ${plural(vacant, 'bed')} available' : ''}') : null,
+      subtitle: async.hasValue && !isEmptyHostel ? Text('${everyone.length} total${vacant != null ? ' · ${plural(vacant, 'bed')} available' : ''}') : null,
       onRefresh: _refresh,
       right: [
         if (!isEmptyHostel) HmIconButton(icon: 'sort', iconSize: 21, onTap: _sortSheet, semanticLabel: 'Sort'),
@@ -192,6 +201,17 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
               ),
             ]
           : [
+              _TenantTotals(
+                total: everyone.length,
+                staying: active.length,
+                noBed: unassigned.length,
+                left: gone.length,
+                onPick: (f) => setState(() {
+                  _filter = f;
+                  _page = 1;
+                }),
+              ),
+              const SizedBox(height: 14),
               HmSearchField(
                 hint: 'Search name, phone or room',
                 controller: _search,
@@ -208,12 +228,14 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                   _page = 1;
                 }),
                 options: [
-                  ('all', 'All', active.length),
+                  ('all', 'All', everyone.length),
+                  ('active', 'Staying', active.length),
+                  ('unassigned', 'No bed', unassigned.length),
                   ('paid', 'Paid', n('paid')),
                   ('due', 'Due', n('due')),
                   ('overdue', 'Overdue', n('overdue')),
-                  ('kyc', 'KYC pending', active.where(tenantKycPending).length),
-                  ('left', 'Checked out', everyone.length - active.length),
+                  ('kyc', 'KYC pending', current.where(tenantKycPending).length),
+                  ('left', 'Checked out', gone.length),
                 ],
               ),
               Padding(
@@ -234,6 +256,43 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
               ),
               body,
             ],
+    );
+  }
+}
+
+/// Total tenants, split by where they stand. Each figure filters the list.
+class _TenantTotals extends StatelessWidget {
+  const _TenantTotals({required this.total, required this.staying, required this.noBed, required this.left, required this.onPick});
+  final int total, staying, noBed, left;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget stat(String filter, String label, int n) => HeroStat(
+          onTap: () => onPick(filter),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('$n', style: hmText(20, w: 800, ls: -.01, color: c.text, tabular: true)),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(12, w: 600, color: c.text2)),
+          ]),
+        );
+    return HeroCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Pressable(
+          onTap: () => onPick('all'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Total tenants', style: hmText(12.5, w: 600, color: c.text2)),
+            CountUp(value: total.toDouble(), format: (v) => '${v.round()}', style: hmText(36, w: 900, ls: -.02, height: 1.1, color: c.text, tabular: true)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Grid(columns: 3, gap: 8, children: [
+          stat('active', 'Staying', staying),
+          stat('unassigned', 'No bed', noBed),
+          stat('left', 'Checked out', left),
+        ]),
+      ]),
     );
   }
 }
@@ -265,7 +324,7 @@ class TenantRow extends ConsumerWidget {
       leading: HmAvatar(name: t.name),
       titleWidget: Row(children: [
         Flexible(child: Text(t.name, style: T.liTitle(context), maxLines: 1, overflow: TextOverflow.ellipsis)),
-        if (b != null && tenantKycPending(t)) ...[
+        if (state != 'left' && tenantKycPending(t)) ...[
           const SizedBox(width: 6),
           const HmBadge('KYC', tone: Tone.amber, height: 18, fontSize: 10.5),
         ],

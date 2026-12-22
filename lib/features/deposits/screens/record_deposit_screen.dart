@@ -83,7 +83,7 @@ class _RecordDepositScreenState extends ConsumerState<RecordDepositScreen> {
               data: (tenants) => DropdownButtonFormField<Tenant>(
                 initialValue: _selectedTenant,
                 decoration: const InputDecoration(labelText: 'Tenant'),
-                items: tenants.map((t) => DropdownMenuItem(value: t, child: Text(t.name))).toList(),
+                items: tenants.where((t) => t.hasBooking).map((t) => DropdownMenuItem(value: t, child: Text(t.name))).toList(),
                 onChanged: (t) => setState(() => _selectedTenant = t),
                 validator: (v) => v == null ? 'Select a tenant' : null,
               ),

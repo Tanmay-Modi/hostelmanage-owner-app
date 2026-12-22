@@ -40,7 +40,7 @@ import '../../staff/screens/staff_screen.dart';
 import '../../subscription/screens/subscription_screen.dart';
 import '../../support_tickets/screens/support_tickets_screen.dart';
 import '../../tenants/screens/add_edit_tenant_screen.dart';
-import '../../tenants/screens/tenants_screen.dart' show TenantsScreen, tenantIsActive;
+import '../../tenants/screens/tenants_screen.dart' show TenantsScreen;
 import '../../visitor_requests/screens/visitor_requests_screen.dart';
 
 /// Shared sign-out flow (`A.logout`): confirm, then clear the session.
@@ -128,7 +128,7 @@ class MoreScreen extends ConsumerWidget {
               sub: beds == null ? null : '${beds.where((b) => (b.status ?? '') == 'available').length} beds available'),
         ]),
         ...group('Tenant management', [
-          item('users', Tone.indigo, 'Tenants', () => go(const TenantsScreen()), sub: tenants == null ? null : '${tenants.where(tenantIsActive).length} active'),
+          item('users', Tone.indigo, 'Tenants', () => go(const TenantsScreen()), sub: tenants == null ? null : '${tenants.length} total'),
           item('idcard', Tone.amber, 'KYC documents', () => go(const KycScreen()),
               sub: kyc == null ? null : '${kyc.where((k) => k.overallStatus == 'pending' || k.overallStatus == 'submitted').length} pending'),
           item('userPlus', Tone.green, 'Check-in', () => go(const AddEditTenantScreen(), form: true), sub: 'Add a new tenant'),

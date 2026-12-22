@@ -27,7 +27,7 @@ class TenantRepository {
     required String email,
     required String firstName,
     required String lastName,
-    required String password,
+    String? propertyId,
     String? phone,
     String? dateOfBirth,
     String? idProofType,
@@ -40,7 +40,7 @@ class TenantRepository {
       'email': email,
       'firstName': firstName,
       'lastName': lastName,
-      'password': password,
+      'propertyId': propertyId,
       'phone': phone,
       'dateOfBirth': dateOfBirth,
       'idProofType': idProofType,
@@ -64,7 +64,6 @@ class TenantRepository {
     String? emergencyContactName,
     String? emergencyContactPhone,
     String? permanentAddress,
-    String? password,
   }) async {
     final body = await _client.put('/pg/tenants/$id', data: {
       'email': email,
@@ -77,7 +76,6 @@ class TenantRepository {
       'emergencyContactName': emergencyContactName,
       'emergencyContactPhone': emergencyContactPhone,
       'permanentAddress': permanentAddress,
-      'password': password,
     });
     return Tenant.fromJson(body['data'] as Map<String, dynamic>);
   }

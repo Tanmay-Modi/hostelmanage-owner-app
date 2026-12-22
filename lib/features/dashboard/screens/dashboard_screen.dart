@@ -21,6 +21,7 @@ import '../../rooms/screens/rooms_screen.dart';
 import '../../search/screens/search_screen.dart';
 import '../../staff/screens/staff_screen.dart';
 import '../../tenants/screens/add_edit_tenant_screen.dart';
+import '../../tenants/screens/tenants_screen.dart';
 
 String greeting([DateTime? now]) {
   final h = (now ?? DateTime.now()).hour;
@@ -197,6 +198,40 @@ class _Header extends ConsumerWidget {
   }
 }
 
+/// Total tenants on Home; opens the full tenant list.
+class _TenantsTile extends StatelessWidget {
+  const _TenantsTile({required this.total, required this.staying, required this.noBed, required this.onTap});
+  final int total, staying, noBed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return FinTile(color: c.sky, flat: true, onTap: onTap, children: [
+      Row(children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(color: c.glass, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: HmIcon('users', size: 21, color: c.info),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Total tenants', style: hmText(13, w: 700, color: c.info)),
+            Text('$staying staying · $noBed without a bed', style: T.small(context, color: c.text2)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        CountUp(value: total.toDouble(), format: (v) => '${v.round()}', style: hmText(32, w: 900, height: 1, color: c.text, tabular: true)),
+        const SizedBox(width: 6),
+        HmIcon('right', size: 16, color: c.text),
+      ]),
+    ]);
+  }
+}
+
 class _Body extends ConsumerWidget {
   const _Body();
 
@@ -205,6 +240,7 @@ class _Body extends ConsumerWidget {
     final c = context.c;
     final pays = ref.watch(paymentsProvider).valueOrNull ?? const [];
     final beds = ref.watch(bedsProvider).valueOrNull ?? const [];
+    final tenants = ref.watch(tenantsProvider).valueOrNull ?? const [];
     final report = ref.watch(propertyReportProvider).valueOrNull;
     final kyc = ref.watch(kycDocumentsProvider).valueOrNull ?? const [];
     final cs = ref.watch(complaintsProvider).valueOrNull ?? const [];
@@ -344,6 +380,13 @@ class _Body extends ConsumerWidget {
           ],
         ),
       ]),
+      const SizedBox(height: 10),
+      _TenantsTile(
+        total: tenants.length,
+        staying: tenants.where((t) => tenantStay(t) == 'active').length,
+        noBed: tenants.where((t) => tenantStay(t) == 'unassigned').length,
+        onTap: () => go(const TenantsScreen()),
+      ),
       const SectionHeader('Quick actions'),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,

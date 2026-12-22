@@ -27,7 +27,6 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
   late final _lastName = TextEditingController(text: _lastNameOf(widget.tenant?.name));
   late final _email = TextEditingController(text: widget.tenant?.email ?? '');
   late final _phone = TextEditingController(text: IndianPhone.local(widget.tenant?.phone));
-  late final _password = TextEditingController();
   late final _emergencyName = TextEditingController(text: widget.tenant?.emergencyContactName ?? '');
   late final _emergencyPhone = TextEditingController(text: IndianPhone.local(widget.tenant?.emergencyContactPhone));
   late final _address = TextEditingController(text: widget.tenant?.permanentAddress ?? '');
@@ -35,7 +34,6 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
   String? _idProofType;
   Bed? _selectedBed;
   bool _saving = false;
-  bool _showPw = false;
   Map<String, String> _errors = {};
   String? _serverError;
 
@@ -57,7 +55,6 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
     _lastName.dispose();
     _email.dispose();
     _phone.dispose();
-    _password.dispose();
     _emergencyName.dispose();
     _emergencyPhone.dispose();
     _address.dispose();
@@ -74,9 +71,6 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
     if (phoneErr != null) e['phone'] = phoneErr;
     final emergencyErr = IndianPhone.validate(_emergencyPhone.text, required: false);
     if (emergencyErr != null) e['emergencyPhone'] = emergencyErr;
-    final pw = _password.text;
-    if (!_isEdit && pw.trim().length < 6) e['password'] = 'Password needs at least 6 characters';
-    if (_isEdit && pw.isNotEmpty && pw.trim().length < 6) e['password'] = 'Password needs at least 6 characters';
     if (!_idNumberUnchanged) {
       final idErr = DocumentNumberRules.validate(_idProofType, _idNumber.text);
       if (idErr != null) e['idNumber'] = idErr;
@@ -125,14 +119,13 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           emergencyContactName: opt(_emergencyName),
           emergencyContactPhone: IndianPhone.e164(_emergencyPhone.text),
           permanentAddress: opt(_address),
-          password: opt(_password),
         );
       } else {
         final tenant = await repo.create(
           email: _email.text.trim(),
           firstName: _firstName.text.trim(),
           lastName: _lastName.text.trim(),
-          password: _password.text.trim(),
+          propertyId: await ref.read(myFirstPropertyIdProvider.future),
           phone: IndianPhone.e164(_phone.text),
           idProofType: _idProofType,
           idProofNumber: _idNumberPayload,
@@ -200,7 +193,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
     final c = context.c;
     return HmScreen(
       title: _isEdit ? 'Edit tenant' : 'Add tenant',
-      subtitle: Text(_isEdit ? widget.tenant!.name : 'Check in a new resident · 5 sections'),
+      subtitle: Text(_isEdit ? widget.tenant!.name : 'Check in a new resident · 4 sections'),
       modal: !_isEdit,
       hideTabBar: true,
       backLabel: _isEdit ? 'Back' : 'Cancel',
@@ -218,6 +211,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
             right: _field('last', HmField(label: 'Last name *', controller: _lastName, hint: 'e.g. Shah', error: _errors['last'] != null, textCapitalization: TextCapitalization.words, onChanged: (_) => _clear('last'))),
           ),
           HmPhoneField(controller: _phone, hint: '98765 43210', errorText: _errors['phone'], onChanged: (_) => _clear('phone')),
+          const FieldHint('The tenant signs in to the tenant app with this number and a one-time code.'),
           _field('email', HmField(label: 'Email *', controller: _email, hint: 'name@mail.com', keyboardType: TextInputType.emailAddress, icon: 'mail', error: _errors['email'] != null, onChanged: (_) => _clear('email'))),
         ]),
         if (!_isEdit) FormSection(label: '2 · Room assignment', children: [
@@ -225,29 +219,13 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
             selected: _selectedBed,
             onChanged: (bed) => setState(() => _selectedBed = bed),
           ),
-          const FieldHint('Select a bed to assign the tenant immediately after check-in.'),
+          const FieldHint('Optional. Without a bed, the tenant shows under “No bed” in your tenant list.'),
         ]),
-        FormSection(label: _isEdit ? '2 · App login' : '3 · App login', children: [
-          _field(
-            'password',
-            HmField(
-              label: _isEdit ? 'New password' : 'Password *',
-              controller: _password,
-              hint: _isEdit ? 'Leave blank to keep current' : 'At least 6 characters',
-              obscure: !_showPw,
-              icon: 'lock',
-              error: _errors['password'] != null,
-              onChanged: (_) => _clear('password'),
-              suffix: HmIconButton(icon: 'eye', size: 40, iconSize: 18, color: _showPw ? c.primary : c.text2, onTap: () => setState(() => _showPw = !_showPw), semanticLabel: _showPw ? 'Hide password' : 'Show password'),
-            ),
-          ),
-          if (!_isEdit) const FieldHint('The tenant signs in to the tenant app with their email and this password.'),
-        ]),
-        FormSection(label: _isEdit ? '3 · Emergency contact' : '4 · Emergency contact', children: [
+        FormSection(label: _isEdit ? '2 · Emergency contact' : '3 · Emergency contact', children: [
           HmField(label: 'Contact name', controller: _emergencyName, hint: 'e.g. Mahesh Shah', textCapitalization: TextCapitalization.words),
           HmPhoneField(label: 'Contact mobile', controller: _emergencyPhone, errorText: _errors['emergencyPhone'], onChanged: (_) => _clear('emergencyPhone')),
         ]),
-        FormSection(label: _isEdit ? '4 · KYC & address' : '5 · KYC & address', children: [
+        FormSection(label: _isEdit ? '3 · KYC & address (optional)' : '4 · KYC & address (optional)', children: [
           HmSelectField(label: 'ID proof type', value: _idProofType == null ? null : (kIdProofTypes[_idProofType] ?? _idProofType), placeholder: 'Choose a document type', onTap: _pickIdProof),
           if (DocumentNumberRules.takesNumber(_idProofType)) ...[
             _field('idNumber', HmField(
@@ -263,7 +241,9 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
             FieldHint(DocumentNumberRules.ruleFor(_idProofType)!.hint),
           ],
           HmField(label: 'Permanent address', controller: _address, hint: 'House, street, city', maxLines: 3, minLines: 2),
-          const FieldHint('Tenants upload their KYC documents from the tenant app. Verify them under KYC.'),
+          FieldHint(_isEdit
+              ? 'Tenants can also upload their documents from the tenant app. Verify them under KYC.'
+              : 'You can skip this now and add it later from the tenant’s profile. Tenants can also upload documents from the tenant app.'),
         ]),
         if (_errors.isNotEmpty || _serverError != null) ...[
           const SizedBox(height: 16),

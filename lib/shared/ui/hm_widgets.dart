@@ -263,6 +263,7 @@ class StatusBadge extends StatelessWidget {
     'due': ('Due', Tone.amber, 'clock'),
     'overdue': ('Overdue', Tone.red, 'alert'),
     'left': ('Checked out', Tone.slate, 'logout'),
+    'unassigned': ('No bed', Tone.amber, 'bed'),
     'verified': ('Verified', Tone.green, 'check'),
     'pending': ('Pending', Tone.amber, 'clock'),
     'missing': ('Missing', Tone.red, 'alert'),

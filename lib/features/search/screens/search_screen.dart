@@ -8,7 +8,7 @@ import '../../payments/payment_math.dart';
 import '../../rooms/screens/room_detail_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
 import '../../tenants/screens/tenant_detail_screen.dart';
-import '../../tenants/screens/tenants_screen.dart' show tenantIsActive;
+import '../../tenants/screens/tenants_screen.dart' show tenantStay;
 
 /// Prototype `SCREENS.search` — searches the data already loaded for the
 /// hostel (tenants, rooms, complaints, payments).
@@ -65,7 +65,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   leading: HmAvatar(name: t.name, size: 34, fontSize: 12.5),
                   title: t.name,
                   subtitle: t.activeBooking != null ? 'Room ${t.activeBooking!.roomNumber}' : (t.phone ?? ''),
-                  trailing: StatusBadge(tenantIsActive(t) ? 'active' : 'left'),
+                  trailing: StatusBadge(tenantStay(t)),
                   onTap: () => hmPush(context, TenantDetailScreen(tenantId: t.id)),
                 ),
             ]),
