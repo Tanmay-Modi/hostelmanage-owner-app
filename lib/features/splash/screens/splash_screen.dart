@@ -53,7 +53,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     switch (s.status) {
       case AuthStatus.authenticated:
         _navigated = true;
-        Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);
+        final session = ref.read(sessionControllerProvider.notifier);
+        if (session.subscriptionBlockedMessage != null) {
+          session.markSubscriptionBlockShown();
+          Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.subscriptionBlocked, (route) => false);
+        } else {
+          Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);
+        }
       case AuthStatus.unauthenticated:
         _navigated = true;
         Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.phoneLogin, (route) => false);

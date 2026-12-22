@@ -38,8 +38,17 @@ class SubscriptionScreen extends ConsumerWidget {
               ('Plan', plan.planName ?? _title(plan.plan)),
               if (plan.priceRupees != null) ('Price', '${inr(plan.priceRupees!)} / ${_period(plan.billingPeriod)}'),
               if (plan.startAt != null) ('Started on', dstr(plan.startAt, year: true)),
-              if (plan.endAt != null) ('Current period ends', dstr(plan.endAt, year: true)),
-              if (plan.nextChargeAt != null) ('Next charge', dstr(plan.nextChargeAt, year: true)),
+              // A free trial never charges and ends on trial_ends_at, so the
+              // billing-cycle dates (end_at / next_charge_at) don't apply.
+              if (plan.isFreeTrial) ...[
+                if (plan.trialEndsAt != null)
+                  ('Trial ends', dstr(plan.trialEndsAt, year: true))
+                else if (plan.trialEndKnown)
+                  ('Trial ends', 'No end date'),
+              ] else ...[
+                if (plan.endAt != null) ('Current period ends', dstr(plan.endAt, year: true)),
+                if (plan.nextChargeAt != null) ('Next charge', dstr(plan.nextChargeAt, year: true)),
+              ],
             ]),
           ),
         ],
@@ -73,10 +82,10 @@ String _period(String? p) => switch (p) {
       final other => other,
     };
 
-/// Badge text and tone for a subscription status, with "Renews soon" when an
-/// active plan is in its last week.
-(String, Tone, String) _statusLook(String status, int? daysLeft) => switch (status) {
-      'active' when daysLeft != null && daysLeft <= 7 => ('Renews soon', Tone.amber, 'clock'),
+/// Badge text and tone for a subscription status, with "Renews soon" (or
+/// "Trial ends soon") when an active plan is in its last week.
+(String, Tone, String) _statusLook(String status, int? daysLeft, {bool trial = false}) => switch (status) {
+      'active' when daysLeft != null && daysLeft <= 7 => (trial ? 'Trial ends soon' : 'Renews soon', Tone.amber, 'clock'),
       'active' => ('Active', Tone.green, 'check'),
       'created' || 'authenticated' || 'pending' => ('Pending', Tone.amber, 'clock'),
       'halted' || 'suspended' => ('Payment issue', Tone.red, 'alert'),
@@ -94,12 +103,15 @@ class _PlanHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final start = parseDate(plan.startAt);
-    final end = parseDate(plan.endAt) ?? parseDate(plan.nextChargeAt);
+    final trial = plan.isFreeTrial;
+    // A free trial runs until trial_ends_at (null = no end date, or unknown on
+    // older servers); the billing-cycle dates are only for paid plans.
+    final end = trial ? parseDate(plan.trialEndsAt) : (parseDate(plan.endAt) ?? parseDate(plan.nextChargeAt));
     final today = DateUtils.dateOnly(DateTime.now());
     final daysLeft = end?.difference(today).inDays;
     final total = (start != null && end != null) ? end.difference(start).inDays : null;
     final used = (total != null && total > 0) ? (today.difference(start!).inDays / total).clamp(0.0, 1.0) : null;
-    final look = _statusLook(plan.status, daysLeft);
+    final look = _statusLook(plan.status, daysLeft, trial: trial);
     final ended = daysLeft != null && daysLeft < 0;
 
     return HeroCard(
@@ -140,11 +152,20 @@ class _PlanHero extends StatelessWidget {
                       ? 'Ended ${plural(-daysLeft, 'day')} ago'
                       : daysLeft == 0
                           ? 'Ends today'
-                          : '${plural(daysLeft, 'day')} left in this period',
+                          : '${plural(daysLeft, 'day')} left in ${trial ? 'your trial' : 'this period'}',
                   style: hmText(14, w: 650, color: ended ? c.danger : c.text),
                 ),
               ),
-              if (!ended && plan.nextChargeAt != null) Text('Renews ${dstr(plan.nextChargeAt)}', style: T.xs(context, color: c.text2, w: 600)),
+              if (!ended && !trial && plan.nextChargeAt != null) Text('Renews ${dstr(plan.nextChargeAt)}', style: T.xs(context, color: c.text2, w: 600)),
+            ]),
+          ),
+        ] else if (trial && plan.trialEndKnown) ...[
+          const SizedBox(height: 14),
+          HeroStat(
+            child: Row(children: [
+              HmIcon('calendar', size: 18, color: c.text),
+              const SizedBox(width: 10),
+              Expanded(child: Text('Free trial with no end date', style: hmText(14, w: 650, color: c.text))),
             ]),
           ),
         ],

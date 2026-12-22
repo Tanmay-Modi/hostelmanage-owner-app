@@ -8,6 +8,9 @@ class SubscriptionPlanInfo {
     this.startAt,
     this.endAt,
     this.nextChargeAt,
+    this.isFreeTrial = false,
+    this.trialEndsAt,
+    this.trialEndKnown = false,
   });
 
   factory SubscriptionPlanInfo.fromJson(Map<String, dynamic> json) {
@@ -20,6 +23,11 @@ class SubscriptionPlanInfo {
       startAt: json['start_at'] as String?,
       endAt: json['end_at'] as String?,
       nextChargeAt: json['next_charge_at'] as String?,
+      // Older servers don't send is_free_trial / trial_ends_at: a ₹0 plan is
+      // then treated as a trial whose end date is unknown.
+      isFreeTrial: json['is_free_trial'] as bool? ?? ((json['price_rupees'] as num?) == 0),
+      trialEndsAt: json['trial_ends_at'] as String?,
+      trialEndKnown: json.containsKey('trial_ends_at'),
     );
   }
 
@@ -31,6 +39,15 @@ class SubscriptionPlanInfo {
   final String? startAt;
   final String? endAt;
   final String? nextChargeAt;
+
+  /// A free trial ends on [trialEndsAt], not [endAt]/[nextChargeAt] (those
+  /// are one billing cycle the server sets for every plan) and never charges.
+  final bool isFreeTrial;
+  final String? trialEndsAt;
+
+  /// The server sent `trial_ends_at`, so a null [trialEndsAt] on a free
+  /// trial really means "no end date" (demo/QA accounts), not "unknown".
+  final bool trialEndKnown;
 }
 
 class SubscriptionPaymentEntry {

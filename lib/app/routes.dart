@@ -7,6 +7,7 @@ import '../features/splash/screens/splash_screen.dart';
 import '../features/staff/screens/staff_home_screen.dart';
 import '../features/staff/screens/staff_login_screen.dart';
 import '../features/staff/screens/staff_otp_verify_screen.dart';
+import '../features/subscription/screens/subscription_blocked_screen.dart';
 import '../shared/ui/hm_scaffold.dart';
 
 class AppRoutes {
@@ -23,8 +24,10 @@ class AppRoutes {
   static const String staffLogin = '/staff-login';
   static const String staffOtpVerify = '/staff-otp-verify';
   static const String staffHome = '/staff-home';
+  static const String subscriptionBlocked = '/subscription-required';
 
   static Map<String, WidgetBuilder> get routes => {
+        subscriptionBlocked: (_) => const SubscriptionBlockedScreen(),
         splash: (_) => const SplashScreen(),
         phoneLogin: (_) => const PhoneLoginScreen(),
         otpVerify: (ctx) {

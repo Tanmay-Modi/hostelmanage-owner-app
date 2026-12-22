@@ -5,11 +5,10 @@ import '../network/api_client.dart';
 
 /// Phone + OTP login against `/api/staff/auth/otp` — a Staff entity (HR
 /// record, not a PgUser) signing in to Staff mode on this same app.
-/// `StaffPortal\Controller\AuthController` reads these via Symfony's
-/// `$request->request->get(...)` (the form-data POST bag), not a JSON body —
-/// [ApiClient]'s default `BaseOptions.contentType` is `application/json`, so
-/// every call here must explicitly override it to form-urlencoded, same as
-/// [OtpAuthRepository] for the owner's own OTP login.
+///
+/// Sent form-urlencoded (overriding [ApiClient]'s JSON default), same as
+/// [OtpAuthRepository]: older server builds read only form data, newer ones
+/// accept both, so form data works whichever server version is live.
 class StaffAuthRepository {
   StaffAuthRepository(this._client);
 

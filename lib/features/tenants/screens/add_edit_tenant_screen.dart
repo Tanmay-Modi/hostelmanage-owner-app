@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/utils/document_number_rules.dart';
 import '../../../data/models/bed.dart';
 import '../../../data/models/tenant.dart';
 import '../../../shared/ui/ui.dart';
@@ -30,6 +31,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
   late final _emergencyName = TextEditingController(text: widget.tenant?.emergencyContactName ?? '');
   late final _emergencyPhone = TextEditingController(text: IndianPhone.local(widget.tenant?.emergencyContactPhone));
   late final _address = TextEditingController(text: widget.tenant?.permanentAddress ?? '');
+  late final _idNumber = TextEditingController(text: widget.tenant?.idProofNumber ?? '');
   String? _idProofType;
   Bed? _selectedBed;
   bool _saving = false;
@@ -59,6 +61,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
     _emergencyName.dispose();
     _emergencyPhone.dispose();
     _address.dispose();
+    _idNumber.dispose();
     super.dispose();
   }
 
@@ -74,7 +77,25 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
     final pw = _password.text;
     if (!_isEdit && pw.trim().length < 6) e['password'] = 'Password needs at least 6 characters';
     if (_isEdit && pw.isNotEmpty && pw.trim().length < 6) e['password'] = 'Password needs at least 6 characters';
+    if (!_idNumberUnchanged) {
+      final idErr = DocumentNumberRules.validate(_idProofType, _idNumber.text);
+      if (idErr != null) e['idNumber'] = idErr;
+    }
     return e;
+  }
+
+  /// Editing without touching the type or number keeps the stored value as-is
+  /// (the server skips re-validating it too, so older numbers still save).
+  bool get _idNumberUnchanged =>
+      _isEdit &&
+      _idProofType == widget.tenant!.idProofType &&
+      _idNumber.text.trim() == (widget.tenant!.idProofNumber ?? '').trim();
+
+  String? get _idNumberPayload {
+    if (!DocumentNumberRules.takesNumber(_idProofType)) return null;
+    if (_idNumberUnchanged) return widget.tenant!.idProofNumber;
+    final v = DocumentNumberRules.normalize(_idProofType, _idNumber.text);
+    return v.isEmpty ? null : v;
   }
 
   Future<void> _submit() async {
@@ -100,6 +121,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           lastName: _lastName.text.trim(),
           phone: IndianPhone.e164(_phone.text),
           idProofType: _idProofType,
+          idProofNumber: _idNumberPayload,
           emergencyContactName: opt(_emergencyName),
           emergencyContactPhone: IndianPhone.e164(_emergencyPhone.text),
           permanentAddress: opt(_address),
@@ -113,6 +135,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           password: _password.text.trim(),
           phone: IndianPhone.e164(_phone.text),
           idProofType: _idProofType,
+          idProofNumber: _idNumberPayload,
           emergencyContactName: opt(_emergencyName),
           emergencyContactPhone: IndianPhone.e164(_emergencyPhone.text),
           permanentAddress: opt(_address),
@@ -128,7 +151,11 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
       if (!_isEdit && nav.mounted) showToast(nav.context, '$name added');
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _serverError = e.displayMessage);
+      final idErr = e.fieldErrors?['id_proof_number']?.firstOrNull;
+      setState(() {
+        _serverError = e.displayMessage;
+        if (idErr != null) _errors = {..._errors, 'idNumber': idErr};
+      });
       showToast(context, e.displayMessage, kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -149,7 +176,14 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           ),
       ]),
     );
-    if (v != null && mounted) setState(() => _idProofType = v);
+    if (v != null && v != _idProofType && mounted) {
+      setState(() {
+        _idProofType = v;
+        // A number typed for one document type rarely fits another.
+        _idNumber.clear();
+        _errors = {..._errors}..remove('idNumber');
+      });
+    }
   }
 
   void _clear(String k) {
@@ -215,6 +249,19 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
         ]),
         FormSection(label: _isEdit ? '4 · KYC & address' : '5 · KYC & address', children: [
           HmSelectField(label: 'ID proof type', value: _idProofType == null ? null : (kIdProofTypes[_idProofType] ?? _idProofType), placeholder: 'Choose a document type', onTap: _pickIdProof),
+          if (DocumentNumberRules.takesNumber(_idProofType)) ...[
+            _field('idNumber', HmField(
+              key: ValueKey('idNumber-$_idProofType'),
+              label: DocumentNumberRules.ruleFor(_idProofType)!.label,
+              controller: _idNumber,
+              hint: DocumentNumberRules.ruleFor(_idProofType)!.placeholder,
+              keyboardType: DocumentNumberRules.keyboardType(_idProofType),
+              inputFormatters: DocumentNumberRules.formatters(_idProofType),
+              error: _errors['idNumber'] != null,
+              onChanged: (_) => _clear('idNumber'),
+            )),
+            FieldHint(DocumentNumberRules.ruleFor(_idProofType)!.hint),
+          ],
           HmField(label: 'Permanent address', controller: _address, hint: 'House, street, city', maxLines: 3, minLines: 2),
           const FieldHint('Tenants upload their KYC documents from the tenant app. Verify them under KYC.'),
         ]),

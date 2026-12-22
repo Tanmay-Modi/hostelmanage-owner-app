@@ -128,7 +128,10 @@ final tenantsProvider = FutureProvider.autoDispose((ref) async {
   }
 });
 
-/// Rooms of the selected hostel (`/pg/rooms` returns every hostel's rooms).
+/// Every room of the selected hostel: available, full and under maintenance.
+/// Not `/pg/rooms`: that only returns rooms with a free bed, which hid full
+/// rooms from the Rooms screen and, through [tenantsProvider], hid the
+/// tenants living in them.
 final roomsProvider = FutureProvider.autoDispose((ref) async {
   final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
   if (propertyId == null) return ref.watch(roomRepositoryProvider).list();

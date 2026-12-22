@@ -12,10 +12,16 @@ class RoomRepository {
     return data.map((e) => Room.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  /// Every room of one hostel, whatever its status. Unlike [list]
+  /// (`/pg/rooms` only returns rooms that still have a free bed), this
+  /// includes full and under-maintenance rooms. Older server builds omit
+  /// `property_id` here, so it's filled in from [propertyId].
   Future<List<Room>> listByProperty(String propertyId) async {
     final body = await _client.get('/pg/rooms/property/$propertyId');
     final data = (body['data'] as List?) ?? const [];
-    return data.map((e) => Room.fromJson(e as Map<String, dynamic>)).toList();
+    return data
+        .map((e) => Room.fromJson({'property_id': propertyId, ...(e as Map<String, dynamic>)}))
+        .toList();
   }
 
   Future<Room> get(String id) async {

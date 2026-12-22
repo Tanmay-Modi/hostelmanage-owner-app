@@ -51,11 +51,44 @@ class AuthState {
 /// any screen can call [logout] (including in response to a 401 from the API).
 class SessionController extends StateNotifier<AuthState> {
   SessionController(this._ref) : super(AuthState.checking) {
-    _ref.read(apiClientProvider).onUnauthorized = logout;
+    final client = _ref.read(apiClientProvider);
+    client.onUnauthorized = logout;
+    client.onSubscriptionRequired = _onSubscriptionRequired;
     _bootstrap();
   }
 
   final Ref _ref;
+
+  /// Set while the backend is refusing `/api/pg/*` with a 402 (trial or
+  /// subscription lapsed, suspended, hostel deactivated). The splash screen
+  /// reads it to route to the "subscription required" screen instead of the
+  /// shell; cleared by [clearSubscriptionBlock] once access is back.
+  String? subscriptionBlockedMessage;
+  String? subscriptionBlockedCode;
+  bool _blockedScreenShown = false;
+
+  void _onSubscriptionRequired(String? code, String message) {
+    subscriptionBlockedCode = code;
+    subscriptionBlockedMessage = message;
+    // While booting, the splash screen routes once the state settles; after
+    // that, a 402 can come from any screen, so jump to the block screen once
+    // (concurrent requests all 402 at the same time).
+    if (state.status != AuthStatus.authenticated || _blockedScreenShown) return;
+    _blockedScreenShown = true;
+    AppRoutes.navigatorKey.currentState
+        ?.pushNamedAndRemoveUntil(AppRoutes.subscriptionBlocked, (route) => false);
+  }
+
+  /// Called by the block screen once the owner's access is confirmed again.
+  void clearSubscriptionBlock() {
+    subscriptionBlockedCode = null;
+    subscriptionBlockedMessage = null;
+    _blockedScreenShown = false;
+  }
+
+  /// Marks the block screen as on-screen (the splash screen navigates there
+  /// itself), so a further 402 doesn't push it a second time.
+  void markSubscriptionBlockShown() => _blockedScreenShown = true;
 
   Future<void> _bootstrap() async {
     final storage = _ref.read(sessionStorageProvider);
@@ -70,12 +103,19 @@ class SessionController extends StateNotifier<AuthState> {
       final session = OwnerSession.fromJson(cachedOwner);
 
       try {
+        // There is no dedicated `/api/pg/me` — listing properties doubles as
+        // the "is this token still valid" check.
         await _ref.read(propertyRepositoryProvider).listMyProperties();
         state = AuthState(status: AuthStatus.authenticated, session: session);
       } on ApiException catch (e) {
         if (e.isAuthError) {
           await storage.clear();
           state = AuthState.unauthenticated;
+        } else if (e.isSubscriptionBlocked) {
+          // The token is fine — the hostel subscription is not. Signed in, but
+          // the splash screen sends the owner to the block screen
+          // (subscriptionBlockedMessage was set by the 402 callback).
+          state = AuthState(status: AuthStatus.authenticated, session: session);
         } else {
           state = AuthState.offline;
         }
@@ -101,6 +141,7 @@ class SessionController extends StateNotifier<AuthState> {
     // logout sequence.
     if (state.status != AuthStatus.authenticated) return;
     state = AuthState.unauthenticated;
+    clearSubscriptionBlock();
     await _ref.read(sessionStorageProvider).clear();
 
     AppRoutes.navigatorKey.currentState

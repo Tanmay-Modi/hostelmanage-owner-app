@@ -7,11 +7,12 @@ import '../network/api_client.dart';
 /// method (there is no email/password login for `PgUser`; that's reserved
 /// for `AdminUser` at `/api/admin/auth/login`).
 ///
-/// `OtpAuthController` reads these via Symfony's `$request->request->get(...)`
-/// (the form-data POST bag), not a JSON body — [ApiClient]'s default
-/// `BaseOptions.contentType` is `application/json`, so every call here must
-/// explicitly override it to form-urlencoded or the fields arrive empty
-/// server-side with no client-visible error.
+/// Sent form-urlencoded (overriding [ApiClient]'s JSON default) on purpose.
+/// Older server builds of `OtpAuthController` read only the form-data POST
+/// bag, so a JSON body arrived empty and failed with "No account found for
+/// this mobile number." Current builds accept JSON too (`RequestInput`), but
+/// form data works against both, so app releases don't depend on when the
+/// server is deployed. Keep it form-urlencoded.
 class OtpAuthRepository {
   OtpAuthRepository(this._client);
 

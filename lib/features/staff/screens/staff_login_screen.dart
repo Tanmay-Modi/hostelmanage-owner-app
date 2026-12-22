@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/staff_providers.dart';
+import '../../../shared/ui/hm_phone.dart';
 
 /// Phone-entry step of Staff-mode login — any signed-in Staff member
 /// (caretaker/cook/security/etc.), not the hostel owner. See
@@ -73,11 +74,14 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
               const SizedBox(height: 24),
               TextFormField(
                 controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Mobile number', hintText: '9876543210'),
+                keyboardType: TextInputType.number,
+                // Digits only, at most 10 (the same rule as every other
+                // mobile field — see IndianPhone in hm_phone.dart).
+                inputFormatters: IndianPhone.formatters,
+                decoration: const InputDecoration(labelText: 'Mobile number', hintText: '9876543210', prefixText: '+91 '),
                 validator: (v) {
                   final digits = (v ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-                  if (digits.length < 10) return 'Enter a valid mobile number';
+                  if (digits.length != 10) return 'Enter a valid 10-digit mobile number';
                   return null;
                 },
               ),

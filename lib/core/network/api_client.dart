@@ -14,6 +14,13 @@ class ApiClient {
   /// happens to have its own auth-error check.
   void Function()? onUnauthorized;
 
+  /// Fired on a 402 (subscription lapsed / suspended / hostel deactivated —
+  /// see [ApiException.isSubscriptionBlocked]) with the server's `code` and
+  /// `message`, so [SessionController] can send the owner to the
+  /// "subscription required" screen instead of every screen showing its own
+  /// error card.
+  void Function(String? code, String message)? onSubscriptionRequired;
+
   ApiClient({required Future<String?> Function() tokenProvider})
       : _tokenProvider = tokenProvider,
         _dio = Dio(
@@ -49,6 +56,13 @@ class ApiClient {
           }
           if (error.response?.statusCode == 401) {
             onUnauthorized?.call();
+          }
+          if (error.response?.statusCode == 402) {
+            final data = error.response?.data;
+            final code = data is Map && data['code'] is String ? data['code'] as String : null;
+            final raw = data is Map ? data['message'] : null;
+            final message = raw is String && raw.trim().isNotEmpty ? raw.trim() : ApiException.fallbackFor(402);
+            onSubscriptionRequired?.call(code, message);
           }
           handler.next(error);
         },

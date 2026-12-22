@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -109,6 +110,8 @@ class _SmsSettingsScreenState extends ConsumerState<SmsSettingsScreen> {
               TextFormField(
                 controller: _fromNumber,
                 keyboardType: TextInputType.phone,
+                // A sender can be an international number: "+" and at most 15 digits (E.164).
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')), LengthLimitingTextInputFormatter(16)],
                 decoration: const InputDecoration(labelText: 'Sender number'),
               ),
               const SizedBox(height: 24),

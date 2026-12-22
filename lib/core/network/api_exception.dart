@@ -19,6 +19,18 @@ class ApiException implements Exception {
   /// and the caller should sign the owner out.
   bool get isAuthError => statusCode == 401;
 
+  /// The backend answers 402 on every `/api/pg/*` business endpoint once the
+  /// owner's trial/subscription has lapsed, been suspended, or the hostel
+  /// was deactivated (`RequirePgApiSubscriptionSubscriber`). [code] is one of
+  /// `TRIAL_EXPIRED`, `SUBSCRIPTION_EXPIRED`, `SUBSCRIPTION_SUSPENDED`,
+  /// `SUBSCRIPTION_HALTED`, `PLAN_UNAVAILABLE`, `HOSTEL_DEACTIVATED`,
+  /// `RENEWAL_REQUIRED` or `PAYMENT_REQUIRED`. The token itself is still valid.
+  bool get isSubscriptionBlocked => statusCode == 402;
+
+  /// The shared demo owner account can't change account-level settings or
+  /// send broadcasts (`DemoAccountGuardSubscriber`).
+  bool get isDemoReadOnly => code == 'DEMO_ACCOUNT_READ_ONLY';
+
   /// The field-specific messages when present (a 422 validation failure),
   /// flattened for a snackbar — otherwise falls back to the generic
   /// top-level `message`.
@@ -31,6 +43,7 @@ class ApiException implements Exception {
   static String fallbackFor(int? status) => switch (status) {
         400 || 422 => 'Some details are not valid. Please check the form and try again.',
         401 => 'Your session has expired. Please sign in again.',
+        402 => 'Your Hostel Manage subscription is not active. Please renew to continue.',
         403 => 'You don’t have permission to do this.',
         404 => 'We couldn’t find what you were looking for. It may have been removed.',
         409 => 'This conflicts with existing data. Please refresh and try again.',
