@@ -23,11 +23,15 @@ class TenantRepository {
     return Tenant.fromJson(body['data'] as Map<String, dynamic>);
   }
 
+  /// With [roomId] and [bedId] the tenant is added and given that bed in one
+  /// step: if the bed was just taken, nobody is added.
   Future<Tenant> create({
     required String email,
     required String firstName,
     required String lastName,
     String? propertyId,
+    String? roomId,
+    String? bedId,
     String? phone,
     String? dateOfBirth,
     String? idProofType,
@@ -41,6 +45,8 @@ class TenantRepository {
       'firstName': firstName,
       'lastName': lastName,
       'propertyId': propertyId,
+      'roomId': roomId,
+      'bedId': bedId,
       'phone': phone,
       'dateOfBirth': dateOfBirth,
       'idProofType': idProofType,

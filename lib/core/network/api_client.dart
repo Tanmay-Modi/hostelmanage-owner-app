@@ -70,29 +70,49 @@ class ApiClient {
     );
   }
 
+  ApiClient._hostel(ApiClient base, this._hostelId)
+      : _dio = base._dio,
+        _tokenProvider = base._tokenProvider;
+
+  /// The same client, asking the server for one hostel's data only: every
+  /// request names the hostel, so lists, totals and subscription checks are
+  /// about that hostel and never a mix of all the owner's hostels.
+  ApiClient forHostel(Future<String?> Function() hostelId) => ApiClient._hostel(this, hostelId);
+
+  /// Lets tests answer requests without a server.
+  @visibleForTesting
+  set httpClientAdapter(HttpClientAdapter adapter) => _dio.httpClientAdapter = adapter;
+
   final Dio _dio;
   final Future<String?> Function() _tokenProvider;
+  Future<String?> Function()? _hostelId;
+
+  Future<Options?> _withHostel([Options? options]) async {
+    final id = await _hostelId?.call();
+    if (id == null) return options;
+    return (options ?? Options()).copyWith(headers: {...?options?.headers, 'X-Property-Id': id});
+  }
 
   Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? queryParameters}) =>
-      _unwrap(() => _dio.get(path, queryParameters: queryParameters));
+      _unwrap(() async => _dio.get(path, queryParameters: queryParameters, options: await _withHostel()));
 
   /// [data] accepts a plain `Map` (sent as JSON) or form fields depending on
   /// the endpoint — the PG OTP endpoints take form-encoded POST bodies, so
   /// callers pass a plain `Map<String, dynamic>` and Dio form-encodes it
   /// automatically when `contentType` isn't overridden to JSON per-request.
   Future<Map<String, dynamic>> post(String path, {dynamic data, Options? options}) =>
-      _unwrap(() => _dio.post(path, data: data, options: options));
+      _unwrap(() async => _dio.post(path, data: data, options: await _withHostel(options)));
 
   Future<Map<String, dynamic>> put(String path, {dynamic data}) =>
-      _unwrap(() => _dio.put(path, data: data));
+      _unwrap(() async => _dio.put(path, data: data, options: await _withHostel()));
 
   Future<Map<String, dynamic>> patch(String path, {dynamic data}) =>
-      _unwrap(() => _dio.patch(path, data: data));
+      _unwrap(() async => _dio.patch(path, data: data, options: await _withHostel()));
 
   /// Tolerates a `204 No Content` response (empty body) by returning `{}`.
   Future<Map<String, dynamic>> delete(String path) async {
     try {
-      final response = await _dio.delete(path);
+      final response = await _dio.delete(path, options: await _withHostel());
       final body = response.data;
       if (body == null) return const {};
       if (body is Map<String, dynamic>) return body;

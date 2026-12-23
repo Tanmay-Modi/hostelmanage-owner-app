@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/routes.dart';
 import '../../data/models/owner_session.dart';
+import '../../data/models/property.dart';
 import '../network/api_client.dart';
 import '../network/api_exception.dart';
 import '../repositories/otp_auth_repository.dart';
 import '../repositories/property_repository.dart';
 import '../storage/session_storage.dart';
+import 'prefs_provider.dart';
 
 final sessionStorageProvider = Provider<SessionStorage>((ref) => SessionStorage());
 
@@ -23,8 +25,40 @@ final propertyRepositoryProvider = Provider<PropertyRepository>((ref) {
   return PropertyRepository(ref.watch(apiClientProvider));
 });
 
-final myPropertiesProvider = FutureProvider.autoDispose((ref) {
+/// The owner's hostels. Kept for the whole session, since every request needs
+/// to know the current one; [SessionController] reloads it on sign-in.
+final myPropertiesProvider = FutureProvider((ref) {
   return ref.watch(propertyRepositoryProvider).listMyProperties();
+});
+
+/// The hostel the app is showing: the owner's saved choice or, when nothing
+/// is saved or that hostel is gone, the one last used on the website, or
+/// else the oldest one.
+final selectedPropertyProvider = FutureProvider<Property?>((ref) async {
+  await ref.read(selectedPropertyIdPrefProvider.notifier).loaded;
+  final savedId = ref.watch(selectedPropertyIdPrefProvider);
+  final properties = await ref.watch(myPropertiesProvider.future);
+  if (properties.isEmpty) return null;
+  final known = properties.where((p) => p.id == savedId).firstOrNull ?? properties.where((p) => p.isCurrent).firstOrNull;
+  if (known != null) return known;
+  final dated = properties.where((p) => p.createdAt != null).toList()..sort((a, b) => a.createdAt!.compareTo(b.createdAt!));
+  return dated.isNotEmpty ? dated.first : properties.first;
+});
+
+/// Id of [selectedPropertyProvider] (kept under its old name: every
+/// property-scoped repository call goes through it).
+final myFirstPropertyIdProvider = FutureProvider((ref) async {
+  final property = await ref.watch(selectedPropertyProvider.future);
+  return property?.id;
+});
+
+/// [apiClientProvider] limited to the hostel the app is showing. All hostel
+/// data goes through this one; watching it also makes that data reload when
+/// the owner switches hostel.
+final hostelClientProvider = Provider<ApiClient>((ref) {
+  ref.watch(selectedPropertyIdPrefProvider);
+  final container = ref.container;
+  return ref.watch(apiClientProvider).forHostel(() => container.read(myFirstPropertyIdProvider.future));
 });
 
 enum AuthStatus { checking, unauthenticated, authenticated, offline }
@@ -79,6 +113,24 @@ class SessionController extends StateNotifier<AuthState> {
         ?.pushNamedAndRemoveUntil(AppRoutes.subscriptionBlocked, (route) => false);
   }
 
+  /// Opens [id] as the current hostel, from anywhere in the app. All open
+  /// screens are closed first, so nothing of the previous hostel stays.
+  Future<void> openHostel(String id) async {
+    await _ref.read(selectedPropertyIdPrefProvider.notifier).select(id);
+    clearSubscriptionBlock();
+    AppRoutes.navigatorKey.currentState?.pushNamedAndRemoveUntil(AppRoutes.openingHostel, (route) => false);
+  }
+
+  /// Remembers whether [hostel] can be used now. The list of hostels always
+  /// loads, also for a lapsed one, and says which of them are blocked.
+  bool checkHostelAccess(Property? hostel) {
+    clearSubscriptionBlock();
+    if (hostel?.blockedReason == null) return true;
+    subscriptionBlockedCode = hostel!.blockedReason;
+    subscriptionBlockedMessage = hostel.blockedMessage ?? ApiException.fallbackFor(402);
+    return false;
+  }
+
   /// Called by the block screen once the owner's access is confirmed again.
   void clearSubscriptionBlock() {
     subscriptionBlockedCode = null;
@@ -105,17 +157,13 @@ class SessionController extends StateNotifier<AuthState> {
       try {
         // There is no dedicated `/api/pg/me` — listing properties doubles as
         // the "is this token still valid" check.
-        await _ref.read(propertyRepositoryProvider).listMyProperties();
+        _ref.invalidate(myPropertiesProvider);
+        checkHostelAccess(await _ref.read(selectedPropertyProvider.future));
         state = AuthState(status: AuthStatus.authenticated, session: session);
       } on ApiException catch (e) {
         if (e.isAuthError) {
           await storage.clear();
           state = AuthState.unauthenticated;
-        } else if (e.isSubscriptionBlocked) {
-          // The token is fine — the hostel subscription is not. Signed in, but
-          // the splash screen sends the owner to the block screen
-          // (subscriptionBlockedMessage was set by the 402 callback).
-          state = AuthState(status: AuthStatus.authenticated, session: session);
         } else {
           state = AuthState.offline;
         }
@@ -133,6 +181,8 @@ class SessionController extends StateNotifier<AuthState> {
     final storage = _ref.read(sessionStorageProvider);
     await storage.saveToken(token);
     await storage.saveOwnerJson(session.toJson());
+    // Never show the hostels of whoever was signed in before.
+    _ref.invalidate(myPropertiesProvider);
     state = AuthState(status: AuthStatus.authenticated, session: session);
   }
 
@@ -148,6 +198,11 @@ class SessionController extends StateNotifier<AuthState> {
         ?.pushNamedAndRemoveUntil(AppRoutes.phoneLogin, (route) => false);
   }
 }
+
+/// Managers can sign in too, but only the owner adds (and pays for) hostels.
+final canAddHostelProvider = Provider<bool>((ref) {
+  return ref.watch(sessionControllerProvider).session?.roles.contains('ROLE_PG_OWNER') ?? false;
+});
 
 final sessionControllerProvider = StateNotifierProvider<SessionController, AuthState>((ref) {
   return SessionController(ref);

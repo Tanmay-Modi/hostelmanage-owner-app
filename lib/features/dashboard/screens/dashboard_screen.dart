@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
-import '../../../core/providers/prefs_provider.dart';
 import '../../../data/models/app_notification.dart';
 import '../../../data/models/bed.dart';
 import '../../../shared/ui/ui.dart';
+import '../../hostels/widgets/hostel_switcher.dart';
 import '../../complaints/screens/complaints_screen.dart';
 import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../kyc/screens/kyc_screen.dart';
@@ -144,7 +144,7 @@ class _Header extends ConsumerWidget {
       Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Flexible(
           child: Pressable(
-            onTap: () => _propSheet(context, ref),
+            onTap: () => showHostelSwitcher(context),
             child: Container(
               height: 34,
               padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
@@ -169,32 +169,6 @@ class _Header extends ConsumerWidget {
         Text('${kDays[now.weekday - 1].substring(0, 3)}, ${now.day} ${kMonths[now.month - 1]}', style: hmText(12, w: 600, color: c.text2)),
       ])),
     ]);
-  }
-
-  /// `A.propSwitch` — the owner's hostels; tapping one makes it the hostel
-  /// the whole app shows (saved across restarts).
-  void _propSheet(BuildContext context, WidgetRef ref) {
-    showHmSheet<void>(context, title: 'Your hostels', builder: (ctx) {
-      final c = ctx.c;
-      final props = ref.read(myPropertiesProvider).valueOrNull ?? const [];
-      final selectedId = ref.read(selectedPropertyProvider).valueOrNull?.id;
-      return HmList(inSheet: true, children: [
-        for (var i = 0; i < props.length; i++)
-          HmListItem(
-            leading: const HmTile(icon: 'building', tone: Tone.indigo, iconSize: 19),
-            title: props[i].name,
-            subtitle: [props[i].city, if (props[i].totalRooms > 0) '${props[i].totalRooms - props[i].availableRooms}/${props[i].totalRooms} rooms filled'].where((s) => s.isNotEmpty).join(' · '),
-            trailing: props[i].id == selectedId ? HmIcon('checkCircle', size: 22, sw: 2, color: c.primary) : null,
-            onTap: () {
-              Navigator.of(ctx).pop();
-              if (props[i].id != selectedId) {
-                ref.read(selectedPropertyIdPrefProvider.notifier).select(props[i].id);
-                showToast(context, 'Switched to ${props[i].name}', kind: ToastKind.info);
-              }
-            },
-          ),
-      ]);
-    });
   }
 }
 

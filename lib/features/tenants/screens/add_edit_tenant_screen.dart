@@ -8,15 +8,19 @@ import '../../../core/utils/document_number_rules.dart';
 import '../../../data/models/bed.dart';
 import '../../../data/models/tenant.dart';
 import '../../../shared/ui/ui.dart';
+import '../../beds/widgets/fill_bed.dart';
 import 'tenant_detail_screen.dart' show kIdProofTypes;
 
 /// `SCREENS.tenantForm` — add (modal) or edit a tenant. Same fields,
 /// validation and repository calls as before; only the presentation changed.
 class AddEditTenantScreen extends ConsumerStatefulWidget {
-  const AddEditTenantScreen({super.key, this.tenant});
+  const AddEditTenantScreen({super.key, this.tenant, this.bed});
 
   /// Null for "add new", non-null for "edit existing".
   final Tenant? tenant;
+
+  /// The free bed this was opened from: the new tenant gets it on saving.
+  final Bed? bed;
 
   @override
   ConsumerState<AddEditTenantScreen> createState() => _AddEditTenantScreenState();
@@ -32,7 +36,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
   late final _address = TextEditingController(text: widget.tenant?.permanentAddress ?? '');
   late final _idNumber = TextEditingController(text: widget.tenant?.idProofNumber ?? '');
   String? _idProofType;
-  Bed? _selectedBed;
+  late Bed? _selectedBed = widget.bed;
   bool _saving = false;
   Map<String, String> _errors = {};
   String? _serverError;
@@ -121,11 +125,13 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           permanentAddress: opt(_address),
         );
       } else {
-        final tenant = await repo.create(
+        await repo.create(
           email: _email.text.trim(),
           firstName: _firstName.text.trim(),
           lastName: _lastName.text.trim(),
           propertyId: await ref.read(myFirstPropertyIdProvider.future),
+          roomId: _selectedBed?.roomId,
+          bedId: _selectedBed?.id,
           phone: IndianPhone.e164(_phone.text),
           idProofType: _idProofType,
           idProofNumber: _idNumberPayload,
@@ -133,16 +139,17 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
           emergencyContactPhone: IndianPhone.e164(_emergencyPhone.text),
           permanentAddress: opt(_address),
         );
-        if (_selectedBed != null) {
-          await ref.read(bedRepositoryProvider).assign(_selectedBed!.id, tenant.id);
-        }
       }
-      providers.invalidate(tenantsProvider);
+      refreshOccupancy(providers);
       if (!mounted) return;
       final name = '${_firstName.text.trim()} ${_lastName.text.trim()}';
       nav.pop(true);
-      if (!_isEdit && nav.mounted) showToast(nav.context, '$name added');
+      if (!_isEdit && nav.mounted) {
+        final bed = _selectedBed;
+        showToast(nav.context, bed == null ? '$name added' : '$name added to Room ${bed.roomNumber}, bed ${bed.bedCode}');
+      }
     } on ApiException catch (e) {
+      if (_selectedBed != null) providers.invalidate(bedsProvider); // it may be taken by now
       if (!mounted) return;
       final idErr = e.fieldErrors?['id_proof_number']?.firstOrNull;
       setState(() {
@@ -219,7 +226,10 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
             selected: _selectedBed,
             onChanged: (bed) => setState(() => _selectedBed = bed),
           ),
-          const FieldHint('Optional. Without a bed, the tenant shows under “No bed” in your tenant list.'),
+          if (_selectedBed != null)
+            const FieldHint('The tenant gets this bed as soon as you save.')
+          else
+            const FieldHint('Optional. Without a bed, the tenant shows under “No bed” in your tenant list.'),
         ]),
         FormSection(label: _isEdit ? '2 · Emergency contact' : '3 · Emergency contact', children: [
           HmField(label: 'Contact name', controller: _emergencyName, hint: 'e.g. Mahesh Shah', textCapitalization: TextCapitalization.words),

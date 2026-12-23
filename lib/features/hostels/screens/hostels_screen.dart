@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/ui/ui.dart';
+import '../widgets/hostel_switcher.dart';
+import 'add_hostel_screen.dart';
 
 /// Prototype `SCREENS.hostels` — one card per property the owner has.
 class HostelsScreen extends ConsumerWidget {
@@ -44,6 +46,7 @@ class HostelsScreen extends ConsumerWidget {
                     ? bedsFilled! / pBeds.length * 100
                     : (total == 0 ? 0.0 : occ / total * 100);
                 return HmCard(
+                  onTap: p.id == selectedId ? null : () => switchHostel(ref, p),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(children: [
                       const HmTile(icon: 'building', tone: Tone.indigo, size: 52, iconSize: 22),
@@ -54,9 +57,11 @@ class HostelsScreen extends ConsumerWidget {
                           Text([p.city, p.state].where((s) => s.isNotEmpty).join(', '), style: T.small(context, color: c.text2)),
                         ]),
                       ),
-                      if (p.id == selectedId) const HmBadge('Current', tone: Tone.indigo),
+                      if (p.id == selectedId) const HmBadge('Current', tone: Tone.indigo) else HmIcon('right', size: 18, color: c.text3),
                     ]),
-                    if (total == 0)
+                    if (p.blockedReason != null)
+                      Padding(padding: const EdgeInsets.only(top: 12), child: Text('Its plan is not active. Open it to see what to do.', style: T.small(context, color: c.danger)))
+                    else if (total == 0)
                       Padding(padding: const EdgeInsets.only(top: 12), child: Text('Setup in progress — no rooms yet.', style: T.small(context, color: c.text2)))
                     else ...[
                       const SizedBox(height: 12),
@@ -72,7 +77,13 @@ class HostelsScreen extends ConsumerWidget {
                 );
               }),
             ],
+            if (props.length > 1)
+              const FieldHint('Tap a hostel to open it. Rooms, tenants and payments are kept separate for each one.'),
           ]),
+        if (props != null && ref.watch(canAddHostelProvider)) ...[
+          const SizedBox(height: 16),
+          HmButton(label: 'Add hostel', icon: 'plus', kind: BtnKind.soft, block: true, onTap: () => hmPush(context, const AddHostelScreen(), form: true)),
+        ],
       ],
     );
   }

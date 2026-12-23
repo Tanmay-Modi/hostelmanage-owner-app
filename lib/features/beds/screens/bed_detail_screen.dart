@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/bed.dart';
-import '../../../data/models/tenant.dart';
 import '../../../shared/ui/ui.dart';
 import '../../rooms/widgets/bed_icon.dart';
+import '../widgets/fill_bed.dart';
 import 'bed_edit_form_screen.dart';
 
 final _bedDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
@@ -24,46 +24,14 @@ class BedDetailScreen extends ConsumerStatefulWidget {
 class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
   void _refresh() {
     ref.invalidate(_bedDetailProvider(widget.bedId));
-    ref.invalidate(bedsProvider);
+    refreshOccupancy(context.providers);
   }
 
-  Future<void> _assign() async {
-    final tenants = await ref.read(tenantsProvider.future);
-    final unassigned = tenants.where((t) => !t.hasBooking).toList();
+  Future<void> _fill(Future<bool> Function(BuildContext, Bed) how) async {
+    final bed = await ref.read(_bedDetailProvider(widget.bedId).future);
     if (!mounted) return;
-    if (unassigned.isEmpty) {
-      showToast(context, 'No unassigned tenants. Add a tenant first.', kind: ToastKind.warn);
-      return;
-    }
-
-    final tenant = await showHmSheet<Tenant>(
-      context,
-      title: 'Select tenant',
-      builder: (ctx) => HmList(inSheet: true, inset: 14, children: [
-        for (final t in unassigned)
-          Pressable(
-            onTap: () => Navigator.of(ctx).pop(t),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-              child: Row(children: [
-                HmAvatar(name: t.name, size: 40, fontSize: 14),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(t.name, style: hmText(15, w: 600, color: ctx.c.text)),
-                    if ((t.phone ?? '').isNotEmpty) Text(t.phone ?? '', style: T.small(ctx, color: ctx.c.text2)),
-                  ]),
-                ),
-                HmIcon('chevron-right', size: 16, color: ctx.c.text2),
-              ]),
-            ),
-          ),
-      ]),
-    );
-    if (tenant == null || !mounted) return;
-
-    final ok = await runGuarded(context, () => ref.read(bedRepositoryProvider).assign(widget.bedId, tenant.id), success: '${tenant.name} assigned');
-    if (ok) _refresh();
+    await how(context, bed);
+    if (mounted) _refresh();
   }
 
   Future<void> _vacate() async {
@@ -71,7 +39,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
     if (!mounted) return;
     final ok = await confirmDialog(context, title: 'Vacate bed?', message: '${bed.activeTenantName ?? 'Tenant'} will be removed from bed ${bed.bedCode}.', ok: 'Vacate', icon: 'log-out', tone: Tone.amber);
     if (!ok || !mounted) return;
-    if (await runGuarded(context, () => ref.read(bedRepositoryProvider).vacate(widget.bedId), success: 'Bed vacated')) _refresh();
+    if (await runGuarded(context, () => ref.read(bedRepositoryProvider).vacate(widget.bedId), success: 'Bed vacated') && mounted) _refresh();
   }
 
   Future<void> _transfer() async {
@@ -111,8 +79,8 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
     final providers = context.providers;
     final ok = await runGuarded(context, () => ref.read(bedRepositoryProvider).transfer(widget.bedId, pick.id), success: 'Transferred to ${pick.bedCode}');
     if (ok) {
-      providers.invalidate(availableBedsProvider);
-      _refresh();
+      refreshOccupancy(providers);
+      if (mounted) _refresh();
     }
   }
 
@@ -203,9 +171,11 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
         )),
       ],
       const SizedBox(height: 24),
-      if (available)
-        HmButton(label: 'Assign tenant', icon: 'user-plus', block: true, onTap: _assign)
-      else if (occupied) ...[
+      if (available) ...[
+        HmButton(label: 'Assign existing tenant', icon: 'users', block: true, onTap: () => _fill(assignExistingTenant)),
+        const SizedBox(height: 10),
+        HmButton(label: 'Add new tenant', icon: 'userPlus', block: true, kind: BtnKind.soft, onTap: () => _fill(addTenantToBed)),
+      ] else if (occupied) ...[
         HmButton(label: 'Transfer to another bed', icon: 'repeat', block: true, kind: BtnKind.soft, onTap: _transfer),
         const SizedBox(height: 10),
         HmButton(label: 'Vacate bed', icon: 'log-out', block: true, kind: BtnKind.ghost, onTap: _vacate),
