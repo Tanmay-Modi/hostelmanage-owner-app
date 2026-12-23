@@ -99,7 +99,8 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
     ]);
 
     if (slot == null) {
-      final entries = doc.slots.entries.toList();
+      // One ID is enough, so documents that were never uploaded aren't listed.
+      final entries = doc.slots.entries.where((e) => e.value.isSubmitted).toList();
       return [
         header,
         const SizedBox(height: 16),
@@ -110,17 +111,13 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
             for (final e in entries)
               HmListItem(
                 leading: HmTile(
-                  icon: e.value.isSubmitted ? 'file' : 'upload',
+                  icon: 'file',
                   tone: switch (slotState(e.value)) { 'verified' => Tone.green, 'pending' => Tone.amber, _ => Tone.red },
                 ),
                 title: slotLabel(e.key),
-                subtitle: !e.value.isSubmitted
-                    ? 'Not uploaded yet'
-                    : slotState(e.value) == 'rejected' && (e.value.notes ?? '').isNotEmpty
-                        ? e.value.notes!
-                        : 'No. ${e.value.documentNumber}',
+                subtitle: slotState(e.value) == 'rejected' && (e.value.notes ?? '').isNotEmpty ? e.value.notes! : 'No. ${e.value.documentNumber}',
                 trailing: StatusBadge(slotState(e.value)),
-                onTap: e.value.isSubmitted ? () => hmPush(context, KycDetailScreen(documentId: doc.id, slot: e.key)) : null,
+                onTap: () => hmPush(context, KycDetailScreen(documentId: doc.id, slot: e.key)),
               ),
           ]),
       ];

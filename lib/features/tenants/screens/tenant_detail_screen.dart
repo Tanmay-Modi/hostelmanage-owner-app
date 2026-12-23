@@ -361,7 +361,8 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
     final docs = async.value!.where((d) => d.tenantName == t.name).toList();
     final rows = <(KycDocument, String, KycSlot)>[
       for (final d in docs)
-        for (final e in d.slots.entries) (d, e.key, e.value),
+        for (final e in d.slots.entries)
+          if (e.value.isSubmitted) (d, e.key, e.value),
     ];
     if (rows.isEmpty) {
       return [
@@ -379,15 +380,15 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
         for (final (d, key, s) in rows)
           HmListItem(
             leading: HmTile(
-              icon: s.isSubmitted ? 'file' : 'upload',
-              tone: switch (s.status) { 'verified' => Tone.green, 'rejected' => Tone.red, _ when !s.isSubmitted => Tone.red, _ => Tone.amber },
+              icon: 'file',
+              tone: switch (s.status) { 'verified' => Tone.green, 'rejected' => Tone.red, _ => Tone.amber },
             ),
             title: _slotLabels[key] ?? key,
-            subtitle: !s.isSubmitted ? 'Not uploaded yet' : (s.status == 'rejected' && (s.notes ?? '').isNotEmpty ? s.notes! : 'No. ${s.documentNumber}'),
-            trailing: StatusBadge(!s.isSubmitted ? 'missing' : (s.status ?? 'pending')),
+            subtitle: s.status == 'rejected' && (s.notes ?? '').isNotEmpty ? s.notes! : 'No. ${s.documentNumber}',
+            trailing: StatusBadge(s.status ?? 'pending'),
             onTap: () async {
               final providers = context.providers;
-              await hmPush(context, KycDetailScreen(documentId: d.id, slot: s.isSubmitted ? key : null));
+              await hmPush(context, KycDetailScreen(documentId: d.id, slot: key));
               providers.invalidate(kycDocumentsProvider);
             },
           ),

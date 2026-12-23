@@ -31,7 +31,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     final docs = async.valueOrNull ?? const <KycDocument>[];
     final rows = [for (final d in docs) for (final e in d.slots.entries) (d, e.key, e.value)];
     final pend = rows.where((r) => slotState(r.$3) == 'pending').toList();
-    final miss = rows.where((r) => slotState(r.$3) == 'rejected').toList();
+    final miss = rows.where((r) => !docVerified(r.$1) && slotState(r.$3) == 'rejected').toList();
     final empty = docs.where((d) => d.slots.values.every((s) => !s.isSubmitted)).toList();
     final ver = docs.where(docVerified).toList();
     final total = docs.isEmpty ? 1 : docs.length;
@@ -73,14 +73,14 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             ]);
     } else {
       body = ver.isEmpty
-          ? const EmptyCard(kind: 'idcard', title: 'No verified tenants yet', message: 'Tenants appear here once all their documents are verified.')
+          ? const EmptyCard(kind: 'idcard', title: 'No verified tenants yet', message: 'Tenants appear here once one ID document is verified.')
           : HmList(children: [
               for (final d in ver)
                 HmListItem(
                   compact: true,
                   leading: HmAvatar(name: d.tenantName, size: 34),
                   title: d.tenantName,
-                  subtitle: '${plural(d.slots.values.where((s) => s.isSubmitted).length, 'document')} verified',
+                  subtitle: '${plural(d.slots.values.where((s) => slotState(s) == 'verified').length, 'document')} verified',
                   trailing: HmIcon('shield', size: 20, sw: 2, color: c.success),
                   onTap: () async {
                     final providers = context.providers;
