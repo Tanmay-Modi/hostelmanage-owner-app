@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -167,7 +167,9 @@ class MoreScreen extends ConsumerWidget {
           item('sparkle', Tone.amber, 'Reviews', () => go(const ReviewsScreen(), form: true)),
           item('image', Tone.violet, 'Gallery', () => go(const GalleryScreen(), form: true)),
           item('calendar', Tone.teal, 'Calendar', () => go(const CalendarScreen(), form: true)),
-          if (!Platform.isIOS) item('card', Tone.indigo, 'Subscription', () => go(const SubscriptionScreen(), form: true)),
+          // Hidden in the native iOS app only. Not dart:io's Platform.isIOS:
+          // that throws on web and left the whole More screen blank.
+          if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) item('card', Tone.indigo, 'Subscription', () => go(const SubscriptionScreen(), form: true)),
         ]),
         const SizedBox(height: 20),
         HmButton(label: 'Sign out', icon: 'logout', kind: BtnKind.danger, block: true, onTap: () => confirmSignOut(context, ref)),
