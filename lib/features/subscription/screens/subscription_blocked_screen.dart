@@ -6,7 +6,9 @@ import '../../../app/routes.dart';
 import '../../../core/network/api_config.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
+import '../../../data/models/property.dart';
 import '../../../shared/ui/ui.dart';
+import '../../hostels/widgets/hostel_switcher.dart';
 import 'subscription_screen.dart';
 
 /// Shown when the backend refuses `/api/pg/*` with a 402 — the hostel's
@@ -32,19 +34,19 @@ class _SubscriptionBlockedScreenState extends ConsumerState<SubscriptionBlockedS
     setState(() => _checking = true);
     final session = ref.read(sessionControllerProvider.notifier);
     try {
-      await ref.read(propertyRepositoryProvider).listMyProperties();
-      session.clearSubscriptionBlock();
+      ref.invalidate(myPropertiesProvider);
+      final hostel = await ref.read(selectedPropertyProvider.future);
+      final allowed = session.checkHostelAccess(hostel);
       if (!mounted) return;
-      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      // A 402 refreshes the message via the API client callback; anything
-      // else (offline, 5xx) is shown as-is. A 401 signs the owner out.
-      if (!e.isSubscriptionBlocked && !e.isAuthError) {
-        showToast(context, e.displayMessage, kind: ToastKind.error);
-      } else if (e.isSubscriptionBlocked) {
+      if (allowed) {
+        Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);
+      } else {
+        session.markSubscriptionBlockShown();
         showToast(context, 'Your subscription is still not active.', kind: ToastKind.warn);
       }
+    } on ApiException catch (e) {
+      // A 401 signs the owner out; anything else (offline, 5xx) is shown.
+      if (mounted && !e.isAuthError) showToast(context, e.displayMessage, kind: ToastKind.error);
     } catch (_) {
       if (mounted) showToast(context, 'Couldn’t reach the server.', kind: ToastKind.error);
     } finally {
@@ -62,6 +64,8 @@ class _SubscriptionBlockedScreenState extends ConsumerState<SubscriptionBlockedS
     final code = session.subscriptionBlockedCode;
     final message = session.subscriptionBlockedMessage ?? ApiException.fallbackFor(402);
     final contactSupport = _contactSupportCodes.contains(code);
+    final current = ref.watch(selectedPropertyProvider).valueOrNull;
+    final others = (ref.watch(myPropertiesProvider).valueOrNull ?? const <Property>[]).where((p) => p.id != current?.id).toList();
 
     return Scaffold(
       body: SafeArea(
@@ -83,6 +87,10 @@ class _SubscriptionBlockedScreenState extends ConsumerState<SubscriptionBlockedS
                 style: hmText(22, w: 750, ls: -.02),
               ),
               const SizedBox(height: 10),
+              if (current != null && others.isNotEmpty) ...[
+                Text(current.name, textAlign: TextAlign.center, style: hmText(15, w: 700)),
+                const SizedBox(height: 4),
+              ],
               Text(message, textAlign: TextAlign.center, style: hmText(15, color: const Color(0xFF6B5A4E))),
               const SizedBox(height: 8),
               Text(
@@ -113,6 +121,10 @@ class _SubscriptionBlockedScreenState extends ConsumerState<SubscriptionBlockedS
                 block: true,
                 onTap: () => hmPush(context, const SubscriptionScreen(), form: true),
               ),
+              if (others.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                HmButton(label: 'Open another hostel', icon: 'building', kind: BtnKind.ghost, block: true, onTap: () => showHostelSwitcher(context)),
+              ],
               const SizedBox(height: 4),
               HmButton(
                 label: 'Log out',

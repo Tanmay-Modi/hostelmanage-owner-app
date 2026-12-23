@@ -6,6 +6,7 @@ import '../../../data/models/bed.dart';
 import '../../../data/models/room.dart';
 import '../../../shared/ui/ui.dart';
 import '../../beds/screens/bed_detail_screen.dart';
+import '../../beds/widgets/fill_bed.dart';
 import '../widgets/bed_icon.dart';
 import 'room_form_dialog.dart';
 import 'rooms_screen.dart';
@@ -145,7 +146,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
         HmBadge('${occ.length}/$cap occupied', tone: occ.length == cap ? Tone.green : Tone.amber),
         if (r.status == 'maintenance') const HmBadge('Under maintenance', tone: Tone.slate, icon: 'wrench'),
       ]),
-      SectionHeader('Bed layout', trailing: Text('Tap a bed', style: T.small(context, color: c.text2))),
+      SectionHeader('Bed layout', trailing: Text('${beds.where((b) => b.status == 'available').length} free · tap a bed', style: T.small(context, color: c.text2))),
       if (beds.isEmpty)
         const EmptyCard(kind: 'room', title: 'No beds yet', message: 'Beds added to this room will appear here.')
       else ...[
@@ -219,7 +220,7 @@ class _BedSlot extends StatelessWidget {
           const HmTile(icon: 'plus', tone: Tone.green, size: 36, iconSize: 17),
           const SizedBox(height: 8),
           Text('Available', style: hmText(13, w: 700, color: c.success)),
-          Text('Tap to assign', style: T.xs(context, color: c.text2)),
+          Text('Tap to add a tenant', style: T.xs(context, color: c.text2)),
         ]);
       case 'reserved':
         deco = BoxDecoration(color: c.warningSoft, borderRadius: BorderRadius.circular(22), border: Border.all(color: c.warningFill, width: 1.5));
@@ -263,6 +264,10 @@ class _BedSlot extends StatelessWidget {
     return Pressable(
       scale: .97,
       onTap: () async {
+        if (s == 'available') {
+          await showFreeBedSheet(context, bed, onChanged: onChanged);
+          return;
+        }
         await hmPush(context, BedDetailScreen(bedId: bed.id));
         onChanged();
       },

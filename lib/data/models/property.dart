@@ -8,6 +8,9 @@ class Property {
     required this.totalRooms,
     required this.availableRooms,
     this.createdAt,
+    this.isCurrent = false,
+    this.blockedReason,
+    this.blockedMessage,
   });
 
   factory Property.fromJson(Map<String, dynamic> json) {
@@ -20,6 +23,9 @@ class Property {
       totalRooms: (json['total_rooms'] as num?)?.toInt() ?? 0,
       availableRooms: (json['available_rooms'] as num?)?.toInt() ?? 0,
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
+      isCurrent: json['is_current'] as bool? ?? false,
+      blockedReason: json['blocked_reason'] as String?,
+      blockedMessage: json['blocked_message'] as String?,
     );
   }
 
@@ -31,4 +37,12 @@ class Property {
   final int totalRooms;
   final int availableRooms;
   final DateTime? createdAt;
+
+  /// The hostel the owner last used on the website.
+  final bool isCurrent;
+
+  /// Why this hostel can't be used now (e.g. `TRIAL_EXPIRED`), with the
+  /// server's text for it; null while its plan is active.
+  final String? blockedReason;
+  final String? blockedMessage;
 }

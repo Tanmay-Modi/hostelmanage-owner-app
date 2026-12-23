@@ -42,77 +42,54 @@ import '../repositories/support_ticket_repository.dart';
 import '../repositories/tenant_repository.dart';
 import '../repositories/visit_booking_repository.dart';
 import '../repositories/visitor_request_repository.dart';
-import '../../data/models/property.dart';
 import 'auth_providers.dart';
-import 'prefs_provider.dart';
 
+export 'auth_providers.dart' show selectedPropertyProvider, myFirstPropertyIdProvider;
 export 'context_providers.dart';
 
-/// The hostel the app is showing: the owner's saved choice (dashboard
-/// hostel sheet), or — when nothing is saved or that hostel is gone — the
-/// oldest one (the API lists newest first). Every property-scoped provider
-/// watches this, so switching hostels refreshes them all.
-final selectedPropertyProvider = FutureProvider.autoDispose<Property?>((ref) async {
-  await ref.read(selectedPropertyIdPrefProvider.notifier).loaded;
-  final savedId = ref.watch(selectedPropertyIdPrefProvider);
-  final properties = await ref.watch(myPropertiesProvider.future);
-  if (properties.isEmpty) return null;
-  final saved = properties.where((p) => p.id == savedId).firstOrNull;
-  if (saved != null) return saved;
-  final dated = properties.where((p) => p.createdAt != null).toList()..sort((a, b) => a.createdAt!.compareTo(b.createdAt!));
-  return dated.isNotEmpty ? dated.first : properties.first;
-});
+final tenantRepositoryProvider = Provider<TenantRepository>((ref) => TenantRepository(ref.watch(hostelClientProvider)));
 
-/// Id of [selectedPropertyProvider] (kept under its old name: every
-/// property-scoped repository call goes through it).
-final myFirstPropertyIdProvider = FutureProvider.autoDispose((ref) async {
-  final property = await ref.watch(selectedPropertyProvider.future);
-  return property?.id;
-});
+final roomRepositoryProvider = Provider<RoomRepository>((ref) => RoomRepository(ref.watch(hostelClientProvider)));
 
-final tenantRepositoryProvider = Provider<TenantRepository>((ref) => TenantRepository(ref.watch(apiClientProvider)));
+final paymentRepositoryProvider = Provider<PaymentRepository>((ref) => PaymentRepository(ref.watch(hostelClientProvider)));
 
-final roomRepositoryProvider = Provider<RoomRepository>((ref) => RoomRepository(ref.watch(apiClientProvider)));
+final invoiceRepositoryProvider = Provider<InvoiceRepository>((ref) => InvoiceRepository(ref.watch(hostelClientProvider)));
 
-final paymentRepositoryProvider = Provider<PaymentRepository>((ref) => PaymentRepository(ref.watch(apiClientProvider)));
-
-final invoiceRepositoryProvider = Provider<InvoiceRepository>((ref) => InvoiceRepository(ref.watch(apiClientProvider)));
-
-final gatePassRepositoryProvider = Provider<GatePassRepository>((ref) => GatePassRepository(ref.watch(apiClientProvider)));
+final gatePassRepositoryProvider = Provider<GatePassRepository>((ref) => GatePassRepository(ref.watch(hostelClientProvider)));
 
 final notificationRepositoryProvider =
-    Provider<NotificationRepository>((ref) => NotificationRepository(ref.watch(apiClientProvider)));
+    Provider<NotificationRepository>((ref) => NotificationRepository(ref.watch(hostelClientProvider)));
 
-final complaintRepositoryProvider = Provider<ComplaintRepository>((ref) => ComplaintRepository(ref.watch(apiClientProvider)));
+final complaintRepositoryProvider = Provider<ComplaintRepository>((ref) => ComplaintRepository(ref.watch(hostelClientProvider)));
 
-final kycRepositoryProvider = Provider<KycRepository>((ref) => KycRepository(ref.watch(apiClientProvider)));
+final kycRepositoryProvider = Provider<KycRepository>((ref) => KycRepository(ref.watch(hostelClientProvider)));
 
-final moveOutRepositoryProvider = Provider<MoveOutRepository>((ref) => MoveOutRepository(ref.watch(apiClientProvider)));
+final moveOutRepositoryProvider = Provider<MoveOutRepository>((ref) => MoveOutRepository(ref.watch(hostelClientProvider)));
 
 final visitorRequestRepositoryProvider =
-    Provider<VisitorRequestRepository>((ref) => VisitorRequestRepository(ref.watch(apiClientProvider)));
+    Provider<VisitorRequestRepository>((ref) => VisitorRequestRepository(ref.watch(hostelClientProvider)));
 
-final profileRepositoryProvider = Provider<ProfileRepository>((ref) => ProfileRepository(ref.watch(apiClientProvider)));
+final profileRepositoryProvider = Provider<ProfileRepository>((ref) => ProfileRepository(ref.watch(hostelClientProvider)));
 
 final ownerProfileProvider = FutureProvider.autoDispose((ref) => ref.watch(profileRepositoryProvider).get());
 
-final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(apiClientProvider)));
+final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(hostelClientProvider)));
 
 final hostelSettingsProvider = FutureProvider.autoDispose((ref) => ref.watch(settingsRepositoryProvider).get());
 
-final floorRepositoryProvider = Provider<FloorRepository>((ref) => FloorRepository(ref.watch(apiClientProvider)));
+final floorRepositoryProvider = Provider<FloorRepository>((ref) => FloorRepository(ref.watch(hostelClientProvider)));
 
 final floorsProvider = FutureProvider.autoDispose((ref) => ref.watch(floorRepositoryProvider).list());
 
 final floorAmenityRepositoryProvider =
-    Provider<FloorAmenityRepository>((ref) => FloorAmenityRepository(ref.watch(apiClientProvider)));
+    Provider<FloorAmenityRepository>((ref) => FloorAmenityRepository(ref.watch(hostelClientProvider)));
 
 final floorAmenitiesProvider = FutureProvider.autoDispose((ref) => ref.watch(floorAmenityRepositoryProvider).list());
 
-final searchRepositoryProvider = Provider<SearchRepository>((ref) => SearchRepository(ref.watch(apiClientProvider)));
+final searchRepositoryProvider = Provider<SearchRepository>((ref) => SearchRepository(ref.watch(hostelClientProvider)));
 
 final ownerGatePassScanRepositoryProvider =
-    Provider<OwnerGatePassScanRepository>((ref) => OwnerGatePassScanRepository(ref.watch(apiClientProvider)));
+    Provider<OwnerGatePassScanRepository>((ref) => OwnerGatePassScanRepository(ref.watch(hostelClientProvider)));
 
 /// Room numbers can repeat across properties.
 final tenantsProvider = FutureProvider.autoDispose((ref) async {
@@ -166,16 +143,16 @@ final moveOutRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(mo
 
 final visitorRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(visitorRequestRepositoryProvider).list());
 
-final hostelRuleRepositoryProvider = Provider<HostelRuleRepository>((ref) => HostelRuleRepository(ref.watch(apiClientProvider)));
+final hostelRuleRepositoryProvider = Provider<HostelRuleRepository>((ref) => HostelRuleRepository(ref.watch(hostelClientProvider)));
 
 final roomTransferRepositoryProvider =
-    Provider<RoomTransferRepository>((ref) => RoomTransferRepository(ref.watch(apiClientProvider)));
+    Provider<RoomTransferRepository>((ref) => RoomTransferRepository(ref.watch(hostelClientProvider)));
 
-final bookingRepositoryProvider = Provider<BookingRepository>((ref) => BookingRepository(ref.watch(apiClientProvider)));
+final bookingRepositoryProvider = Provider<BookingRepository>((ref) => BookingRepository(ref.watch(hostelClientProvider)));
 
-final bedRepositoryProvider = Provider<BedRepository>((ref) => BedRepository(ref.watch(apiClientProvider)));
+final bedRepositoryProvider = Provider<BedRepository>((ref) => BedRepository(ref.watch(hostelClientProvider)));
 
-final reportRepositoryProvider = Provider<ReportRepository>((ref) => ReportRepository(ref.watch(apiClientProvider)));
+final reportRepositoryProvider = Provider<ReportRepository>((ref) => ReportRepository(ref.watch(hostelClientProvider)));
 
 final hostelRulesProvider = FutureProvider.autoDispose<List<HostelRule>>((ref) async {
   final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
@@ -215,56 +192,56 @@ final propertyReportProvider = FutureProvider.autoDispose((ref) async {
 });
 
 final paymentVerificationRepositoryProvider =
-    Provider<PaymentVerificationRepository>((ref) => PaymentVerificationRepository(ref.watch(apiClientProvider)));
+    Provider<PaymentVerificationRepository>((ref) => PaymentVerificationRepository(ref.watch(hostelClientProvider)));
 
-final depositRepositoryProvider = Provider<DepositRepository>((ref) => DepositRepository(ref.watch(apiClientProvider)));
+final depositRepositoryProvider = Provider<DepositRepository>((ref) => DepositRepository(ref.watch(hostelClientProvider)));
 
 final paymentVerificationsProvider = FutureProvider.autoDispose((ref) => ref.watch(paymentVerificationRepositoryProvider).list());
 
 final depositsProvider = FutureProvider.autoDispose((ref) => ref.watch(depositRepositoryProvider).list());
 
-final noticeRepositoryProvider = Provider<NoticeRepository>((ref) => NoticeRepository(ref.watch(apiClientProvider)));
+final noticeRepositoryProvider = Provider<NoticeRepository>((ref) => NoticeRepository(ref.watch(hostelClientProvider)));
 
-final broadcastRepositoryProvider = Provider<BroadcastRepository>((ref) => BroadcastRepository(ref.watch(apiClientProvider)));
+final broadcastRepositoryProvider = Provider<BroadcastRepository>((ref) => BroadcastRepository(ref.watch(hostelClientProvider)));
 
 final noticesProvider = FutureProvider.autoDispose((ref) => ref.watch(noticeRepositoryProvider).list());
 
-final leaveRepositoryProvider = Provider<LeaveRepository>((ref) => LeaveRepository(ref.watch(apiClientProvider)));
+final leaveRepositoryProvider = Provider<LeaveRepository>((ref) => LeaveRepository(ref.watch(hostelClientProvider)));
 
 final staffLeaveRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(leaveRepositoryProvider).listStaff());
 
 final tenantLeaveRequestsProvider = FutureProvider.autoDispose((ref) => ref.watch(leaveRepositoryProvider).listTenant());
 
-final visitBookingRepositoryProvider = Provider<VisitBookingRepository>((ref) => VisitBookingRepository(ref.watch(apiClientProvider)));
+final visitBookingRepositoryProvider = Provider<VisitBookingRepository>((ref) => VisitBookingRepository(ref.watch(hostelClientProvider)));
 
 final bookVisitsProvider = FutureProvider.autoDispose((ref) => ref.watch(visitBookingRepositoryProvider).list());
 
 final supportTicketRepositoryProvider =
-    Provider<SupportTicketRepository>((ref) => SupportTicketRepository(ref.watch(apiClientProvider)));
+    Provider<SupportTicketRepository>((ref) => SupportTicketRepository(ref.watch(hostelClientProvider)));
 
 final supportTicketsProvider = FutureProvider.autoDispose((ref) => ref.watch(supportTicketRepositoryProvider).list());
 
-final acMeterRepositoryProvider = Provider<AcMeterRepository>((ref) => AcMeterRepository(ref.watch(apiClientProvider)));
+final acMeterRepositoryProvider = Provider<AcMeterRepository>((ref) => AcMeterRepository(ref.watch(hostelClientProvider)));
 
 final acMetersProvider = FutureProvider.autoDispose((ref) => ref.watch(acMeterRepositoryProvider).list());
 
-final foodMenuRepositoryProvider = Provider<FoodMenuRepository>((ref) => FoodMenuRepository(ref.watch(apiClientProvider)));
+final foodMenuRepositoryProvider = Provider<FoodMenuRepository>((ref) => FoodMenuRepository(ref.watch(hostelClientProvider)));
 
 final foodMenuProvider = FutureProvider.autoDispose((ref) => ref.watch(foodMenuRepositoryProvider).list());
 
-final reviewRepositoryProvider = Provider<ReviewRepository>((ref) => ReviewRepository(ref.watch(apiClientProvider)));
+final reviewRepositoryProvider = Provider<ReviewRepository>((ref) => ReviewRepository(ref.watch(hostelClientProvider)));
 
 final reviewsProvider = FutureProvider.autoDispose((ref) => ref.watch(reviewRepositoryProvider).list());
 
-final staffRepositoryProvider = Provider<StaffRepository>((ref) => StaffRepository(ref.watch(apiClientProvider)));
+final staffRepositoryProvider = Provider<StaffRepository>((ref) => StaffRepository(ref.watch(hostelClientProvider)));
 
 final staffProvider = FutureProvider.autoDispose((ref) => ref.watch(staffRepositoryProvider).list());
 
-final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) => SubscriptionRepository(ref.watch(apiClientProvider)));
+final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) => SubscriptionRepository(ref.watch(hostelClientProvider)));
 
 final subscriptionStatusProvider = FutureProvider.autoDispose((ref) => ref.watch(subscriptionRepositoryProvider).status());
 
-final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) => AttendanceRepository(ref.watch(apiClientProvider)));
+final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) => AttendanceRepository(ref.watch(hostelClientProvider)));
 
 final attendanceSummaryProvider = FutureProvider.autoDispose((ref) {
   final now = DateTime.now();
@@ -272,14 +249,14 @@ final attendanceSummaryProvider = FutureProvider.autoDispose((ref) {
   return ref.watch(attendanceRepositoryProvider).monthlySummary(month);
 });
 
-final leaveBalanceRepositoryProvider = Provider<LeaveBalanceRepository>((ref) => LeaveBalanceRepository(ref.watch(apiClientProvider)));
+final leaveBalanceRepositoryProvider = Provider<LeaveBalanceRepository>((ref) => LeaveBalanceRepository(ref.watch(hostelClientProvider)));
 
 final leaveBalancesProvider = FutureProvider.autoDispose((ref) => ref.watch(leaveBalanceRepositoryProvider).list());
 
-final calendarRepositoryProvider = Provider<CalendarRepository>((ref) => CalendarRepository(ref.watch(apiClientProvider)));
+final calendarRepositoryProvider = Provider<CalendarRepository>((ref) => CalendarRepository(ref.watch(hostelClientProvider)));
 
 final calendarEventsProvider = FutureProvider.autoDispose.family((ref, String view) => ref.watch(calendarRepositoryProvider).events(view: view));
 
-final galleryRepositoryProvider = Provider<GalleryRepository>((ref) => GalleryRepository(ref.watch(apiClientProvider)));
+final galleryRepositoryProvider = Provider<GalleryRepository>((ref) => GalleryRepository(ref.watch(hostelClientProvider)));
 
 final galleryImagesProvider = FutureProvider.autoDispose((ref) => ref.watch(galleryRepositoryProvider).list());

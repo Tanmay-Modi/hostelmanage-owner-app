@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
-import '../../../core/repositories/otp_auth_repository.dart';
 import '../../../shared/ui/ui.dart';
+import '../../hostels/widgets/hostel_form.dart';
 
 /// Prototype `SCREENS.register` (multi-step). The backend's registration
 /// endpoint takes owner + hostel details only, so the flow has two steps;
@@ -25,53 +24,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _lastName = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
-  final _hostelName = TextEditingController();
-  final _address = TextEditingController();
-  final _city = TextEditingController();
-  final _state = TextEditingController();
-  final _pincode = TextEditingController();
+  final _hostel = HostelFormData();
   final _scroll = ScrollController();
 
-  List<HostelCategoryOption> _categories = const [];
-  HostelCategoryOption? _selectedCategory;
-  bool _loadingCategories = true;
   bool _saving = false;
   int _step = 1;
   String? _err;
   final Set<String> _bad = {};
 
   @override
-  void initState() {
-    super.initState();
-    _loadCategories();
-  }
-
-  @override
   void dispose() {
-    for (final c in [_firstName, _lastName, _email, _phone, _hostelName, _address, _city, _state, _pincode]) {
+    for (final c in [_firstName, _lastName, _email, _phone]) {
       c.dispose();
     }
+    _hostel.dispose();
     _scroll.dispose();
     super.dispose();
   }
-
-  Future<void> _loadCategories() async {
-    setState(() => _loadingCategories = true);
-    try {
-      final categories = await ref.read(otpAuthRepositoryProvider).fetchCategories();
-      if (!mounted) return;
-      setState(() {
-        _categories = categories;
-        _selectedCategory = categories.isNotEmpty ? categories.first : null;
-        _loadingCategories = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _loadingCategories = false);
-      showToast(context, friendlyError(e), kind: ToastKind.error);
-    }
-  }
-
 
   bool _validate() {
     _bad.clear();
@@ -90,12 +59,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       need('phone', phoneErr == null, phoneErr ?? '');
       need('email', _email.text.contains('@'), 'Enter a valid email');
     } else {
-      need('hostel', _hostelName.text.trim().isNotEmpty, 'Please enter your hostel name');
-      need('type', _selectedCategory != null, 'Choose a hostel type');
-      need('city', _city.text.trim().isNotEmpty, 'Please enter the city');
-      need('state', _state.text.trim().isNotEmpty, 'Please enter the state');
-      need('pincode', _pincode.text.trim().length >= 4, 'Enter a valid pincode');
-      need('address', _address.text.trim().isNotEmpty, 'Please enter the full address');
+      err = _hostel.validate();
     }
     setState(() => _err = err);
     return err == null;
@@ -112,7 +76,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    if (_selectedCategory == null) return;
     setState(() => _saving = true);
     final phone = IndianPhone.e164(_phone.text)!;
     try {
@@ -121,12 +84,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             lastName: _lastName.text.trim(),
             email: _email.text.trim(),
             phone: phone,
-            hostelName: _hostelName.text.trim(),
-            categoryId: _selectedCategory!.id,
-            address: _address.text.trim(),
-            city: _city.text.trim(),
-            state: _state.text.trim(),
-            pincode: _pincode.text.trim(),
+            hostelName: _hostel.name.text.trim(),
+            categoryId: _hostel.category!.id,
+            address: _hostel.address.text.trim(),
+            city: _hostel.city.text.trim(),
+            state: _hostel.state.text.trim(),
+            pincode: _hostel.pincode.text.trim(),
           );
       await ref.read(otpAuthRepositoryProvider).requestOtp(phone);
       if (!mounted) return;
@@ -177,7 +140,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ]),
       children: [
         HmStepperBar(total: _steps.length, current: _step),
-        if (_step == 1) ..._ownerStep(context) else ..._hostelStep(context),
+        if (_step == 1) ..._ownerStep(context) else HostelFormFields(data: _hostel, onChanged: () => setState(() => _err = null)),
         if (_err != null) Padding(padding: const EdgeInsets.only(top: 6), child: FieldError(_err!)),
       ],
     );
@@ -191,45 +154,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
           HmPhoneField(controller: _phone, error: _bad.contains('phone'), onChanged: (_) => _clear('phone')),
           HmField(label: 'Email', hint: 'you@example.com', controller: _email, keyboardType: TextInputType.emailAddress, error: _bad.contains('email'), onChanged: (_) => _clear('email')),
-        ]),
-      ];
-
-  List<Widget> _hostelStep(BuildContext context) => [
-        FormSection(label: 'Your hostel', children: [
-          HmField(label: 'Hostel name', hint: 'e.g. Skyline Residency', controller: _hostelName, error: _bad.contains('hostel'), textCapitalization: TextCapitalization.words, onChanged: (_) => _clear('hostel')),
-        ]),
-        FormSection(label: 'Hostel type', children: [
-          if (_loadingCategories)
-            const Skeleton(height: 38, radius: 999)
-          else if (_categories.isEmpty)
-            ErrorCard(what: 'hostel types', onRetry: _loadCategories)
-          else if (_categories.length <= 4)
-            HmSegmented<HostelCategoryOption>(
-              options: [for (final c in _categories) (c, c.name)],
-              value: _selectedCategory ?? _categories.first,
-              onChanged: (v) => setState(() => _selectedCategory = v),
-            )
-          else
-            HmChips<HostelCategoryOption>(
-              options: [for (final c in _categories) (c, c.name, null)],
-              value: _selectedCategory ?? _categories.first,
-              onChanged: (v) => setState(() => _selectedCategory = v),
-            ),
-        ]),
-        FormSection(label: 'Location', children: [
-          FieldGrid(
-            left: HmField(label: 'City', controller: _city, error: _bad.contains('city'), textCapitalization: TextCapitalization.words, onChanged: (_) => _clear('city')),
-            right: HmField(label: 'State', controller: _state, error: _bad.contains('state'), textCapitalization: TextCapitalization.words, onChanged: (_) => _clear('state')),
-          ),
-          HmField(
-            label: 'Pincode',
-            controller: _pincode,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-            error: _bad.contains('pincode'),
-            onChanged: (_) => _clear('pincode'),
-          ),
-          HmField(label: 'Full address', hint: 'Building, street, landmark', controller: _address, maxLines: 3, minLines: 2, error: _bad.contains('address'), onChanged: (_) => _clear('address')),
         ]),
       ];
 }

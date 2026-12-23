@@ -26,6 +26,7 @@ class Tenant {
     required this.createdAt,
     this.activeBooking,
     this.stayStatus,
+    bool? canAssignBed,
     this.propertyId,
     this.dateOfBirth,
     this.idProofType,
@@ -33,7 +34,7 @@ class Tenant {
     this.emergencyContactName,
     this.emergencyContactPhone,
     this.permanentAddress,
-  });
+  }) : canAssignBed = canAssignBed ?? !hasBooking;
 
   factory Tenant.fromJson(Map<String, dynamic> json) {
     return Tenant(
@@ -45,6 +46,7 @@ class Tenant {
       isActive: json['is_active'] as bool? ?? true,
       hasBooking: json['has_booking'] as bool? ?? json['active_booking'] != null,
       stayStatus: json['stay_status'] as String?,
+      canAssignBed: json['can_assign_bed'] as bool?,
       kycStatus: json['kyc_status'] as String? ?? 'not_submitted',
       createdAt: json['created_at'] as String? ?? '',
       activeBooking: json['active_booking'] != null
@@ -70,6 +72,9 @@ class Tenant {
   /// `active`, `unassigned` (added, no bed yet) or `checked_out`; null from
   /// older servers.
   final String? stayStatus;
+
+  /// Has no bed or booking anywhere, so a free bed can be given to them.
+  final bool canAssignBed;
   final String kycStatus;
   final String createdAt;
   final ActiveBooking? activeBooking;
