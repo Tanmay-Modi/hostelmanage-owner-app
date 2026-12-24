@@ -69,6 +69,11 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
     if (ok) await _updateStatus('closed', 'Complaint closed', kind: ToastKind.info);
   }
 
+  Future<void> _reopen() async {
+    final ok = await confirmDialog(context, title: 'Open complaint again?', message: 'Use this when the problem is back or was not fixed.', ok: 'Open again', icon: 'wrench');
+    if (ok) await _updateStatus('open', 'Complaint opened again', kind: ToastKind.info);
+  }
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(_complaintDetailProvider(widget.complaintId));
@@ -129,7 +134,9 @@ class _ComplaintDetailScreenState extends ConsumerState<ComplaintDetailScreen> {
         BtnRow(children: [
           HmButton(label: 'Close', icon: 'x', kind: BtnKind.ghost, size: BtnSize.md, disabled: _busy, onTap: _close),
           HmButton(label: 'Mark resolved', icon: 'check', iconSw: 2.4, kind: BtnKind.success, size: BtnSize.md, loading: _busy, onTap: _resolve),
-        ]),
+        ])
+      else if (resolved)
+        HmButton(label: 'Open again', kind: BtnKind.ghost, size: BtnSize.md, block: true, loading: _busy, onTap: _reopen),
       const SectionHeader('Activity'),
       HmCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
