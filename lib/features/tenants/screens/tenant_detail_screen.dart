@@ -12,6 +12,7 @@ import '../../payments/payment_math.dart';
 import '../../payments/widgets/payment_flows.dart';
 import '../../payments/widgets/payment_ui.dart';
 import '../../rooms/screens/room_detail_screen.dart';
+import '../open_money.dart';
 import 'add_edit_tenant_screen.dart';
 import 'tenants_screen.dart';
 
@@ -93,7 +94,8 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
       ref.invalidate(bedsProvider);
       ref.invalidate(availableBedsProvider);
       ref.invalidate(_tenantDetailProvider(widget.tenantId));
-      showToast(context, 'Checkout recorded');
+      final told = await tellOpenMoney(context, tenantId: tenant.id, tenantName: tenant.name, roomNumber: booking.roomNumber);
+      if (mounted && !told) showToast(context, 'Checkout recorded');
     } catch (_) {
       if (mounted) showToast(context, 'Checkout failed. Refresh and verify the booking.', kind: ToastKind.error);
     } finally {
@@ -233,9 +235,9 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(st == 'paid' ? '${kFullMonths[now.month - 1]} paid' : 'Outstanding', style: T.label(context)),
+                  Text(st == 'paid' ? '${kFullMonths[now.month - 1]} rent paid' : 'Outstanding', style: T.label(context)),
                   const SizedBox(height: 4),
-                  Text(inr(st == 'paid' ? rent.payments.where(isPaid).where((p) { final m = paymentMonth(p); return m != null && m.year == now.year && m.month == now.month; }).fold(0.0, (s, p) => s + p.amount) : rent.balance), style: T.moneyXl(context, color: st == 'overdue' ? c.danger : null)),
+                  Text(inr(st == 'paid' ? rent.paidFor(thisMonth()) : rent.balance), style: T.moneyXl(context, color: st == 'overdue' ? c.danger : null)),
                 ]),
               ),
               if (st != 'paid') HmButton(label: 'Record', icon: 'rupee', size: BtnSize.sm, onTap: () => _payment(t)),
@@ -244,7 +246,9 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
             KvList([
               ('Monthly rent', inr(b.monthlyRent)),
               if (rent.nextDue != null) ('Next due', dfmt(rent.nextDue!, year: true)),
-              ('Total paid', inr(rent.totalPaid)),
+              for (final p in rent.partPaid) ('Part paid', '${inr(receivedAmount(p))} of ${inr(p.amount)}'),
+              ('Rent paid', inr(rent.totalPaid)),
+              if (rent.depositPaid > 0) ('Deposit paid', inr(rent.depositPaid)),
             ]),
           ]),
         ),
@@ -329,7 +333,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Total paid', style: T.label(context)),
+              Text('Rent paid', style: T.label(context)),
               const SizedBox(height: 4),
               Text(inr(rent.totalPaid), style: T.moneyL(context)),
             ]),
@@ -337,7 +341,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text('Payments', style: T.label(context)),
             const SizedBox(height: 4),
-            Text('${pays.where(isPaid).length}', style: T.moneyL(context)),
+            Text('${pays.where(isReceived).length}', style: T.moneyL(context)),
           ]),
         ]),
       ),

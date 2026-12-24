@@ -24,7 +24,7 @@ Future<void> recordPaymentFlow(BuildContext context, {Tenant? tenant}) async {
     showToast(context, '${t.name} has no active booking', kind: ToastKind.error);
     return;
   }
-  await hmPush(context, RecordPaymentScreen(bookingId: b.id, tenantName: t.name, suggestedAmount: b.monthlyRent), form: true);
+  await hmPush(context, RecordPaymentScreen(bookingId: b.id, tenantName: t.name, roomNumber: b.roomNumber, suggestedAmount: b.monthlyRent), form: true);
   container.invalidate(paymentsProvider);
   container.invalidate(propertyReportProvider);
 }

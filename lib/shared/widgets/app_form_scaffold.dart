@@ -14,6 +14,7 @@ class AppFormScaffold extends StatelessWidget {
     this.secondaryLabel,
     this.onSecondary,
     this.isSaving = false,
+    this.error,
   });
 
   final String title;
@@ -24,6 +25,9 @@ class AppFormScaffold extends StatelessWidget {
   final Future<void> Function()? onSecondary;
   final bool isSaving;
 
+  /// Why saving was refused; stays above the buttons until the next try.
+  final String? error;
+
   @override
   Widget build(BuildContext context) {
     final save = HmButton(
@@ -33,15 +37,22 @@ class AppFormScaffold extends StatelessWidget {
       loadingLabel: 'Saving…',
       onTap: isSaving || onSave == null ? null : () => onSave!(),
     );
+    final buttons = secondaryLabel == null
+        ? save
+        : BtnRow(flex: const [1, 2], children: [
+            HmButton(label: secondaryLabel!, kind: BtnKind.danger, block: true, disabled: isSaving, onTap: onSecondary == null ? null : () => onSecondary!()),
+            save,
+          ]);
     return HmScreen(
       title: title,
       large: false,
       hideTabBar: true,
-      sticky: secondaryLabel == null
-          ? save
-          : BtnRow(flex: const [1, 2], children: [
-              HmButton(label: secondaryLabel!, kind: BtnKind.danger, block: true, disabled: isSaving, onTap: onSecondary == null ? null : () => onSecondary!()),
-              save,
+      sticky: error == null
+          ? buttons
+          : Column(mainAxisSize: MainAxisSize.min, children: [
+              FieldError(error!, top: 0),
+              const SizedBox(height: 10),
+              buttons,
             ]),
       children: [
         Material(type: MaterialType.transparency, child: Padding(padding: const EdgeInsets.only(top: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children))),

@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/move_out_request.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../tenants/open_money.dart';
 
 class MoveOutsScreen extends ConsumerStatefulWidget {
   const MoveOutsScreen({super.key});
@@ -19,16 +20,21 @@ class MoveOutsScreen extends ConsumerStatefulWidget {
 class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
   String? _busyId;
 
-  Future<void> _approve(String id) async {
+  Future<void> _approve(MoveOutRequest request) async {
     final providers = context.providers;
-    setState(() => _busyId = id);
+    setState(() => _busyId = request.id);
     try {
-      await ref.read(moveOutRepositoryProvider).approve(id);
+      await ref.read(moveOutRepositoryProvider).approve(request.id);
       providers.invalidate(moveOutRequestsProvider);
       providers.invalidate(bedsProvider);
       providers.invalidate(roomsProvider);
       providers.invalidate(tenantsProvider);
       providers.invalidate(availableBedsProvider);
+      // On a later day the tenant still lives here, and the money is settled then.
+      final today = DateTime.now().toIso8601String().split('T').first;
+      if (mounted && (request.requestedDate ?? today).compareTo(today) <= 0) {
+        await tellOpenMoney(context, tenantId: request.tenantId, tenantName: request.tenantName, roomNumber: request.roomNumber);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -89,7 +95,7 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(request.id)),
+                        IconButton(icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(request)),
                         IconButton(icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(request.id)),
                       ],
                     ),

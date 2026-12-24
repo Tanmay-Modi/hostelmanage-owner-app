@@ -30,7 +30,7 @@ String methodIcon(String? m) => switch (m) {
       _ => 'rupee',
     };
 
-String methodLabel(String? m) => kPaymentMethods[m] ?? (m == null || m.isEmpty ? 'Not recorded' : m);
+String methodLabel(String? m) => kPaymentMethods[m] ?? (m == null || m.isEmpty ? 'Not recorded' : m == 'deposit' ? 'From deposit' : m);
 
 /// "Dec rent" style label for the month a payment belongs to.
 String paymentForLabel(Payment p, {bool full = false}) {
@@ -42,38 +42,79 @@ String paymentForLabel(Payment p, {bool full = false}) {
 /// When the payment was made (paid) — falls back to its due date.
 DateTime? paymentWhen(Payment p) => parseDateTime(p.paidAt) ?? paymentDue(p);
 
+/// Status of a bill. A part-paid one is red when the rest of it is late.
+class BillBadge extends StatelessWidget {
+  const BillBadge(this.payment, {super.key, this.height = 22});
+  final Payment payment;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = payment;
+    final st = payState(p);
+    if (isPartPaid(p)) {
+      final late = st == 'overdue';
+      return HmBadge('Part paid', tone: late ? Tone.red : Tone.amber, icon: late ? 'alert' : 'clock', height: height);
+    }
+    if (st == 'paid' && p.status != 'paid') return HmBadge(p.statusLabel, height: height); // waived or refunded
+    return StatusBadge(st, label: p.statusLabel.isNotEmpty && st == p.status ? p.statusLabel : null, height: height);
+  }
+}
+
 Future<void> openPayment(BuildContext context, Payment p) => hmPush(context, PaymentDetailScreen(payment: p));
 
-/// `payRow()`.
+/// `payRow()`: a bill, or with [money] only the money that arrived for it on
+/// one day.
 class PayRow extends StatelessWidget {
-  const PayRow({super.key, required this.payment});
+  const PayRow({super.key, required this.payment, this.money});
   final Payment payment;
+  final PaymentReceipt? money;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final p = payment;
-    final st = payState(p);
-    final when = paymentWhen(p);
-    final hasTime = p.paidAt != null && p.paidAt!.contains('T');
+    final money = this.money;
+    final st = money != null ? 'paid' : payState(p);
+    final received = isReceived(p);
+    final part = money == null && isPartPaid(p);
+    final paidOn = money == null ? p.paidAt : money.receivedOn;
+    final method = money == null ? p.paymentMethod : money.paymentMethod;
+    final deposit = money == null ? p.depositAmount : money.depositAmount;
+    final onePart = money != null && money.amount < p.amount;
+    final when = parseDateTime(paidOn) ?? paymentDue(p);
+    final hasTime = paidOn != null && paidOn.contains('T');
     final whenText = when == null ? '' : (st == 'paid' ? (hasTime ? dtfmt(when) : dfmt(when)) : 'due ${dfmt(when)}');
     return HmListItem(
       leading: HmAvatar(name: p.tenantName, size: 34),
       titleWidget: Text(p.tenantName.isEmpty ? 'Tenant' : p.tenantName, style: T.liTitle(context), maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitleWidget: Row(children: [
-        if (st == 'paid') ...[HmIcon(methodIcon(p.paymentMethod), size: 13, sw: 2, color: c.text2), const SizedBox(width: 4)],
+        if (st == 'paid') ...[HmIcon(methodIcon(method), size: 13, sw: 2, color: c.text2), const SizedBox(width: 4)],
         Flexible(
           child: Text(
-            st == 'paid' ? '${methodLabel(p.paymentMethod)}${whenText.isEmpty ? '' : ' · $whenText'}' : 'Room ${p.roomNumber}${whenText.isEmpty ? '' : ' · $whenText'}',
+            [
+              if (part) '${inr(receivedAmount(p))} of ${inr(p.amount)} received' else if (st == 'paid') methodLabel(method) else 'Room ${p.roomNumber}',
+              if (whenText.isNotEmpty) whenText,
+              if (onePart) 'part of ${inr(p.amount)}',
+            ].join(' · '),
             style: T.liSub(context),
-            maxLines: 1,
+            maxLines: part || onePart ? 2 : 1,
             overflow: TextOverflow.ellipsis,
           ),
         ),
       ]),
       trailing: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-        Text(st == 'paid' ? '+${inr(p.amount)}' : inr(p.amount), style: hmText(15, w: 700, tabular: true, color: st == 'paid' ? c.success : st == 'overdue' ? c.danger : c.warning)),
-        if (st == 'paid') Text(paymentForLabel(p), style: T.xs(context, color: c.text2)) else StatusBadge(st, height: 18),
+        Text(
+          part ? '${inr(leftToPay(p))} left' : received ? '+${inr(money?.amount ?? receivedAmount(p))}' : inr(p.amount),
+          style: hmText(15, w: 700, tabular: true, color: st == 'overdue' ? c.danger : st == 'due' ? c.warning : received ? c.success : c.text2),
+        ),
+        if (st == 'paid')
+          Text(
+            money == null && p.status != 'paid' ? p.statusLabel : (deposit > 0 ? 'incl. ${inr(deposit)} deposit' : paymentForLabel(p)),
+            style: T.xs(context, color: c.text2),
+          )
+        else
+          BillBadge(p, height: 18),
       ]),
       onTap: () => openPayment(context, p),
     );
@@ -92,9 +133,13 @@ class PaymentDetailScreen extends ConsumerWidget {
     final p = payment;
     final st = payState(p);
     final paid = st == 'paid';
+    final part = isPartPaid(p);
+    final got = receivedAmount(p);
     final when = paymentWhen(p);
     final hostel = ref.watch(selectedPropertyProvider).valueOrNull?.name;
     final due = paymentDue(p);
+    final hasDeposit = p.depositAmount > 0;
+    final rent = p.rentAmount ?? p.income;
     final tone = paid ? Tone.green : st == 'overdue' ? Tone.red : Tone.amber;
     return HmScreen(
       title: paid ? 'Receipt' : 'Payment',
@@ -116,10 +161,14 @@ class PaymentDetailScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Text(paid ? 'Payment received' : (st == 'overdue' ? 'Payment overdue' : 'Payment due'), textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
-            Text(inr(p.amount), textAlign: TextAlign.center, style: hmText(36, w: 780, ls: -.03, tabular: true, color: c.text, height: 1.2)),
+            Text(
+              p.status == 'paid' ? 'Payment received' : paid ? p.statusLabel : part ? 'Left to pay' : (st == 'overdue' ? 'Payment overdue' : 'Payment due'),
+              textAlign: TextAlign.center,
+              style: T.small(context, color: c.text2),
+            ),
+            Text(inr(part ? leftToPay(p) : p.amount), textAlign: TextAlign.center, style: hmText(36, w: 780, ls: -.03, tabular: true, color: c.text, height: 1.2)),
             if (when != null)
-              Text(paid ? (p.paidAt!.contains('T') ? dtfmt(when) : dfmt(when, year: true)) : 'Due ${dfmt(when, year: true)}', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+              Text(p.paidAt == null ? 'Due ${dfmt(when, year: true)}' : (p.paidAt!.contains('T') ? dtfmt(when) : dfmt(when, year: true)), textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
             Padding(
               padding: const EdgeInsets.fromLTRB(0, 18, 0, 6),
               child: LayoutBuilder(builder: (context, box) {
@@ -132,15 +181,26 @@ class PaymentDetailScreen extends ConsumerWidget {
             KvList([
               (paid ? 'Received from' : 'Tenant', p.tenantName.isEmpty ? '—' : p.tenantName),
               ('Room', p.roomNumber.isEmpty ? '—' : 'Room ${p.roomNumber}'),
-              ('For', '${paymentForLabel(p, full: true)} · Rent'),
-              if (paid)
-                ('Method', Row(mainAxisSize: MainAxisSize.min, children: [
+              ('For', '${paymentForLabel(p, full: true)} · Rent${hasDeposit ? ' + Deposit' : ''}'),
+              if (hasDeposit) ...[
+                ('Rent', inr(rent)),
+                if (p.income > rent) ('Other charges', inr(p.income - rent)),
+                ('Deposit', inr(p.depositAmount)),
+              ],
+              if (got > 0 && got < p.amount) ...[
+                ('Bill amount', inr(p.amount)),
+                ('Received so far', inr(got)),
+              ],
+              if (p.receipts.length > 1)
+                for (final r in p.receipts) ('Paid ${dstr(r.receivedOn, year: true)}', '${inr(r.amount)} · ${methodLabel(r.paymentMethod)}'),
+              if (paid || part)
+                (part || p.receipts.length > 1 ? 'Last paid by' : 'Method', Row(mainAxisSize: MainAxisSize.min, children: [
                   HmIcon(methodIcon(p.paymentMethod), size: 14, sw: 2, color: c.text),
                   const SizedBox(width: 4),
                   Text(methodLabel(p.paymentMethod), style: hmText(14.5, w: 600, color: c.text)),
                 ])),
               if (due != null) ('Due date', dfmt(due, year: true)),
-              ('Status', StatusBadge(st, label: p.statusLabel.isNotEmpty && st == p.status ? p.statusLabel : null)),
+              ('Status', BillBadge(p)),
               ('Receipt no.', p.id),
               if (hostel != null) ('Hostel', hostel),
             ]),

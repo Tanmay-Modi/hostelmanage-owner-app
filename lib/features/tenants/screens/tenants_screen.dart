@@ -315,7 +315,10 @@ class TenantRow extends ConsumerWidget {
       final due = rent.nextDue;
       right = Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
         Text(inr(rent.balance), style: hmText(15, w: 700, tabular: true, color: od ? c.danger : c.warning)),
-        Text(od ? '${rent.daysLate}d late' : (due != null ? 'Due ${dfmt(due)}' : 'Due'), style: T.xs(context, color: c.text2)),
+        Text(
+          [if (rent.partPaid.isNotEmpty) 'Part paid', od ? '${rent.daysLate}d late' : (due != null ? 'Due ${dfmt(due)}' : 'Due')].join(' · '),
+          style: T.xs(context, color: c.text2),
+        ),
       ]);
     } else if (state != null) {
       right = StatusBadge(state!);

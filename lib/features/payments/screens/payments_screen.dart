@@ -101,7 +101,6 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     final all = async.valueOrNull ?? const <Payment>[];
     final tenants = tenantsAsync.valueOrNull ?? const <Tenant>[];
     final f = MonthFin(_month, all);
-    final exp = f.expected == 0 ? 1.0 : f.expected;
     final noTenants = tenantsAsync.hasValue && tenants.isEmpty && async.hasValue && all.isEmpty;
 
     if (noTenants) {
@@ -127,7 +126,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
         const SizedBox(height: 6),
         Text('Collected', textAlign: TextAlign.center, style: hmText(12.5, w: 600, color: c.text2)),
         Center(child: CountUp(key: ValueKey(_month), value: f.collected, format: (v) => inr(v), style: hmText(36, w: 900, ls: -.02, height: 1.15, color: c.text, tabular: true))),
-        Text('of ${inr(f.expected)} expected · ${f.pct.round()}%', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+        Text('${inr(f.expected)} expected · ${f.pct.round()}% paid', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+        if (f.forOtherMonths > 0) Text('Includes ${inr(f.forOtherMonths)} for other months', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
         const SizedBox(height: 12),
         StackBar(
           height: 12,
@@ -135,9 +135,9 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           segmentRadius: 6,
           track: c.glass,
           parts: [
-            (f.collected / exp, c.primaryBtn),
-            (f.due / exp, const Color(0xFFEFA43A)),
-            (f.overdue / exp, const Color(0xFFE0574D)),
+            (f.paidShare, c.primaryBtn),
+            (f.dueShare, const Color(0xFFEFA43A)),
+            (f.overdueShare, const Color(0xFFE0574D)),
           ],
         ),
         const SizedBox(height: 12),
@@ -216,21 +216,33 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
 
   Widget _received(BuildContext context, MonthFin f) {
     final c = context.c;
-    var ps = f.items.where(isPaid).toList();
+    var ps = f.settled.toList();
+    String? method(Settled e) => e.money == null ? e.bill.paymentMethod : e.money!.paymentMethod;
+    // A server that doesn't send the parts of a bill doesn't say on which day
+    // they were paid, so these bills come first, under their own heading, and
+    // no date filter hides them.
+    bool undated(Settled e) => isPartPaid(e.bill) && e.bill.receipts.isEmpty;
+    DateTime? when(Settled e) => parseDateTime(e.money?.receivedOn) ?? paymentWhen(e.bill);
     if (_method == 'other') {
-      ps = ps.where((p) => !const {'upi', 'cash', 'bank_transfer', 'card'}.contains(p.paymentMethod)).toList();
+      ps = ps.where((e) => !const {'upi', 'cash', 'bank_transfer', 'card'}.contains(method(e))).toList();
     } else if (_method != 'all') {
-      ps = ps.where((p) => p.paymentMethod == _method).toList();
+      ps = ps.where((e) => method(e) == _method).toList();
     }
     final q = _q.trim().toLowerCase();
     if (q.isNotEmpty) {
-      ps = ps.where((p) => p.tenantName.toLowerCase().contains(q) || p.roomNumber.toLowerCase().contains(q) || p.id.toLowerCase().contains(q) || p.amount.toStringAsFixed(0).contains(q)).toList();
+      ps = ps.where((e) {
+        final p = e.bill;
+        return [p.tenantName.toLowerCase(), p.roomNumber.toLowerCase(), p.id.toLowerCase(), for (final a in [p.amount, receivedAmount(p), ?e.money?.amount]) a.toStringAsFixed(0)].any((s) => s.contains(q));
+      }).toList();
     }
     if (_range == '7') {
       final cut = DateTime.now().subtract(const Duration(days: 7));
-      ps = ps.where((p) => (paymentWhen(p) ?? DateTime(0)).isAfter(cut)).toList();
+      ps = ps.where((e) => undated(e) || (when(e) ?? DateTime(0)).isAfter(cut)).toList();
     }
-    ps.sort((a, b) => (paymentWhen(b) ?? DateTime(0)).compareTo(paymentWhen(a) ?? DateTime(0)));
+    ps.sort((a, b) {
+      if (undated(a) != undated(b)) return undated(a) ? -1 : 1;
+      return (when(b) ?? DateTime(0)).compareTo(when(a) ?? DateTime(0));
+    });
     if (ps.isEmpty) {
       return q.isNotEmpty
           ? EmptyCard(kind: 'search', title: 'No matching payments', message: 'No payments match “$_q”.')
@@ -243,30 +255,32 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     }
     final shown = ps.take(_page * _per).toList();
     final today = DateTime.now();
-    final groups = <String, List<Payment>>{};
-    for (final p in shown) {
-      final d = paymentWhen(p);
+    final groups = <String, List<Settled>>{};
+    for (final e in shown) {
+      final d = when(e);
       String k;
-      if (d == null) {
+      if (undated(e)) {
+        k = 'Part-paid bills';
+      } else if (d == null) {
         k = 'Undated';
       } else {
         final dd = DateTime(d.year, d.month, d.day);
         final diff = DateTime(today.year, today.month, today.day).difference(dd).inDays;
         k = diff == 0 ? 'Today' : diff == 1 ? 'Yesterday' : '${kDays[d.weekday - 1].substring(0, 3)}, ${dfmt(d)}';
       }
-      (groups[k] ??= []).add(p);
+      (groups[k] ??= []).add(e);
     }
-    final total = ps.fold(0.0, (s, p) => s + p.amount);
+    final deposits = settledDeposits(ps);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final e in groups.entries) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
           child: Row(children: [
             Expanded(child: Text(e.key.toUpperCase(), style: T.label(context))),
-            Text(inr(e.value.fold(0.0, (s, p) => s + p.amount)), style: hmText(12, color: c.text2, tabular: true)),
+            Text(inr(settledIncome(e.value)), style: hmText(12, color: c.text2, tabular: true)),
           ]),
         ),
-        HmList(children: [for (final p in e.value) PayRow(payment: p)]),
+        HmList(children: [for (final s in e.value) PayRow(payment: s.bill, money: s.bill.receipts.isEmpty ? null : s.money)]),
       ],
       if (ps.length > shown.length) ...[
         const SizedBox(height: 12),
@@ -283,7 +297,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
       ] else
         Padding(
           padding: const EdgeInsets.only(top: 16),
-          child: Text('${plural(ps.length, 'payment')} · ${inr(total)}', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
+          child: Text('${plural(ps.length, 'payment')} · ${inr(settledIncome(ps))}${deposits > 0 ? ', plus ${inr(deposits)} deposits' : ''}', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
         ),
     ]);
   }
@@ -296,11 +310,10 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     if (ps.isEmpty) {
       return EmptyCard(kind: 'ok', title: _view == 'overdue' ? 'No overdue rent' : 'Everyone has paid', message: 'Great work — there’s nothing to collect in this view.');
     }
-    final total = ps.fold(0.0, (s, p) => s + p.amount);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-        child: Text('${plural(ps.length, 'due')} · ${inr(total)} to collect${ps.any((p) => _tenantFor(p, tenants) != null) ? ' · swipe left to record' : ''}', style: T.xs(context, color: c.text2)),
+        child: Text('${plural(ps.length, 'due')} · ${inr(leftTotal(ps))} to collect${ps.any((p) => _tenantFor(p, tenants) != null) ? ' · swipe left to record' : ''}', style: T.xs(context, color: c.text2)),
       ),
       HmList(children: [
         for (final p in ps)
