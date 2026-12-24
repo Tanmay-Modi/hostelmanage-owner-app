@@ -7,9 +7,22 @@ class DepositRepository {
   final ApiClient _client;
 
   Future<List<Deposit>> list() async {
-    final body = await _client.get('/pg/deposits');
-    final data = (body['data'] as List?) ?? const [];
-    return data.map((e) => Deposit.fromJson(e as Map<String, dynamic>)).toList();
+    final all = <Deposit>[];
+    var page = 1;
+    while (true) {
+      final body = await _client.get('/pg/deposits', queryParameters: {'page': '$page', 'per_page': '50'});
+      final data = (body['data'] as List?) ?? const [];
+      all.addAll(data.map((e) => Deposit.fromJson(e as Map<String, dynamic>)));
+      final total = ((body['pagination'] as Map?)?['total'] as num?)?.toInt() ?? all.length;
+      if (all.length >= total || data.isEmpty) return all;
+      page++;
+    }
+  }
+
+  /// With the tenant's id and what is left of the deposit.
+  Future<Deposit> get(String id) async {
+    final body = await _client.get('/pg/deposits/$id');
+    return Deposit.fromJson(body['data'] as Map<String, dynamic>);
   }
 
   Future<void> create({

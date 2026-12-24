@@ -15,6 +15,12 @@ class NotificationsScreen extends ConsumerWidget {
     ref.invalidate(unreadNotificationCountProvider);
   }
 
+  /// "Money still open" opens the check-out page on the website. The app has no
+  /// such page, so here the text has to say where to go.
+  static String _text(AppNotification n) => n.actionRoute == 'admin.hostel_owner.booking.check_out'
+      ? '${n.description.replaceFirst('Open this to settle it.', '').trim()} Settle it on the website.'
+      : n.description;
+
   Future<void> _markRead(BuildContext context, WidgetRef ref, AppNotification n) async {
     if (n.isRead) return;
     if (await runGuarded(context, () => ref.read(notificationRepositoryProvider).markRead(n.id))) _invalidate(ref);
@@ -47,7 +53,7 @@ class NotificationsScreen extends ConsumerWidget {
             const SizedBox(width: 8),
             if (at != null) Text(ago(at), style: T.xs(context, color: c.text2)),
           ]),
-          subtitle: n.description,
+          subtitle: _text(n),
           onTap: () => _markRead(context, ref, n),
         ),
         if (!n.isRead)

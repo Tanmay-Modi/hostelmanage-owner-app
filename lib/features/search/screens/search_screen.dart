@@ -103,8 +103,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   compact: true,
                   leading: HmAvatar(name: p.tenantName, size: 34, fontSize: 12.5),
                   title: p.tenantName,
-                  subtitle: 'Room ${p.roomNumber} · ${p.paymentMethod ?? 'Rent'}',
-                  trailing: Text(inr(p.amount), style: hmText(15, w: 700, color: c.text, tabular: true)),
+                  subtitle: 'Room ${p.roomNumber} · ${isPartPaid(p) ? 'Part paid' : p.paymentMethod ?? 'Rent'}',
+                  trailing: Text(isPartPaid(p) ? '${inr(leftToPay(p))} left' : inr(p.amount), style: hmText(15, w: 700, color: c.text, tabular: true)),
                 ),
             ]),
         ];

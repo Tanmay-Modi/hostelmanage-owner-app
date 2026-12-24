@@ -250,7 +250,6 @@ class _Body extends ConsumerWidget {
     ];
 
     final monthName = kFullMonths[now.month - 1];
-    final exp = f.expected == 0 ? 1.0 : f.expected;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 16),
@@ -268,13 +267,18 @@ class _Body extends ConsumerWidget {
             const SizedBox(height: 2),
             Text.rich(
               TextSpan(children: [
-                const TextSpan(text: 'of '),
                 TextSpan(text: inr(f.expected), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
                 const TextSpan(text: ' expected · '),
-                TextSpan(text: '${f.pct.round()}%', style: TextStyle(color: c.primaryInk, fontWeight: FontWeight.w700)),
+                TextSpan(text: '${f.pct.round()}% paid', style: TextStyle(color: c.primaryInk, fontWeight: FontWeight.w700)),
               ]),
               style: T.small(context, color: c.text2),
             ),
+            if (f.forOtherMonths > 0) Text('Includes ${inr(f.forOtherMonths)} for other months', style: T.xs(context, color: c.text2)),
+            if (f.partPaid.isNotEmpty)
+              Text(
+                '${plural(f.partPaid.length, 'bill')} part paid · ${inr(f.partPaid.fold(0.0, (s, p) => s + receivedAmount(p)))} received, ${inr(leftTotal(f.partPaid))} left',
+                style: T.xs(context, color: c.text2),
+              ),
             const SizedBox(height: 14),
             StackBar(
               height: 12,
@@ -282,9 +286,9 @@ class _Body extends ConsumerWidget {
               segmentRadius: 6,
               track: c.glass,
               parts: [
-                (f.collected / exp, c.primaryBtn),
-                (f.due / exp, const Color(0xFFEFA43A)),
-                (f.overdue / exp, const Color(0xFFE0574D)),
+                (f.paidShare, c.primaryBtn),
+                (f.dueShare, const Color(0xFFEFA43A)),
+                (f.overdueShare, const Color(0xFFE0574D)),
               ],
             ),
             const SizedBox(height: 14),
@@ -433,7 +437,7 @@ class _Body extends ConsumerWidget {
                 Text(inrS(mon.fold<double>(0, (s, m) => s + m.collected)), style: T.moneyL(context)),
               ]),
             ),
-            HmBadge('${f.pct.round()}% this month', tone: Tone.green, icon: 'trendUp'),
+            HmBadge('${f.pct.round()}% paid this month', tone: Tone.green, icon: 'trendUp'),
           ]),
           const SizedBox(height: 12),
           HmBarChart(

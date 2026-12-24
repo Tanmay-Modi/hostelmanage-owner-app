@@ -31,9 +31,16 @@ class _AcMeterFormScreenState extends ConsumerState<AcMeterFormScreen> {
   Room? _selectedRoom;
   bool _saving = false;
 
+  /// The server's reason, which says what to do: save an unusual reading on the
+  /// website, or first take a reading off its bill.
+  String? _error;
+
   Future<void> _save() async {
     if (_selectedRoom == null) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       if (widget.existing == null) {
         await ref.read(acMeterRepositoryProvider).create(
@@ -59,7 +66,7 @@ class _AcMeterFormScreenState extends ConsumerState<AcMeterFormScreen> {
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+      setState(() => _error = e.displayMessage);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -79,6 +86,7 @@ class _AcMeterFormScreenState extends ConsumerState<AcMeterFormScreen> {
           title: widget.existing == null ? 'Add Meter Reading' : 'Edit Meter Reading',
           isSaving: _saving,
           onSave: _save,
+          error: _error,
           children: [
             TextField(controller: _codeController, decoration: const InputDecoration(labelText: 'Meter code')),
             formFieldGap,

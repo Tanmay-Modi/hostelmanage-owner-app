@@ -1,11 +1,24 @@
+import 'dart:math' as math;
+
 import '../../data/models/payment.dart';
 import '../../shared/ui/hm_core.dart';
 
-/// Derivations of the prototype's `sel.fin()` / `sel.monthly()` from the
-/// real payment records (no figures are invented).
+// Derivations of the prototype's `sel.fin()` / `sel.monthly()` from the
+// real payment records (no figures are invented).
+//
+// Money rule, the same as on the owner website:
+//  - received money counts in the month it was received, whatever month the
+//    bill is for; a bill paid in parts counts part by part;
+//  - what is left of an unpaid bill stays in the month it is for;
+//  - a security deposit is not income.
+//
+// A server from before `receipts` doesn't send on which day a part of a bill was
+// paid. A part-paid bill then has no date at all, so its money counts in the
+// month the bill is for.
+
 DateTime? paymentDue(Payment p) => parseDate(p.dueDate);
 
-/// Month a payment belongs to: its billing period (`YYYY-MM`) if set,
+/// Month a bill is for: its billing period (`YYYY-MM`) if set,
 /// otherwise its due date.
 DateTime? paymentMonth(Payment p) {
   final bp = p.billingPeriod;
@@ -16,7 +29,59 @@ DateTime? paymentMonth(Payment p) {
   return d == null ? null : DateTime(d.year, d.month);
 }
 
+/// Month the [money] for a bill arrived, or the billing month when no date was
+/// recorded.
+DateTime? receivedMonth(Payment p, PaymentReceipt money) {
+  final d = parseDateTime(money.receivedOn);
+  return d == null ? paymentMonth(p) : DateTime(d.year, d.month);
+}
+
+/// Nothing left to pay. Includes waived and refunded bills, where the owner may
+/// hold no money: use [isReceived] for that.
 bool isPaid(Payment p) => p.status == 'paid' || p.status == 'waived' || p.status == 'refunded';
+
+/// Money the owner holds for this bill, any deposit included. What was given
+/// back is not there any more.
+double receivedAmount(Payment p) => p.status == 'refunded' ? 0 : p.receivedAmount;
+
+bool isReceived(Payment p) => receivedAmount(p) > 0;
+
+/// The money the owner holds for this bill, part by part. When the server
+/// doesn't send the parts, all of it is one part, received on the day the bill
+/// was paid. Money covers the rent and charges first and the deposit last, like
+/// on the server.
+List<PaymentReceipt> receiptsOf(Payment p) {
+  final got = receivedAmount(p);
+  if (got <= 0) return const [];
+  if (p.receipts.isNotEmpty) return p.receipts;
+  return [PaymentReceipt(amount: got, depositAmount: math.max(0, got - p.income), receivedOn: p.paidAt, paymentMethod: p.paymentMethod)];
+}
+
+/// Some of the bill was paid, and the rest still has to be.
+bool isPartPaid(Payment p) => isReceived(p) && leftToPay(p) > 0;
+
+double leftToPay(Payment p) => isPaid(p) ? 0 : math.max(0, p.amount - p.receivedAmount);
+
+/// Money can be added to it. Not to one that waits for the owner's check, was
+/// rejected, or is settled.
+bool canBePaid(Payment p) => const {'pending', 'overdue', 'partial'}.contains(p.status) && leftToPay(p) > 0;
+
+/// What a payment adds to "collected", in whatever month it arrived.
+double collectedAmount(Payment p) => receiptsOf(p).fold(0.0, (s, r) => s + r.income);
+
+double leftTotal(Iterable<Payment> ps) => ps.fold(0.0, (s, p) => s + leftToPay(p));
+
+double collectedTotal(Iterable<Payment> ps) => ps.fold(0.0, (s, p) => s + collectedAmount(p));
+
+double depositTotal(Iterable<Payment> ps) => ps.fold(0.0, (s, p) => s + receivedAmount(p) - collectedAmount(p));
+
+/// Money that arrived for a bill; or, without [money], a bill that was closed
+/// and for which the owner holds nothing (waived, refunded).
+typedef Settled = ({Payment bill, PaymentReceipt? money});
+
+double settledIncome(Iterable<Settled> list) => list.fold(0.0, (s, e) => s + (e.money?.income ?? 0));
+
+double settledDeposits(Iterable<Settled> list) => list.fold(0.0, (s, e) => s + (e.money?.depositAmount ?? 0));
 
 bool isOverdue(Payment p, {DateTime? today}) {
   if (isPaid(p)) return false;
@@ -33,31 +98,70 @@ class MonthFin {
   MonthFin(this.month, Iterable<Payment> all) {
     for (final p in all) {
       if (p.status == 'rejected') continue;
-      final m = paymentMonth(p);
-      if (m == null || m.year != month.year || m.month != month.month) continue;
+      final money = receiptsOf(p);
+      settled.addAll([
+        for (final r in money)
+          if (_isMonth(receivedMonth(p, r))) (bill: p, money: r),
+      ]);
+      if (!_isMonth(paymentMonth(p))) continue;
+      if (money.isEmpty && isPaid(p)) settled.add((bill: p, money: null));
       items.add(p);
-      expected += p.amount;
+      expected += p.income;
+      _billsPaid += collectedAmount(p);
       switch (payState(p)) {
         case 'paid':
-          collected += p.amount;
           paidN++;
         case 'overdue':
-          overdue += p.amount;
+          overdue += leftToPay(p);
           odN++;
         default:
-          due += p.amount;
+          due += leftToPay(p);
           dueN++;
       }
     }
   }
 
   final DateTime month;
+
+  /// Bills for this month, paid or not.
   final List<Payment> items = [];
-  double expected = 0, collected = 0, due = 0, overdue = 0;
+
+  /// The money that arrived this month, whatever month it was for, and this
+  /// month's waived and refunded bills (which add nothing to [collected]).
+  final List<Settled> settled = [];
+
+  /// [collected] is money that arrived this month; the others are about the
+  /// bills for this month, so collected can be more than expected.
+  double expected = 0, due = 0, overdue = 0;
+  late final double collected = settledIncome(settled);
   int paidN = 0, dueN = 0, odN = 0;
 
+  /// The part of [expected] that is paid by now, in whatever month.
+  double _billsPaid = 0;
+
+  bool _isMonth(DateTime? m) => m != null && m.year == month.year && m.month == month.month;
+
   double get pending => due + overdue;
-  double get pct => expected == 0 ? 0 : collected / expected * 100;
+
+  /// Bills for this month that were paid for a part.
+  List<Payment> get partPaid => items.where(isPartPaid).toList();
+
+  /// The part of [collected] that was for an earlier or later month's bill.
+  double get forOtherMonths => settledIncome(settled.where((e) => !_isMonth(paymentMonth(e.bill))));
+
+  /// How much of this month's bills is paid. Not collected / expected: a late
+  /// payment for another month would make this month look paid.
+  double get pct => paidShare * 100;
+
+  /// Parts of the progress bar; together never more than 1.
+  double get paidShare => _share(_billsPaid);
+  double get dueShare => _share(due);
+  double get overdueShare => _share(overdue);
+
+  double _share(double v) {
+    final whole = math.max(expected, _billsPaid + pending);
+    return whole == 0 ? 0 : v / whole;
+  }
 }
 
 DateTime thisMonth() {
@@ -80,8 +184,29 @@ class TenantRent {
   final List<Payment> payments;
 
   List<Payment> get unpaid => payments.where((p) => p.status != 'rejected' && !isPaid(p)).toList();
-  double get balance => unpaid.fold(0.0, (s, p) => s + p.amount);
-  double get totalPaid => payments.where(isPaid).fold(0.0, (s, p) => s + p.amount);
+  double get balance => leftTotal(unpaid);
+
+  /// Bills that were paid for a part.
+  List<Payment> get partPaid => unpaid.where(isPartPaid).toList();
+
+  /// The bill for [month] that money can still be added to; with more than one,
+  /// the one with the most left. The server adds money to a bill of that billing
+  /// month that has at least that much left.
+  Payment? openBill(DateTime month) {
+    Payment? best;
+    for (final p in payments) {
+      if (!canBePaid(p) || p.billingPeriod == null || paymentMonth(p) != month) continue;
+      if (best == null || leftToPay(p) > leftToPay(best)) best = p;
+    }
+    return best;
+  }
+
+  /// Rent and charges received; the deposit is separate.
+  double get totalPaid => collectedTotal(payments);
+  double get depositPaid => depositTotal(payments);
+
+  /// What was paid towards the bill for [month], whenever it was paid.
+  double paidFor(DateTime month) => collectedTotal(payments.where((p) => paymentMonth(p) == month));
 
   /// `paid` / `due` / `overdue`, or null when there are no records yet.
   String? get state {

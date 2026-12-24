@@ -3,7 +3,9 @@ import '../../../shared/ui/hm_scaffold.dart' show HmPageRoute;
 import '../../../shared/ui/hm_core.dart' show HmIcon;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/repositories/ac_meter_repository.dart';
 import '../../../data/models/ac_meter.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/confirm_delete.dart';
@@ -22,18 +24,22 @@ class AcMetersScreen extends ConsumerWidget {
     if (saved == true) providers.invalidate(acMetersProvider);
   }
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, AcMeter meter) async {
+  /// A reading that is on a bill can't be changed: the server says what to do
+  /// first, which takes a while to read.
+  Future<void> _change(BuildContext context, Future<void> Function(AcMeterRepository) change) async {
     final providers = context.providers;
-    final confirmed = await confirmDelete(context, title: 'Delete this meter reading?');
-    if (!confirmed) return;
-    await ref.read(acMeterRepositoryProvider).delete(meter.id);
-    providers.invalidate(acMetersProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await change(providers.read(acMeterRepositoryProvider));
+      providers.invalidate(acMetersProvider);
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.displayMessage), duration: const Duration(seconds: 8)));
+    }
   }
 
-  Future<void> _pay(BuildContext context, WidgetRef ref, AcMeter meter) async {
-    final providers = context.providers;
-    await ref.read(acMeterRepositoryProvider).pay(meter.id);
-    providers.invalidate(acMetersProvider);
+  Future<void> _delete(BuildContext context, AcMeter meter) async {
+    final confirmed = await confirmDelete(context, title: 'Delete this meter reading?');
+    if (confirmed && context.mounted) await _change(context, (meters) => meters.delete(meter.id));
   }
 
   @override
@@ -72,8 +78,8 @@ class AcMetersScreen extends ConsumerWidget {
                 ),
                 PopupMenuButton<String>(
                   onSelected: (action) {
-                    if (action == 'pay') _pay(context, ref, meter);
-                    if (action == 'delete') _delete(context, ref, meter);
+                    if (action == 'pay') _change(context, (meters) => meters.pay(meter.id));
+                    if (action == 'delete') _delete(context, meter);
                   },
                   itemBuilder: (context) => [
                     if (meter.status != 'paid') const PopupMenuItem(value: 'pay', child: Text('Mark as Paid')),
