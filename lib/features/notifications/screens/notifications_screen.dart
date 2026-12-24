@@ -53,7 +53,7 @@ class NotificationsScreen extends ConsumerWidget {
             const SizedBox(width: 8),
             if (at != null) Text(ago(at), style: T.xs(context, color: c.text2)),
           ]),
-          subtitle: _text(n),
+          subtitle: n.hostelName == null ? _text(n) : '${_text(n)}\n${n.hostelName}',
           onTap: () => _markRead(context, ref, n),
         ),
         if (!n.isRead)
