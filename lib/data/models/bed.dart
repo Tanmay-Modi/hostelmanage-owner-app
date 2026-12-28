@@ -8,6 +8,8 @@ class Bed {
     this.status,
     this.notes,
     this.activeTenantName,
+    this.activeBookingId,
+    this.activeTenantId,
   });
 
   factory Bed.fromJson(Map<String, dynamic> json) {
@@ -20,6 +22,8 @@ class Bed {
       status: json['status'] as String?,
       notes: json['notes'] as String?,
       activeTenantName: json['active_tenant_name'] as String?,
+      activeBookingId: json['active_booking_id'] as String?,
+      activeTenantId: json['active_tenant_id'] as String?,
     );
   }
 
@@ -31,4 +35,8 @@ class Bed {
   final String? status;
   final String? notes;
   final String? activeTenantName;
+
+  /// Only when one bed is loaded, not in lists.
+  final String? activeBookingId;
+  final String? activeTenantId;
 }

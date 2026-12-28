@@ -1,3 +1,4 @@
+import '../providers/paged.dart';
 import '../../data/models/complaint.dart';
 import '../network/api_client.dart';
 
@@ -6,11 +7,14 @@ class ComplaintRepository {
 
   final ApiClient _client;
 
-  Future<List<Complaint>> list() async {
-    final body = await _client.get('/pg/complaints');
-    final data = (body['data'] as List?) ?? const [];
-    return data.map((e) => Complaint.fromJson(e as Map<String, dynamic>)).toList();
-  }
+  /// Everything that still has to be solved.
+  Future<List<Complaint>> open() async => (await allPages((n) => _page('open', n, 50))).where((c) => c.isOpen).toList();
+
+  /// Solved ones, page by page.
+  Future<PageOf<Complaint>> closed(int page) => _page('closed', page, 25);
+
+  Future<PageOf<Complaint>> _page(String state, int page, int perPage) async =>
+      pageOf(await _client.get('/pg/complaints', queryParameters: {'state': state, 'page': '$page', 'per_page': '$perPage'}), Complaint.fromJson);
 
   Future<Complaint> get(String id) async {
     final body = await _client.get('/pg/complaints/$id');

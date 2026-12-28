@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/data_providers.dart';
+import '../../../data/models/payment.dart';
 import '../../../data/models/tenant.dart';
 import '../../../shared/ui/ui.dart';
 import '../screens/record_payment_screen.dart';
@@ -12,8 +13,20 @@ import '../screens/record_payment_screen.dart';
 /// Works through the app's [ProviderContainer] (read while [context] is
 /// mounted) instead of a caller's `WidgetRef`, which is unusable once the
 /// calling widget, such as the "Create new" sheet, is disposed.
-Future<void> recordPaymentFlow(BuildContext context, {Tenant? tenant}) async {
+///
+/// With a [bill] the money goes to exactly that bill.
+Future<void> recordPaymentFlow(BuildContext context, {Tenant? tenant, Payment? bill}) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  if (bill?.bookingId != null) {
+    await hmPush(
+      context,
+      RecordPaymentScreen(bookingId: bill!.bookingId!, tenantId: bill.tenantId ?? '', tenantName: bill.tenantName, roomNumber: bill.roomNumber, suggestedAmount: tenant?.activeBooking?.monthlyRent, bill: bill),
+      form: true,
+    );
+    container.invalidate(paymentsProvider);
+    container.invalidate(propertyReportProvider);
+    return;
+  }
   var t = tenant;
   if (t == null) {
     t = await showHmSheet<Tenant>(context, title: 'Record payment', builder: (_) => const _TenantPicker());
@@ -24,7 +37,7 @@ Future<void> recordPaymentFlow(BuildContext context, {Tenant? tenant}) async {
     showToast(context, '${t.name} has no active booking', kind: ToastKind.error);
     return;
   }
-  await hmPush(context, RecordPaymentScreen(bookingId: b.id, tenantName: t.name, roomNumber: b.roomNumber, suggestedAmount: b.monthlyRent), form: true);
+  await hmPush(context, RecordPaymentScreen(bookingId: b.id, tenantId: t.id, tenantName: t.name, roomNumber: b.roomNumber, suggestedAmount: b.monthlyRent), form: true);
   container.invalidate(paymentsProvider);
   container.invalidate(propertyReportProvider);
 }

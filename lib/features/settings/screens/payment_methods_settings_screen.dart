@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/ui/ui.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
@@ -42,9 +43,11 @@ class _PaymentMethodsSettingsScreenState extends ConsumerState<PaymentMethodsSet
       await ref.read(propertyRepositoryProvider).updatePaymentMethods(
             propertyId,
             _methods,
-            upiId: _upiId.text.trim().isEmpty ? null : _upiId.text.trim(),
+            upiId: _upiId.text.trim(),
           );
       if (!mounted) return;
+      ref.invalidate(hostelSettingsProvider);
+      showToast(context, 'Saved');
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;

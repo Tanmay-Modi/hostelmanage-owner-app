@@ -99,6 +99,8 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
                   child: Text(_resending ? 'Resending...' : 'Resend OTP'),
                 ),
               ),
+              const SizedBox(height: 8),
+              Text('No code? Ask your hostel owner to check your number and turn on staff app access for you.', style: TextStyle(color: Colors.grey[700])),
             ],
           ),
         ),

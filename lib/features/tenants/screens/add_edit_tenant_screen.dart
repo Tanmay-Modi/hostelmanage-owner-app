@@ -42,6 +42,7 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
   String? _serverError;
 
   bool get _isEdit => widget.tenant != null;
+  bool get _locked => widget.tenant?.signInLocked ?? false;
 
   static String _firstNameOf(String? name) => name == null ? '' : name.split(' ').first;
   static String _lastNameOf(String? name) =>
@@ -112,17 +113,21 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
     try {
       final repo = ref.read(tenantRepositoryProvider);
       if (_isEdit) {
+        final old = widget.tenant!;
+        // The server keeps what is not sent; an emptied field is sent as ''.
+        String? cleared(String? value, String? before) => value ?? ((before ?? '').isEmpty ? null : '');
         await repo.update(
-          widget.tenant!.id,
+          old.id,
           email: _email.text.trim(),
+          dateOfBirth: old.dateOfBirth,
           firstName: _firstName.text.trim(),
           lastName: _lastName.text.trim(),
           phone: IndianPhone.e164(_phone.text),
           idProofType: _idProofType,
-          idProofNumber: _idNumberPayload,
-          emergencyContactName: opt(_emergencyName),
-          emergencyContactPhone: IndianPhone.e164(_emergencyPhone.text),
-          permanentAddress: opt(_address),
+          idProofNumber: cleared(_idNumberPayload, old.idProofNumber),
+          emergencyContactName: cleared(opt(_emergencyName), old.emergencyContactName),
+          emergencyContactPhone: cleared(IndianPhone.e164(_emergencyPhone.text), old.emergencyContactPhone),
+          permanentAddress: cleared(opt(_address), old.permanentAddress),
         );
       } else {
         await repo.create(
@@ -217,9 +222,11 @@ class _AddEditTenantScreenState extends ConsumerState<AddEditTenantScreen> {
             left: _field('first', HmField(label: 'First name *', controller: _firstName, hint: 'e.g. Aarav', error: _errors['first'] != null, textCapitalization: TextCapitalization.words, onChanged: (_) => _clear('first'))),
             right: _field('last', HmField(label: 'Last name *', controller: _lastName, hint: 'e.g. Shah', error: _errors['last'] != null, textCapitalization: TextCapitalization.words, onChanged: (_) => _clear('last'))),
           ),
-          HmPhoneField(controller: _phone, hint: '98765 43210', errorText: _errors['phone'], onChanged: (_) => _clear('phone')),
-          const FieldHint('The tenant signs in to the tenant app with this number and a one-time code.'),
-          _field('email', HmField(label: 'Email *', controller: _email, hint: 'name@mail.com', keyboardType: TextInputType.emailAddress, icon: 'mail', error: _errors['email'] != null, onChanged: (_) => _clear('email'))),
+          HmPhoneField(controller: _phone, hint: '98765 43210', enabled: !_locked, errorText: _errors['phone'], onChanged: (_) => _clear('phone')),
+          FieldHint(_locked
+              ? 'This tenant uses the tenant app. Only they can change this number and email, in their own app.'
+              : 'The tenant signs in to the tenant app with this number and a one-time code.'),
+          _field('email', HmField(label: 'Email *', enabled: !_locked, controller: _email, hint: 'name@mail.com', keyboardType: TextInputType.emailAddress, icon: 'mail', error: _errors['email'] != null, onChanged: (_) => _clear('email'))),
         ]),
         if (!_isEdit) FormSection(label: '2 · Room assignment', children: [
           _BedPicker(

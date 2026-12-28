@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../shared/ui/hm_core.dart' show HmIcon;
+import '../../payments/widgets/payment_ui.dart';
+import '../../payments/widgets/money_sheets.dart';
+import '../../../core/repositories/payment_verification_repository.dart';
+import '../../../shared/ui/ui.dart' hide EmptyState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/payment_verification.dart';
@@ -19,56 +21,63 @@ class PaymentVerificationsScreen extends ConsumerStatefulWidget {
 class _PaymentVerificationsScreenState extends ConsumerState<PaymentVerificationsScreen> {
   String? _busyId;
 
-  Future<void> _approve(PaymentVerificationItem item) async {
+  Future<void> _run(PaymentVerificationItem item, Future<void> Function(PaymentVerificationRepository repo) action, {String? done}) async {
     final providers = context.providers;
     setState(() => _busyId = item.id);
-    try {
-      await ref.read(paymentVerificationRepositoryProvider).approve(item.id);
-      providers.invalidate(paymentVerificationsProvider);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
-    } finally {
-      if (mounted) setState(() => _busyId = null);
+    await runGuarded(context, () => action(providers.read(paymentVerificationRepositoryProvider)), success: done);
+    // Also when it failed: someone else may have handled it.
+    for (final p in [paymentVerificationsProvider, refundsDueProvider, paymentsProvider, pendingBookingsProvider]) {
+      providers.invalidate(p);
     }
+    if (mounted) setState(() => _busyId = null);
+  }
+
+  Future<void> _approve(PaymentVerificationItem item) async {
+    final other = item.referenceUsedBy;
+    if (other != null) {
+      final sure = await confirmDialog(
+        context,
+        title: 'Reference already used',
+        message: '$other already paid with reference ${item.transactionId}. Only confirm when this money really arrived too.',
+        ok: 'It arrived',
+        tone: Tone.amber,
+        danger: false,
+      );
+      if (!sure || !mounted) return;
+    }
+    await _run(item, (repo) => repo.approve(item.id, referenceChecked: other != null), done: 'Payment confirmed');
   }
 
   Future<void> _reject(PaymentVerificationItem item) async {
-    final providers = context.providers;
-    final controller = TextEditingController();
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Reject payment'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Reason (shown to tenant)')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Reject')),
-        ],
-      ),
-    );
-    if (reason == null || reason.isEmpty) return;
+    final reason = await askReason(context, title: 'Reject payment', message: '${item.tenantName} sees this reason.', ok: 'Reject');
+    if (reason == null || !mounted) return;
+    await _run(item, (repo) => repo.reject(item.id, reason), done: 'Payment rejected');
+  }
 
-    setState(() => _busyId = item.id);
-    try {
-      await ref.read(paymentVerificationRepositoryProvider).reject(item.id, reason);
-      providers.invalidate(paymentVerificationsProvider);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
-    } finally {
-      if (mounted) setState(() => _busyId = null);
-    }
+  Future<void> _refund(PaymentVerificationItem item) async {
+    final back = await askMoneyBack(
+      context,
+      title: 'Record refund',
+      message: 'The booking of ${item.tenantName} was cancelled. Pay ${inr(item.amount)} back first, then save it here.',
+      amount: item.amount,
+    );
+    if (back == null || !mounted) return;
+    final payments = ref.read(paymentRepositoryProvider);
+    await _run(item, (_) => payments.recordRefund(item.id, method: back.method, reference: back.reference), done: 'Refund recorded');
   }
 
   @override
   Widget build(BuildContext context) {
-    final itemsAsync = ref.watch(paymentVerificationsProvider);
+    final refunds = ref.watch(refundsDueProvider).valueOrNull ?? const <PaymentVerificationItem>[];
+    final itemsAsync = ref.watch(paymentVerificationsProvider).whenData((items) => [...items, ...refunds]);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Payment Verification')),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(paymentVerificationsProvider.future),
+        onRefresh: () {
+          ref.invalidate(refundsDueProvider);
+          return ref.refresh(paymentVerificationsProvider.future);
+        },
         child: AsyncListView<PaymentVerificationItem>(
           asyncValue: itemsAsync,
           emptyIcon: Icons.verified_outlined,
@@ -79,15 +88,18 @@ class _PaymentVerificationsScreenState extends ConsumerState<PaymentVerification
             return AppListCard(
               leading: const AppListIcon(icon: Icons.verified_outlined),
               title: item.tenantName,
-              subtitle: 'Room ${item.roomNumber} · ₹${item.amount.toStringAsFixed(0)} via ${item.paymentMethod ?? '-'}'
-                  '${item.transactionId != null ? ' · Txn ${item.transactionId}' : ''}',
+              subtitle: 'Room ${item.roomNumber} · ${inr(item.amount)} via ${methodLabel(item.paymentMethod)}'
+                  '${item.transactionId != null ? ' · Txn ${item.transactionId}' : ''}'
+                  '${item.canBeRefunded ? '\nBooking cancelled: pay this money back' : item.referenceUsedBy != null ? '\nReference also used by ${item.referenceUsedBy}' : ''}',
               trailing: isBusy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : item.canBeRefunded
+                  ? HmButton(label: 'Refund', size: BtnSize.sm, kind: BtnKind.soft, onTap: () => _refund(item))
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(item)),
-                        IconButton(icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(item)),
+                        IconButton(tooltip: 'Confirm', icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(item)),
+                        IconButton(tooltip: 'Reject', icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(item)),
                       ],
                     ),
             );

@@ -29,6 +29,7 @@ class KycDocument {
     required this.id,
     required this.tenantName,
     required this.overallStatus,
+    this.tenantId,
     this.slots = const {},
   });
 
@@ -36,6 +37,7 @@ class KycDocument {
     final rawSlots = (json['slots'] as Map<String, dynamic>?) ?? {};
     return KycDocument(
       id: json['id'] as String,
+      tenantId: json['tenant_id'] as String?,
       tenantName: json['tenant_name'] as String? ?? '',
       overallStatus: json['overall_status'] as String? ?? 'not_submitted',
       slots: rawSlots.map((key, value) => MapEntry(key, KycSlot.fromJson(value as Map<String, dynamic>?))),
@@ -43,6 +45,9 @@ class KycDocument {
   }
 
   final String id;
+
+  /// Null only from an older server.
+  final String? tenantId;
   final String tenantName;
   final String overallStatus;
   final Map<String, KycSlot> slots;

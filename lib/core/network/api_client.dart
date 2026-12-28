@@ -100,8 +100,15 @@ class ApiClient {
   /// the endpoint — the PG OTP endpoints take form-encoded POST bodies, so
   /// callers pass a plain `Map<String, dynamic>` and Dio form-encodes it
   /// automatically when `contentType` isn't overridden to JSON per-request.
-  Future<Map<String, dynamic>> post(String path, {dynamic data, Options? options}) =>
-      _unwrap(() async => _dio.post(path, data: data, options: await _withHostel(options)));
+  ///
+  /// With an [idempotencyKey] the server carries out the request only once,
+  /// also when it is sent again because the answer got lost on the way.
+  Future<Map<String, dynamic>> post(String path, {dynamic data, Options? options, String? idempotencyKey}) {
+    final o = idempotencyKey == null
+        ? options
+        : (options ?? Options()).copyWith(headers: {...?options?.headers, 'Idempotency-Key': idempotencyKey});
+    return _unwrap(() async => _dio.post(path, data: data, options: await _withHostel(o)));
+  }
 
   Future<Map<String, dynamic>> put(String path, {dynamic data}) =>
       _unwrap(() async => _dio.put(path, data: data, options: await _withHostel()));

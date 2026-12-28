@@ -4,20 +4,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/utils/idempotency.dart';
 import '../../../data/models/payment.dart';
 import '../../../shared/ui/ui.dart';
 import '../payment_math.dart';
 import '../widgets/payment_ui.dart';
 
-/// `A.recordPayment` form. Same `POST /pg/payments` fields and validation as
-/// before (amount > 0, due date required); presentation follows the prototype.
+/// `A.recordPayment` form (amount > 0, due date required).
 ///
 /// When the chosen month has an open bill, the server adds the money to it, so
 /// the amount starts with what is left of that bill and may be a part of it.
 class RecordPaymentScreen extends ConsumerStatefulWidget {
-  const RecordPaymentScreen({super.key, required this.bookingId, required this.tenantName, this.roomNumber, this.suggestedAmount});
+  const RecordPaymentScreen({super.key, required this.bookingId, required this.tenantId, required this.tenantName, this.roomNumber, this.suggestedAmount, this.bill});
 
   final String bookingId;
+  final String tenantId;
+
+  /// The bill this was opened from: the money is added to that one.
+  final Payment? bill;
   final String tenantName;
   final String? roomNumber;
   final double? suggestedAmount;
@@ -47,11 +51,27 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   String get _billingMonth => kFullMonths[_billing.month - 1];
 
-  Payment? _openBill(List<Payment>? all) => all == null ? null : tenantRent(widget.tenantName, widget.roomNumber, all).openBill(_billing);
+  /// Sent with every try of the same save, so a lost answer can't record the
+  /// money twice.
+  String _key = newIdempotencyKey();
+  String? _keyFor;
+
+  /// The bill the money goes to: the chosen one, or else the open one of the
+  /// chosen month.
+  Payment? _openBill(List<Payment>? all) {
+    final chosen = widget.bill;
+    if (chosen != null) return all?.where((p) => p.id == chosen.id).firstOrNull ?? chosen;
+    return all == null ? null : tenantRent(widget.tenantId, widget.tenantName, widget.roomNumber, all).openBill(_billing);
+  }
 
   @override
   void initState() {
     super.initState();
+    final chosen = widget.bill;
+    if (chosen != null) {
+      _billing = paymentMonth(chosen) ?? _billing;
+      _dueDate = chosen.dueDate;
+    }
     ref.listenManual(paymentsProvider, (_, _) => _suggestAmount(), fireImmediately: true);
   }
 
@@ -127,7 +147,14 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       return;
     }
     final bill = _openBill(ref.read(paymentsProvider).valueOrNull);
-    if (bill != null && value > leftToPay(bill) + .005) {
+    if (widget.bill != null && value > leftToPay(bill!) + .005) {
+      setState(() {
+        _amountErr = 'Only ${inr(leftToPay(bill))} is left to pay on this bill.';
+        _shake++;
+      });
+      return;
+    }
+    if (_markPaidNow && bill != null && value > leftToPay(bill) + .005) {
       final left = inr(leftToPay(bill));
       final sure = await confirmDialog(
         context,
@@ -146,22 +173,43 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     });
     final nav = Navigator.of(context);
     try {
-      final saved = await ref.read(paymentRepositoryProvider).create(
+      final repo = ref.read(paymentRepositoryProvider);
+      final reference = _transactionId.text.trim().isEmpty ? null : _transactionId.text.trim();
+      final notes = _notes.text.trim().isEmpty ? null : _notes.text.trim();
+      // Something else was filled in, so this is not the same save again.
+      final what = '$value|$_dueDate|$_billingPeriod|$_paymentMethod|$_markPaidNow|$_notifyWhatsapp|$reference|$notes';
+      if (_keyFor != null && _keyFor != what) _key = newIdempotencyKey();
+      _keyFor = what;
+      final toBill = _markPaidNow && bill?.bookingId != null && value <= leftToPay(bill!) + .005;
+      final saved = toBill
+          ? await repo.receive(
+              bill.id,
+              amount: value,
+              paymentMethod: _paymentMethod,
+              paidAt: _iso(DateTime.now()),
+              transactionId: reference,
+              notes: notes,
+              notifyWhatsapp: _notifyWhatsapp,
+              idempotencyKey: _key,
+            )
+          : await repo.create(
+            isPaid: _markPaidNow,
+            idempotencyKey: _key,
             bookingId: widget.bookingId,
             amount: value,
             dueDate: _dueDate,
             paymentMethod: _paymentMethod,
             billingPeriod: _billingPeriod,
             paidAt: _markPaidNow ? _iso(DateTime.now()) : null,
-            transactionId: _transactionId.text.trim().isEmpty ? null : _transactionId.text.trim(),
-            notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+            transactionId: reference,
+            notes: notes,
             notifyWhatsapp: _notifyWhatsapp && _markPaidNow,
           );
       providers.invalidate(paymentsProvider);
       if (!mounted) return;
       nav.pop(true);
       if (nav.mounted) {
-        final received = _markPaidNow || saved['status'] == 'paid' || saved['status'] == 'partial';
+        final received = saved['status'] == 'paid' || saved['status'] == 'partial';
         final left = (saved['balance_amount'] as num?)?.toDouble() ?? 0;
         fire(showSuccessSheet(
           nav.context,
@@ -174,6 +222,8 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.statusCode == 409 || e.statusCode == 422) {
+        _keyFor = null;
+        _key = newIdempotencyKey();
         // Refused: the bill may have changed since it was loaded. The reason
         // stays on the form, where a toast would be gone too soon.
         providers.invalidate(paymentsProvider);
@@ -227,7 +277,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         Shake(
           trigger: _shake,
           child: Column(children: [
-            Text('Amount received', style: hmText(12, w: 600, color: c.text2)),
+            Text(_markPaidNow ? 'Amount received' : 'Amount due', style: hmText(12, w: 600, color: c.text2)),
             Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Text('₹', style: hmText(28, w: 700, color: c.text2)),
               SizedBox(
@@ -256,11 +306,13 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             if (_amountErr != null) FieldError(_amountErr!),
             if (bill != null && isPartPaid(bill))
               Text('${inr(receivedAmount(bill))} of ${inr(bill.amount)} already received for $_billingMonth', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
-            if (smaller && bill != null)
+            if (widget.bill != null && !isPartPaid(widget.bill!))
+              Text('For the $_billingMonth bill of ${inr(widget.bill!.amount)}', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+            if (_markPaidNow && smaller && bill != null)
               Text('${inr(whole - value)} stays open on the $_billingMonth bill.', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
-            if (smaller && bill == null && payments.hasValue)
+            if (_markPaidNow && smaller && bill == null && payments.hasValue)
               Text(
-                'There is no open bill for $_billingMonth, so ${inr(value)} is saved as a bill of its own that is fully paid. To keep the rest open, create the bill on the website first.',
+                'There is no open bill for $_billingMonth, so ${inr(value)} is saved as a bill of its own that is fully paid. To keep the rest open, first save the whole rent with “Mark as paid today” switched off, and then record this amount.',
                 textAlign: TextAlign.center,
                 style: T.small(context, color: c.warning),
               ),
@@ -277,7 +329,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           for (final e in kPaymentMethods.entries) _MethodOption(icon: methodIcon(e.key), label: e.value.replaceAll(' transfer', '').replaceAll(' payment', ''), on: _paymentMethod == e.key, onTap: () => setState(() => _paymentMethod = e.key)),
         ]),
         FormSection(label: 'Details', children: [
-          FieldGrid(
+          if (widget.bill == null) FieldGrid(
             left: HmSelectField(label: 'Due date', value: dstr(_dueDate, year: true), onTap: _pickDueDate),
             right: HmSelectField(label: 'For month', value: '${kMonths[_billing.month - 1]} ${_billing.year}', onTap: _pickBilling),
           ),
@@ -286,7 +338,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         ]),
         const SizedBox(height: 12),
         HmList(children: [
-          ToggleRow(
+          if (widget.bill == null) ToggleRow(
             icon: 'checkCircle',
             tone: Tone.green,
             title: 'Mark as paid today',
@@ -294,7 +346,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             value: _markPaidNow,
             onChanged: (v) => setState(() => _markPaidNow = v),
           ),
-          ToggleRow(
+          if (_markPaidNow) ToggleRow(
             icon: 'chat',
             tone: Tone.green,
             title: 'Send receipt via WhatsApp',

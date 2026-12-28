@@ -38,8 +38,8 @@ class _HostelSwitcher extends ConsumerWidget {
               p.city,
               if (p.blockedReason != null)
                 'Plan not active'
-              else if (p.totalRooms > 0)
-                '${p.totalRooms - p.availableRooms}/${p.totalRooms} rooms filled',
+              else
+                p.filledText ?? '',
             ].where((s) => s.isNotEmpty).join(' · '),
             trailing: p.id == selectedId ? HmIcon('checkCircle', size: 22, sw: 2, color: c.primary) : null,
             onTap: () {

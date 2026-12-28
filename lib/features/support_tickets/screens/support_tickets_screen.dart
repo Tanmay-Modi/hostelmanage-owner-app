@@ -32,6 +32,7 @@ class SupportTicketsScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(supportTicketsProvider.future),
         child: AsyncListView<SupportTicket>(
           asyncValue: ticketsAsync,
+          onLoadMore: () => ref.read(supportTicketsProvider.notifier).loadMore(),
           emptyIcon: Icons.support_agent_outlined,
           emptyMessage: 'No support tickets yet. Tap + to raise one.',
           separator: false,

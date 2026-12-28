@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../tenants/screens/check_out_screen.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/bed.dart';
 import '../../../shared/ui/ui.dart';
@@ -37,6 +38,11 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
   Future<void> _vacate() async {
     final bed = await ref.read(_bedDetailProvider(widget.bedId).future);
     if (!mounted) return;
+    if (bed.activeBookingId != null) {
+      final saved = await checkOutFlow(context, bookingId: bed.activeBookingId!, tenantId: bed.activeTenantId ?? '', tenantName: bed.activeTenantName ?? 'Tenant', roomNumber: bed.roomNumber);
+      if (saved && mounted) _refresh();
+      return;
+    }
     final ok = await confirmDialog(context, title: 'Vacate bed?', message: '${bed.activeTenantName ?? 'Tenant'} will be removed from bed ${bed.bedCode}.', ok: 'Vacate', icon: 'log-out', tone: Tone.amber);
     if (!ok || !mounted) return;
     if (await runGuarded(context, () => ref.read(bedRepositoryProvider).vacate(widget.bedId), success: 'Bed vacated') && mounted) _refresh();
@@ -178,7 +184,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
       ] else if (occupied) ...[
         HmButton(label: 'Transfer to another bed', icon: 'repeat', block: true, kind: BtnKind.soft, onTap: _transfer),
         const SizedBox(height: 10),
-        HmButton(label: 'Vacate bed', icon: 'log-out', block: true, kind: BtnKind.ghost, onTap: _vacate),
+        HmButton(label: 'Check out tenant', icon: 'log-out', block: true, kind: BtnKind.ghost, onTap: _vacate),
       ],
       const SizedBox(height: 10),
       HmButton(label: 'Delete bed', icon: 'trash', kind: BtnKind.danger, block: true, onTap: _delete),

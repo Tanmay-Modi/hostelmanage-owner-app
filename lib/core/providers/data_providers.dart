@@ -1,10 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/attendance_record.dart';
 import '../../data/models/bed.dart';
 import '../../data/models/booking.dart';
+import '../../data/models/complaint.dart';
+import '../../data/models/deposit.dart';
 import '../../data/models/hostel_rule.dart';
+import '../../data/models/invoice.dart';
+import '../../data/models/notice.dart';
 import '../../data/models/payment.dart';
 import '../../data/models/room_transfer_request.dart';
+import '../../data/models/support_ticket.dart';
 import '../repositories/ac_meter_repository.dart';
 import '../repositories/attendance_repository.dart';
 import '../repositories/bed_repository.dart';
@@ -43,6 +49,7 @@ import '../repositories/tenant_repository.dart';
 import '../repositories/visit_booking_repository.dart';
 import '../repositories/visitor_request_repository.dart';
 import 'auth_providers.dart';
+import 'paged.dart';
 
 export 'auth_providers.dart' show selectedPropertyProvider, myFirstPropertyIdProvider;
 export 'context_providers.dart';
@@ -120,14 +127,28 @@ final roomsProvider = FutureProvider.autoDispose((ref) async {
   }
 });
 
-/// Payments of the selected hostel.
+/// How many months of payments the app shows, this one included.
+const kPaymentMonths = 6;
+
+/// Payments of the selected hostel: the last [kPaymentMonths] months and every
+/// open bill, however old. See [tenantPaymentsProvider] for a full history.
 final paymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) async {
   final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
   if (propertyId == null) return const <Payment>[];
-  return ref.watch(paymentRepositoryProvider).listByProperty(propertyId);
+  final now = DateTime.now();
+  return ref.watch(paymentRepositoryProvider).listByProperty(propertyId, since: DateTime(now.year, now.month - kPaymentMonths + 1));
 });
 
-final invoicesProvider = FutureProvider.autoDispose((ref) => ref.watch(invoiceRepositoryProvider).list());
+/// Everything one tenant paid or owes in the selected hostel. Reloads with
+/// [paymentsProvider], so a new payment shows in both.
+final tenantPaymentsProvider = FutureProvider.autoDispose.family<List<Payment>, String>((ref, tenantId) async {
+  ref.watch(paymentsProvider);
+  final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
+  if (propertyId == null) return const <Payment>[];
+  return ref.watch(paymentRepositoryProvider).listByProperty(propertyId, tenantId: tenantId);
+});
+
+final invoicesProvider = pagedProvider<Invoice>((ref) => ref.watch(invoiceRepositoryProvider).page, (e) => e.id);
 
 final gatePassesProvider = FutureProvider.autoDispose((ref) => ref.watch(gatePassRepositoryProvider).list());
 
@@ -135,7 +156,10 @@ final notificationsProvider = FutureProvider.autoDispose((ref) => ref.watch(noti
 
 final unreadNotificationCountProvider = FutureProvider.autoDispose((ref) => ref.watch(notificationRepositoryProvider).unreadCount());
 
-final complaintsProvider = FutureProvider.autoDispose((ref) => ref.watch(complaintRepositoryProvider).list());
+/// Every complaint that is not solved yet.
+final complaintsProvider = FutureProvider.autoDispose((ref) => ref.watch(complaintRepositoryProvider).open());
+
+final closedComplaintsProvider = pagedProvider<Complaint>((ref) => ref.watch(complaintRepositoryProvider).closed, (e) => e.id);
 
 final kycDocumentsProvider = FutureProvider.autoDispose((ref) => ref.watch(kycRepositoryProvider).list());
 
@@ -182,7 +206,7 @@ final pendingBookingsProvider = FutureProvider.autoDispose<List<Booking>>((ref) 
   final propertyId = await ref.watch(myFirstPropertyIdProvider.future);
   if (propertyId == null) return const <Booking>[];
   final all = await ref.watch(bookingRepositoryProvider).listByProperty(propertyId);
-  return all.where((b) => b.status == 'pending').toList();
+  return all.where((b) => b.isRequest).toList();
 });
 
 final propertyReportProvider = FutureProvider.autoDispose((ref) async {
@@ -198,13 +222,16 @@ final depositRepositoryProvider = Provider<DepositRepository>((ref) => DepositRe
 
 final paymentVerificationsProvider = FutureProvider.autoDispose((ref) => ref.watch(paymentVerificationRepositoryProvider).list());
 
-final depositsProvider = FutureProvider.autoDispose((ref) => ref.watch(depositRepositoryProvider).list());
+/// Money of cancelled bookings the owner still has to give back.
+final refundsDueProvider = FutureProvider.autoDispose((ref) => ref.watch(paymentVerificationRepositoryProvider).refundsDue());
+
+final depositsProvider = pagedProvider<Deposit>((ref) => ref.watch(depositRepositoryProvider).page, (e) => e.id);
 
 final noticeRepositoryProvider = Provider<NoticeRepository>((ref) => NoticeRepository(ref.watch(hostelClientProvider)));
 
 final broadcastRepositoryProvider = Provider<BroadcastRepository>((ref) => BroadcastRepository(ref.watch(hostelClientProvider)));
 
-final noticesProvider = FutureProvider.autoDispose((ref) => ref.watch(noticeRepositoryProvider).list());
+final noticesProvider = pagedProvider<Notice>((ref) => ref.watch(noticeRepositoryProvider).page, (e) => e.id);
 
 final leaveRepositoryProvider = Provider<LeaveRepository>((ref) => LeaveRepository(ref.watch(hostelClientProvider)));
 
@@ -219,7 +246,7 @@ final bookVisitsProvider = FutureProvider.autoDispose((ref) => ref.watch(visitBo
 final supportTicketRepositoryProvider =
     Provider<SupportTicketRepository>((ref) => SupportTicketRepository(ref.watch(hostelClientProvider)));
 
-final supportTicketsProvider = FutureProvider.autoDispose((ref) => ref.watch(supportTicketRepositoryProvider).list());
+final supportTicketsProvider = pagedProvider<SupportTicket>((ref) => ref.watch(supportTicketRepositoryProvider).page, (e) => e.id);
 
 final acMeterRepositoryProvider = Provider<AcMeterRepository>((ref) => AcMeterRepository(ref.watch(hostelClientProvider)));
 
@@ -242,6 +269,9 @@ final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) =>
 final subscriptionStatusProvider = FutureProvider.autoDispose((ref) => ref.watch(subscriptionRepositoryProvider).status());
 
 final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) => AttendanceRepository(ref.watch(hostelClientProvider)));
+
+/// By day, as `2026-07-31`.
+final attendanceDayProvider = FutureProvider.autoDispose.family<List<AttendanceRecord>, String>((ref, day) => ref.watch(attendanceRepositoryProvider).day(day));
 
 final attendanceSummaryProvider = FutureProvider.autoDispose((ref) {
   final now = DateTime.now();

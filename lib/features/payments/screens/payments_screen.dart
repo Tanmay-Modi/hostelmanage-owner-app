@@ -22,7 +22,7 @@ class PaymentsScreen extends ConsumerStatefulWidget {
 }
 
 class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
-  static const _span = 6;
+  static const _span = kPaymentMonths;
   static const _per = 30;
   late String _view = widget.view ?? 'received';
   DateTime _month = thisMonth();
@@ -90,8 +90,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     );
   }
 
-  Tenant? _tenantFor(Payment p, List<Tenant> ts) =>
-      ts.where((t) => t.name == p.tenantName && t.activeBooking != null && (p.roomNumber.isEmpty || t.activeBooking!.roomNumber == p.roomNumber)).firstOrNull;
+  Tenant? _tenantFor(Payment p, List<Tenant> ts) => p.tenantId != null
+      ? ts.where((t) => t.id == p.tenantId).firstOrNull
+      : ts.where((t) => t.name == p.tenantName && t.activeBooking != null && (p.roomNumber.isEmpty || t.activeBooking!.roomNumber == p.roomNumber)).firstOrNull;
+
+  bool _canRecord(Payment p, List<Tenant> ts) => canBePaid(p) && (p.bookingId != null || _tenantFor(p, ts)?.activeBooking != null);
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +131,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
         Center(child: CountUp(key: ValueKey(_month), value: f.collected, format: (v) => inr(v), style: hmText(36, w: 900, ls: -.02, height: 1.15, color: c.text, tabular: true))),
         Text('${inr(f.expected)} expected · ${f.pct.round()}% paid', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
         if (f.forOtherMonths > 0) Text('Includes ${inr(f.forOtherMonths)} for other months', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
+        if (f.inReview > 0) Text('${inr(f.inReview)} sent by tenants, for you to check', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
         const SizedBox(height: 12),
         StackBar(
           height: 12,
@@ -304,8 +308,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
 
   Widget _unpaid(BuildContext context, MonthFin f, List<Tenant> tenants) {
     final c = context.c;
-    var ps = f.items.where((p) => !isPaid(p)).toList();
-    if (_view == 'overdue') ps = ps.where(isOverdue).toList();
+    final ps = f.items.where((p) => !isPaid(p) && (_view != 'overdue' || isOverdue(p))).toList();
     ps.sort((a, b) => (paymentDue(a) ?? DateTime(0)).compareTo(paymentDue(b) ?? DateTime(0)));
     if (ps.isEmpty) {
       return EmptyCard(kind: 'ok', title: _view == 'overdue' ? 'No overdue rent' : 'Everyone has paid', message: 'Great work — there’s nothing to collect in this view.');
@@ -313,18 +316,18 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-        child: Text('${plural(ps.length, 'due')} · ${inr(leftTotal(ps))} to collect${ps.any((p) => _tenantFor(p, tenants) != null) ? ' · swipe left to record' : ''}', style: T.xs(context, color: c.text2)),
+        child: Text('${plural(ps.length, 'bill')} · ${inr(leftTotal(ps.where((p) => !isInReview(p))))} to collect${ps.any((p) => _canRecord(p, tenants)) ? ' · swipe left to record' : ''}', style: T.xs(context, color: c.text2)),
       ),
       HmList(children: [
         for (final p in ps)
           Builder(builder: (context) {
             final t = _tenantFor(p, tenants);
             final row = PayRow(payment: p);
-            if (t == null) return row;
+            if (!_canRecord(p, tenants)) return row;
             return SwipeRow(actions: [
               SwipeAction(icon: 'rupee', label: 'Paid', color: SwipeAction.green, onTap: () {
                 closeSwipes();
-                recordPaymentFlow(context, tenant: t);
+                recordPaymentFlow(context, tenant: t, bill: p);
               }),
             ], child: row);
           }),

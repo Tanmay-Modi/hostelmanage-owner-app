@@ -7,9 +7,7 @@
 /// existing" convention.
 class HostelSettings {
   const HostelSettings({
-    required this.currency,
-    required this.timezone,
-    required this.themePreference,
+    this.automaticRentBills,
     required this.gstin,
     required this.gstLegalName,
     required this.gstAddress,
@@ -19,9 +17,6 @@ class HostelSettings {
     required this.bankName,
     required this.bankBranch,
     required this.hasBankDetails,
-    required this.razorpayEnabled,
-    required this.razorpayKeyId,
-    required this.razorpayHasSecret,
     required this.upiId,
     required this.paymentMethods,
     required this.smtpEnabled,
@@ -34,20 +29,11 @@ class HostelSettings {
     required this.smtp2goEnabled,
     required this.smtp2goFromAddress,
     required this.smtp2goHasApiKey,
-    required this.smsEnabled,
-    required this.smsAccountSid,
-    required this.smsHasAuthToken,
-    required this.smsFromNumber,
-    required this.whatsappEnabled,
-    required this.whatsappHasApiKey,
-    required this.whatsappFromNumber,
   });
 
   factory HostelSettings.fromJson(Map<String, dynamic> json) {
     return HostelSettings(
-      currency: json['currency'] as String? ?? 'INR',
-      timezone: json['timezone'] as String? ?? 'Asia/Kolkata',
-      themePreference: json['themePreference'] as String? ?? 'light',
+      automaticRentBills: json['automaticRentBills'] as bool?,
       gstin: json['gstin'] as String?,
       gstLegalName: json['gstLegalName'] as String?,
       gstAddress: json['gstAddress'] as String?,
@@ -57,9 +43,6 @@ class HostelSettings {
       bankName: json['bankName'] as String?,
       bankBranch: json['bankBranch'] as String?,
       hasBankDetails: json['hasBankDetails'] as bool? ?? false,
-      razorpayEnabled: json['razorpayEnabled'] as bool? ?? false,
-      razorpayKeyId: json['razorpayKeyId'] as String?,
-      razorpayHasSecret: json['razorpayHasSecret'] as bool? ?? false,
       upiId: json['upiId'] as String?,
       paymentMethods: (json['paymentMethods'] as Map?)?.map((k, v) => MapEntry(k.toString(), v == true)) ?? const {},
       smtpEnabled: json['smtpEnabled'] as bool? ?? false,
@@ -72,19 +55,11 @@ class HostelSettings {
       smtp2goEnabled: json['smtp2goEnabled'] as bool? ?? false,
       smtp2goFromAddress: json['smtp2goFromAddress'] as String?,
       smtp2goHasApiKey: json['smtp2goHasApiKey'] as bool? ?? false,
-      smsEnabled: json['smsEnabled'] as bool? ?? false,
-      smsAccountSid: json['smsAccountSid'] as String?,
-      smsHasAuthToken: json['smsHasAuthToken'] as bool? ?? false,
-      smsFromNumber: json['smsFromNumber'] as String?,
-      whatsappEnabled: json['whatsappEnabled'] as bool? ?? false,
-      whatsappHasApiKey: json['whatsappHasApiKey'] as bool? ?? false,
-      whatsappFromNumber: json['whatsappFromNumber'] as String?,
     );
   }
 
-  final String currency;
-  final String timezone;
-  final String themePreference;
+  /// Null when the server does not know this setting yet.
+  final bool? automaticRentBills;
 
   final String? gstin;
   final String? gstLegalName;
@@ -96,10 +71,6 @@ class HostelSettings {
   final String? bankName;
   final String? bankBranch;
   final bool hasBankDetails;
-
-  final bool razorpayEnabled;
-  final String? razorpayKeyId;
-  final bool razorpayHasSecret;
 
   final String? upiId;
   final Map<String, bool> paymentMethods;
@@ -116,12 +87,4 @@ class HostelSettings {
   final String? smtp2goFromAddress;
   final bool smtp2goHasApiKey;
 
-  final bool smsEnabled;
-  final String? smsAccountSid;
-  final bool smsHasAuthToken;
-  final String? smsFromNumber;
-
-  final bool whatsappEnabled;
-  final bool whatsappHasApiKey;
-  final String? whatsappFromNumber;
 }

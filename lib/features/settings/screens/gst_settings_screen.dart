@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/ui/ui.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
@@ -34,11 +35,13 @@ class _GstSettingsScreenState extends ConsumerState<GstSettingsScreen> {
     setState(() => _saving = true);
     try {
       await ref.read(settingsRepositoryProvider).updateGst(
-            gstin: _gstin.text.trim().isEmpty ? null : _gstin.text.trim(),
-            gstLegalName: _legalName.text.trim().isEmpty ? null : _legalName.text.trim(),
-            gstAddress: _address.text.trim().isEmpty ? null : _address.text.trim(),
+            gstin: _gstin.text.trim(),
+            gstLegalName: _legalName.text.trim(),
+            gstAddress: _address.text.trim(),
           );
       if (!mounted) return;
+      ref.invalidate(hostelSettingsProvider);
+      showToast(context, 'Saved');
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;

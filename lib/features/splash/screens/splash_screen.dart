@@ -22,7 +22,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
   bool _minElapsed = false;
   bool _navigated = false;
   Timer? _hold;
-  Timer? _fallback;
+  Timer? _slowTimer;
+  bool _slow = false;
 
   @override
   void initState() {
@@ -32,18 +33,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       _minElapsed = true;
       _route(ref.read(sessionControllerProvider));
     });
-    // If still on splash after 6 seconds, force to login
-    _fallback = Timer(const Duration(seconds: 6), () {
-      if (!mounted || _navigated) return;
-      _navigated = true;
-      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.phoneLogin, (route) => false);
+    // A slow connection is no reason to sign in again: only say what is going on.
+    _slowTimer = Timer(const Duration(seconds: 6), () {
+      if (mounted && !_navigated) setState(() => _slow = true);
     });
   }
 
   @override
   void dispose() {
     _hold?.cancel();
-    _fallback?.cancel();
+    _slowTimer?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -97,6 +96,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                   child: Text('Hostel Manage', textAlign: TextAlign.center, style: hmText(22, w: 750, ls: -.02, color: AppColors.primary)),
                 ),
               ),
+              if (_slow && state.status == AuthStatus.checking) ...[
+                const SizedBox(height: 28),
+                Text('Still connecting. This can take a moment on a slow network.', textAlign: TextAlign.center, style: hmText(14, color: const Color(0xFF6B5A4E))),
+              ],
               if (state.status == AuthStatus.offline) ...[
                 const SizedBox(height: 28),
                 Text('Couldn’t reach the server.', style: hmText(14, color: const Color(0xFF6B5A4E))),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/models/complaint.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/complaint_ui.dart';
@@ -15,51 +16,76 @@ class ComplaintsScreen extends ConsumerStatefulWidget {
 
 class _ComplaintsScreenState extends ConsumerState<ComplaintsScreen> {
   String _f = 'active';
+  bool _loadingMore = false;
+
+  void _reload() {
+    ref.invalidate(complaintsProvider);
+    ref.invalidate(closedComplaintsProvider);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(complaintsProvider);
-    final all = [...?async.valueOrNull]..sort((a, b) {
-        final ra = complaintIsActive(a) ? 0 : 1, rb = complaintIsActive(b) ? 0 : 1;
-        if (ra != rb) return ra - rb;
-        return (parseDate(b.createdAt) ?? DateTime(0)).compareTo(parseDate(a.createdAt) ?? DateTime(0));
-      });
-    int n(bool Function(String s) t) => all.where((x) => t(x.status)).length;
-    bool resolved(String s) => s == 'resolved' || s == 'closed';
+    final openAsync = ref.watch(complaintsProvider);
+    final closedAsync = ref.watch(closedComplaintsProvider);
+    final open = openAsync.valueOrNull ?? const <Complaint>[];
+    final closed = [...?closedAsync.valueOrNull].where((x) => !x.isOpen).toList();
+    final closedN = closedAsync.valueOrNull?.total;
+    int n(String s) => open.where((x) => x.status == s).length;
     final list = switch (_f) {
-      'active' => all.where(complaintIsActive).toList(),
-      'open' => all.where((x) => x.status == 'open').toList(),
-      'progress' => all.where((x) => x.status == 'in_progress').toList(),
-      'resolved' => all.where((x) => resolved(x.status)).toList(),
-      _ => all,
+      'active' => open,
+      'open' => open.where((x) => x.status == 'open').toList(),
+      'progress' => open.where((x) => x.status == 'in_progress').toList(),
+      'resolved' => closed,
+      _ => [...open, ...closed],
     };
-    final active = n((s) => s == 'open' || s == 'in_progress');
+    final withClosed = _f == 'resolved' || _f == 'all';
+    final async = _f == 'resolved' ? closedAsync : openAsync;
+    final active = open.length;
 
     Widget body;
     if (async.isLoading && !async.hasValue) {
       body = const SkeletonList(rows: 5, header: false);
     } else if (async.hasError && !async.hasValue) {
-      body = ErrorCard(what: 'complaints', onRetry: () => ref.invalidate(complaintsProvider));
+      body = ErrorCard(what: 'complaints', onRetry: _reload);
     } else if (list.isEmpty) {
       body = const EmptyCard(kind: 'ok', title: 'No complaints', message: 'Nothing to fix right now — nice!');
     } else {
-      body = HmList(children: [for (final x in list) ComplaintRow(complaint: x)]);
+      body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        HmList(children: [for (final x in list) ComplaintRow(complaint: x)]),
+        if (withClosed && closedAsync.valueOrNull?.nextPage != null) ...[
+          const SizedBox(height: 12),
+          HmButton(
+            label: 'Load more',
+            kind: BtnKind.ghost,
+            block: true,
+            loading: _loadingMore,
+            onTap: () async {
+              setState(() => _loadingMore = true);
+              await runGuarded(context, () => ref.read(closedComplaintsProvider.notifier).loadMore());
+              if (mounted) setState(() => _loadingMore = false);
+            },
+          ),
+        ],
+      ]);
     }
 
     return HmScreen(
       title: 'Complaints',
-      subtitle: async.hasValue ? Text('$active open') : null,
-      onRefresh: () => ref.refresh(complaintsProvider.future),
+      subtitle: openAsync.hasValue ? Text('$active open') : null,
+      onRefresh: () async {
+        _reload();
+        await ref.read(complaintsProvider.future);
+      },
       children: [
         HmChips<String>(
           value: _f,
           onChanged: (v) => setState(() => _f = v),
           options: [
             ('active', 'Active', active),
-            ('open', 'Pending', n((s) => s == 'open')),
-            ('progress', 'In progress', n((s) => s == 'in_progress')),
-            ('resolved', 'Resolved', n(resolved)),
-            ('all', 'All', all.length),
+            ('open', 'Pending', n('open')),
+            ('progress', 'In progress', n('in_progress')),
+            ('resolved', 'Resolved', closedN),
+            ('all', 'All', closedN == null ? null : active + closedN),
           ],
         ),
         const SizedBox(height: 12),

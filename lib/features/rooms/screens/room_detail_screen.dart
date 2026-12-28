@@ -48,7 +48,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
             monthlyRent: result.monthlyRent,
             securityDeposit: result.securityDeposit,
             floor: result.floor,
-            description: result.description,
+            // Not on the form, so it stays as it is; an emptied note is removed.
+            amenities: room.amenities,
+            description: result.description ?? ((room.description ?? '').isEmpty ? null : ''),
             isAc: result.isAc,
           );
       final expectedBeds = switch (result.type) { 'single' => 1, 'double' => 2, 'triple' => 3, _ => 4 };
@@ -81,6 +83,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
     final ok = await confirmDialog(context, title: 'Mark under maintenance?', message: 'The room won’t be offered to new tenants until it’s available again.', ok: 'Mark', icon: 'wrench', tone: Tone.amber, danger: false);
     if (!ok || !mounted) return;
     if (await runGuarded(context, () => ref.read(roomRepositoryProvider).setMaintenance(widget.roomId), success: 'Room marked under maintenance')) _refresh();
+  }
+
+  Future<void> _endMaintenance() async {
+    if (await runGuarded(context, () => ref.read(roomRepositoryProvider).endMaintenance(widget.roomId), success: 'Room is available again')) _refresh();
   }
 
   Future<void> _delete() async {
@@ -183,10 +189,11 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
         ]),
       ),
       const SizedBox(height: 20),
-      if (r.status != 'maintenance') ...[
+      if (r.status == 'maintenance')
+        HmButton(label: 'End maintenance', icon: 'check', kind: BtnKind.soft, block: true, onTap: _endMaintenance)
+      else
         HmButton(label: 'Mark under maintenance', icon: 'wrench', kind: BtnKind.ghost, block: true, onTap: _setMaintenance),
-        const SizedBox(height: 10),
-      ],
+      const SizedBox(height: 10),
       HmButton(label: 'Delete room', icon: 'trash', kind: BtnKind.danger, block: true, onTap: _delete),
     ];
   }

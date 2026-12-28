@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/ui/ui.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
@@ -71,7 +72,7 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
               enabled: true,
               host: _smtpHost.text.trim(),
               port: int.tryParse(_smtpPort.text.trim()),
-              username: _smtpUsername.text.trim().isEmpty ? null : _smtpUsername.text.trim(),
+              username: _smtpUsername.text.trim(),
               password: _smtpPassword.text.trim().isEmpty ? null : _smtpPassword.text.trim(),
               encryption: _smtpEncryption,
               fromAddress: _smtpFrom.text.trim(),
@@ -83,6 +84,8 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
       }
 
       if (!mounted) return;
+      ref.invalidate(hostelSettingsProvider);
+      showToast(context, 'Saved');
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;

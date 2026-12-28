@@ -8,7 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/move_out_request.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../tenants/open_money.dart';
+import '../../tenants/screens/check_out_screen.dart';
 
 class MoveOutsScreen extends ConsumerStatefulWidget {
   const MoveOutsScreen({super.key});
@@ -20,28 +20,8 @@ class MoveOutsScreen extends ConsumerStatefulWidget {
 class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
   String? _busyId;
 
-  Future<void> _approve(MoveOutRequest request) async {
-    final providers = context.providers;
-    setState(() => _busyId = request.id);
-    try {
-      await ref.read(moveOutRepositoryProvider).approve(request.id);
-      providers.invalidate(moveOutRequestsProvider);
-      providers.invalidate(bedsProvider);
-      providers.invalidate(roomsProvider);
-      providers.invalidate(tenantsProvider);
-      providers.invalidate(availableBedsProvider);
-      // On a later day the tenant still lives here, and the money is settled then.
-      final today = DateTime.now().toIso8601String().split('T').first;
-      if (mounted && (request.requestedDate ?? today).compareTo(today) <= 0) {
-        await tellOpenMoney(context, tenantId: request.tenantId, tenantName: request.tenantName, roomNumber: request.roomNumber);
-      }
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
-    } finally {
-      if (mounted) setState(() => _busyId = null);
-    }
-  }
+  Future<void> _approve(MoveOutRequest request) =>
+      checkOutFlow(context, bookingId: request.id, tenantId: request.tenantId, tenantName: request.tenantName, roomNumber: request.roomNumber, moveOutRequest: true);
 
   Future<void> _reject(String id) async {
     final providers = context.providers;

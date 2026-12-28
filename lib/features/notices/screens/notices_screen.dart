@@ -32,6 +32,7 @@ class NoticesScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(noticesProvider.future),
         child: AsyncListView<Notice>(
           asyncValue: noticesAsync,
+          onLoadMore: () => ref.read(noticesProvider.notifier).loadMore(),
           emptyIcon: Icons.campaign_outlined,
           emptyMessage: 'No notices posted yet. Tap + to post one.',
           separator: false,

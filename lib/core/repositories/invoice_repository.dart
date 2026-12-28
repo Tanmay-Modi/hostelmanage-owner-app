@@ -1,3 +1,4 @@
+import '../providers/paged.dart';
 import '../../data/models/invoice.dart';
 import '../network/api_client.dart';
 
@@ -6,11 +7,8 @@ class InvoiceRepository {
 
   final ApiClient _client;
 
-  Future<List<Invoice>> list() async {
-    final body = await _client.get('/pg/invoices');
-    final data = (body['data'] as List?) ?? const [];
-    return data.map((e) => Invoice.fromJson(e as Map<String, dynamic>)).toList();
-  }
+  Future<PageOf<Invoice>> page(int page) async =>
+      pageOf(await _client.get('/pg/invoices', queryParameters: {'page': '$page', 'per_page': '25'}), Invoice.fromJson);
 
   Future<void> create({
     required String bookingId,

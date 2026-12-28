@@ -26,7 +26,7 @@ Tone complaintTone(String status) => switch (status) {
       _ => Tone.slate,
     };
 
-bool complaintIsActive(Complaint c) => c.status == 'open' || c.status == 'in_progress';
+bool complaintIsActive(Complaint c) => c.isOpen;
 
 Future<void> openComplaint(BuildContext context, WidgetRef ref, Complaint c) async {
   final providers = context.providers;

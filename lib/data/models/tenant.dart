@@ -34,6 +34,7 @@ class Tenant {
     this.emergencyContactName,
     this.emergencyContactPhone,
     this.permanentAddress,
+    this.signInLocked = false,
   }) : canAssignBed = canAssignBed ?? !hasBooking;
 
   factory Tenant.fromJson(Map<String, dynamic> json) {
@@ -58,6 +59,7 @@ class Tenant {
       emergencyContactName: json['emergency_contact_name'] as String?,
       emergencyContactPhone: json['emergency_contact_phone'] as String?,
       permanentAddress: json['permanent_address'] as String?,
+      signInLocked: json['sign_in_locked'] as bool? ?? false,
     );
   }
 
@@ -84,4 +86,8 @@ class Tenant {
   final String? emergencyContactName;
   final String? emergencyContactPhone;
   final String? permanentAddress;
+
+  /// The tenant uses the tenant app, so only they can change the number and
+  /// the email they sign in with.
+  final bool signInLocked;
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/ui/ui.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
@@ -38,13 +39,15 @@ class _BankSettingsScreenState extends ConsumerState<BankSettingsScreen> {
     setState(() => _saving = true);
     try {
       await ref.read(settingsRepositoryProvider).updateBank(
-            bankAccountHolderName: _holderName.text.trim().isEmpty ? null : _holderName.text.trim(),
-            bankAccountNumber: _accountNumber.text.trim().isEmpty ? null : _accountNumber.text.trim(),
-            bankIfsc: _ifsc.text.trim().isEmpty ? null : _ifsc.text.trim(),
-            bankName: _bankName.text.trim().isEmpty ? null : _bankName.text.trim(),
-            bankBranch: _branch.text.trim().isEmpty ? null : _branch.text.trim(),
+            bankAccountHolderName: _holderName.text.trim(),
+            bankAccountNumber: _accountNumber.text.trim(),
+            bankIfsc: _ifsc.text.trim(),
+            bankName: _bankName.text.trim(),
+            bankBranch: _branch.text.trim(),
           );
       if (!mounted) return;
+      ref.invalidate(hostelSettingsProvider);
+      showToast(context, 'Saved');
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;

@@ -93,15 +93,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           );
       await ref.read(otpAuthRepositoryProvider).requestOtp(phone);
       if (!mounted) return;
-      showToast(context, 'Hostel created · verify your number to continue');
+      showToast(context, 'Almost done. Enter the code to create your hostel');
       Navigator.of(context).pushNamed(AppRoutes.otpVerify, arguments: {'phone': phone, 'channel': 'whatsapp'});
     } on ApiException catch (e) {
       if (!mounted) return;
-      // Started this signup before (account+property already created) but
-      // closed the app before finishing the OTP step — the account exists
-      // but can still log in via OTP same as any other account, so resume
-      // there instead of leaving them stuck on a dead-end "already exists"
-      // error with no password to fall back on.
+      // Only from an older server, which made the account before the number was
+      // confirmed: go on with the code.
       if (e.code == 'ACCOUNT_PENDING_VERIFICATION') {
         try {
           await ref.read(otpAuthRepositoryProvider).requestOtp(phone);
@@ -128,7 +125,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final last = _step == _steps.length;
     return HmScreen(
       title: 'Register hostel',
       subtitle: Text('Step $_step of ${_steps.length} · ${_steps[_step - 1]}'),
@@ -136,7 +132,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       onBack: _step > 1 ? () => setState(() => _step--) : null,
       sticky: BtnRow(flex: _step > 1 ? const [1, 2] : null, children: [
         if (_step > 1) HmButton(label: 'Back', kind: BtnKind.ghost, onTap: () => setState(() => _step--)),
-        HmButton(label: last ? 'Create hostel' : 'Continue', loading: _saving, loadingLabel: 'Creating…', onTap: _next),
+        HmButton(label: 'Continue', loading: _saving, loadingLabel: 'Sending code…', onTap: _next),
       ]),
       children: [
         HmStepperBar(total: _steps.length, current: _step),
