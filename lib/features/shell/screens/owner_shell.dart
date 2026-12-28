@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/push_notification_service.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/ui/ui.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
@@ -60,6 +61,9 @@ class _OwnerShellState extends ConsumerState<OwnerShell> {
     super.initState();
     HmShell.tab.value = 0;
     HmShell.tab.addListener(_onExternalTab);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) PushNotificationService.onHomeShown();
+    });
   }
 
   @override

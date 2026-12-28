@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../shared/ui/hm_core.dart' show HmIcon;
+import '../../payment_verification/screens/payment_verifications_screen.dart';
+import '../../../shared/ui/ui.dart' hide EmptyState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -72,21 +73,29 @@ class _BookingRequestsScreenState extends ConsumerState<BookingRequestsScreen> {
         child: AsyncListView<Booking>(
           asyncValue: bookingsAsync,
           emptyIcon: Icons.event_available_outlined,
-          emptyMessage: 'No pending booking requests.',
+          emptyMessage: 'No open booking requests.',
           separator: false,
           itemBuilder: (context, booking) {
             final isBusy = _busyId == booking.id;
             return AppListCard(
               leading: const AppListIcon(icon: Icons.event_available_outlined),
               title: booking.tenantName,
-              subtitle: 'Room ${booking.roomNumber} · Check-in ${booking.checkIn} · ₹${booking.monthlyRent.toStringAsFixed(0)}/mo',
+              subtitle: [
+                'Room ${booking.roomNumber}${booking.bedCode == null ? '' : ', bed ${booking.bedCode}'} · Check-in ${dstr(booking.checkIn)} · ${inr(booking.monthlyRent)}/mo',
+                switch (booking.status) {
+                  'approved' => 'Approved, waiting for the payment${booking.holdUntil == null ? '' : '. Bed kept until ${dtfmt(DateTime.parse(booking.holdUntil!).toLocal())}'}',
+                  'payment_submitted' => 'Payment sent. Check it under Payment verification',
+                  _ => 'Waiting for your approval',
+                },
+              ].join('\n'),
+              onTap: booking.status == 'payment_submitted' ? () => hmPush(context, const PaymentVerificationsScreen()) : null,
               trailing: isBusy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(booking)),
-                        IconButton(icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(booking)),
+                        if (booking.canApprove) IconButton(tooltip: 'Approve', icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(booking)),
+                        if (booking.canReject) IconButton(tooltip: 'Reject', icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(booking)),
                       ],
                     ),
             );

@@ -21,6 +21,7 @@ class InvoicesScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(invoicesProvider.future),
         child: AsyncListView<Invoice>(
           asyncValue: invoicesAsync,
+          onLoadMore: () => ref.read(invoicesProvider.notifier).loadMore(),
           emptyIcon: Icons.receipt_long_outlined,
           emptyMessage: 'No invoices yet.',
           separator: false,

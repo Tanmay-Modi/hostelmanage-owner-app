@@ -6,7 +6,7 @@ import '../../shared/ui/ui.dart';
 import '../payments/payment_math.dart';
 
 /// After a check-out: tells the owner which money is still open between them and
-/// the tenant. The app can't settle it; the website has a page for that.
+/// the tenant. Only for a server that can't settle it from the app yet.
 /// Returns false, without showing anything, when nothing is open.
 Future<bool> tellOpenMoney(BuildContext context, {required String tenantId, required String tenantName, required String roomNumber}) async {
   final providers = context.providers;
@@ -14,7 +14,7 @@ Future<bool> tellOpenMoney(BuildContext context, {required String tenantId, requ
   String? message;
   try {
     final (unpaid, held) = await (
-      _unpaid(providers, tenantName, roomNumber),
+      _unpaid(providers, tenantId, tenantName, roomNumber),
       _depositHeld(providers, tenantId, tenantName),
     ).wait;
     final open = [
@@ -31,11 +31,11 @@ Future<bool> tellOpenMoney(BuildContext context, {required String tenantId, requ
   return true;
 }
 
-Future<double> _unpaid(ProviderContainer providers, String tenantName, String roomNumber) async {
+Future<double> _unpaid(ProviderContainer providers, String tenantId, String tenantName, String roomNumber) async {
   providers.invalidate(paymentsProvider); // a payment may have come in since the list was loaded
   final payments = providers.listen(paymentsProvider.future, (_, _) {});
   try {
-    return leftTotal(tenantRent(tenantName, roomNumber, await payments.read()).payments.where(canBePaid));
+    return leftTotal(tenantRent(tenantId, tenantName, roomNumber, await payments.read()).payments.where(canBePaid));
   } finally {
     payments.close();
   }

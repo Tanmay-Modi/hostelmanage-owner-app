@@ -1,3 +1,4 @@
+import '../providers/paged.dart';
 import '../../data/models/support_ticket.dart';
 import '../network/api_client.dart';
 
@@ -6,11 +7,8 @@ class SupportTicketRepository {
 
   final ApiClient _client;
 
-  Future<List<SupportTicket>> list() async {
-    final body = await _client.get('/pg/support-tickets');
-    final data = (body['data'] as List?) ?? const [];
-    return data.map((e) => SupportTicket.fromJson(e as Map<String, dynamic>)).toList();
-  }
+  Future<PageOf<SupportTicket>> page(int page) async =>
+      pageOf(await _client.get('/pg/support-tickets', queryParameters: {'page': '$page', 'per_page': '25'}), SupportTicket.fromJson);
 
   Future<SupportTicket> get(String id) async {
     final body = await _client.get('/pg/support-tickets/$id');

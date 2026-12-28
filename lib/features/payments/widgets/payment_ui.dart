@@ -5,6 +5,8 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/payment.dart';
 import '../../../shared/ui/ui.dart';
 import '../payment_math.dart';
+import 'money_sheets.dart';
+import 'payment_flows.dart';
 
 /// Payment methods accepted by `POST /pg/payments` (key → label).
 const kPaymentMethods = {
@@ -56,6 +58,7 @@ class BillBadge extends StatelessWidget {
       final late = st == 'overdue';
       return HmBadge('Part paid', tone: late ? Tone.red : Tone.amber, icon: late ? 'alert' : 'clock', height: height);
     }
+    if (st == 'review') return StatusBadge(st, label: 'Check payment', height: height);
     if (st == 'paid' && p.status != 'paid') return HmBadge(p.statusLabel, height: height); // waived or refunded
     return StatusBadge(st, label: p.statusLabel.isNotEmpty && st == p.status ? p.statusLabel : null, height: height);
   }
@@ -130,7 +133,12 @@ class PaymentDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
-    final p = payment;
+    // The record as it is now: money may have been added or taken back.
+    final p = [
+          ...?ref.watch(paymentsProvider).valueOrNull,
+          if (payment.tenantId != null) ...?ref.watch(tenantPaymentsProvider(payment.tenantId!)).valueOrNull,
+        ].where((x) => x.id == payment.id).firstOrNull ??
+        payment;
     final st = payState(p);
     final paid = st == 'paid';
     final part = isPartPaid(p);
@@ -162,7 +170,7 @@ class PaymentDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              p.status == 'paid' ? 'Payment received' : paid ? p.statusLabel : part ? 'Left to pay' : (st == 'overdue' ? 'Payment overdue' : 'Payment due'),
+              p.status == 'paid' ? 'Payment received' : paid ? p.statusLabel : st == 'review' ? 'Sent by the tenant, to be checked' : part ? 'Left to pay' : (st == 'overdue' ? 'Payment overdue' : 'Payment due'),
               textAlign: TextAlign.center,
               style: T.small(context, color: c.text2),
             ),
@@ -202,11 +210,60 @@ class PaymentDetailScreen extends ConsumerWidget {
               if (due != null) ('Due date', dfmt(due, year: true)),
               ('Status', BillBadge(p)),
               ('Receipt no.', p.id),
+              if ((p.notes ?? '').isNotEmpty) ('Notes', Text(p.notes!, textAlign: TextAlign.right, style: hmText(14.5, w: 500, color: c.text))),
               if (hostel != null) ('Hostel', hostel),
             ]),
           ]),
         ),
+        if (canBePaid(p) && p.bookingId != null) ...[
+          const SizedBox(height: 16),
+          HmButton(label: 'Record payment', icon: 'rupee', block: true, onTap: () => recordPaymentFlow(context, bill: p)),
+        ],
+        if (p.canBeRefunded) ...[
+          const SizedBox(height: 16),
+          HmButton(label: 'Record refund', icon: 'repeat', block: true, onTap: () => _refund(context, p)),
+        ],
+        if (p.canUndo) ...[
+          const SizedBox(height: 10),
+          HmButton(label: 'Undo payment', kind: BtnKind.ghost, block: true, onTap: () => _undo(context, p)),
+        ],
       ],
     );
+  }
+
+  Future<void> _undo(BuildContext context, Payment p) async {
+    final providers = context.providers;
+    final last = p.receipts.lastOrNull;
+    final reason = await askReason(
+      context,
+      title: 'Undo payment',
+      message: 'Only for money that was recorded by mistake. ${last == null ? 'The payment' : inr(last.amount)} is taken back and the bill is open again.',
+      ok: 'Undo payment',
+    );
+    if (reason == null || !context.mounted) return;
+    if (await runGuarded(context, () => providers.read(paymentRepositoryProvider).undo(p.id, reason), success: 'Payment taken back')) _reload(providers);
+  }
+
+  Future<void> _refund(BuildContext context, Payment p) async {
+    final providers = context.providers;
+    final back = await askMoneyBack(
+      context,
+      title: 'Record refund',
+      message: 'The booking was cancelled. Pay ${inr(receivedAmount(p))} back to ${p.tenantName} first, then save it here.',
+      amount: receivedAmount(p),
+    );
+    if (back == null || !context.mounted) return;
+    final saved = await runGuarded(
+      context,
+      () => providers.read(paymentRepositoryProvider).recordRefund(p.id, method: back.method, reference: back.reference),
+      success: 'Refund recorded',
+    );
+    if (saved) _reload(providers);
+  }
+
+  void _reload(ProviderContainer providers) {
+    for (final x in [paymentsProvider, refundsDueProvider, propertyReportProvider]) {
+      providers.invalidate(x);
+    }
   }
 }

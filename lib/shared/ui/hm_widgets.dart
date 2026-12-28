@@ -261,6 +261,7 @@ class StatusBadge extends StatelessWidget {
   static const Map<String, (String, Tone, String)> map = {
     'paid': ('Paid', Tone.green, 'check'),
     'due': ('Due', Tone.amber, 'clock'),
+    'review': ('To check', Tone.blue, 'clock'),
     'overdue': ('Overdue', Tone.red, 'alert'),
     'left': ('Checked out', Tone.slate, 'logout'),
     'unassigned': ('No bed', Tone.amber, 'bed'),

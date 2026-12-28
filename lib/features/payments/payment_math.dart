@@ -84,15 +84,19 @@ double settledIncome(Iterable<Settled> list) => list.fold(0.0, (s, e) => s + (e.
 double settledDeposits(Iterable<Settled> list) => list.fold(0.0, (s, e) => s + (e.money?.depositAmount ?? 0));
 
 bool isOverdue(Payment p, {DateTime? today}) {
-  if (isPaid(p)) return false;
+  if (isPaid(p) || isInReview(p)) return false;
   if (p.status == 'overdue') return true;
   final d = paymentDue(p);
   final t = today ?? DateTime.now();
   return d != null && d.isBefore(DateTime(t.year, t.month, t.day));
 }
 
-/// `due` = unpaid and not yet late, `overdue`, or `paid`.
-String payState(Payment p) => isPaid(p) ? 'paid' : (isOverdue(p) ? 'overdue' : 'due');
+/// The tenant says it is paid, and the owner has yet to check that.
+bool isInReview(Payment p) => p.status == 'awaiting_verification';
+
+/// `due` = unpaid and not yet late, `overdue`, `review` (sent by the tenant, to
+/// be checked) or `paid`.
+String payState(Payment p) => isPaid(p) ? 'paid' : isInReview(p) ? 'review' : (isOverdue(p) ? 'overdue' : 'due');
 
 class MonthFin {
   MonthFin(this.month, Iterable<Payment> all) {
@@ -111,6 +115,8 @@ class MonthFin {
       switch (payState(p)) {
         case 'paid':
           paidN++;
+        case 'review':
+          inReview += leftToPay(p);
         case 'overdue':
           overdue += leftToPay(p);
           odN++;
@@ -132,7 +138,8 @@ class MonthFin {
 
   /// [collected] is money that arrived this month; the others are about the
   /// bills for this month, so collected can be more than expected.
-  double expected = 0, due = 0, overdue = 0;
+  /// [inReview] is neither due nor collected until the owner checked it.
+  double expected = 0, due = 0, overdue = 0, inReview = 0;
   late final double collected = settledIncome(settled);
   int paidN = 0, dueN = 0, odN = 0;
 
@@ -159,7 +166,7 @@ class MonthFin {
   double get overdueShare => _share(overdue);
 
   double _share(double v) {
-    final whole = math.max(expected, _billsPaid + pending);
+    final whole = math.max(expected, _billsPaid + pending + inReview);
     return whole == 0 ? 0 : v / whole;
   }
 }
@@ -177,13 +184,15 @@ List<MonthFin> lastMonths(List<Payment> all, {int n = 6}) {
   return [for (var i = n - 1; i >= 0; i--) MonthFin(addMonths(cur, -i), all)];
 }
 
-/// Rent standing of one tenant, derived from their payment records
-/// (matched by name and current room, since payments carry no tenant id).
+/// Rent standing of one tenant, derived from their payment records.
 class TenantRent {
   TenantRent(this.payments);
   final List<Payment> payments;
 
-  List<Payment> get unpaid => payments.where((p) => p.status != 'rejected' && !isPaid(p)).toList();
+  List<Payment> get unpaid => payments.where((p) => p.status != 'rejected' && !isPaid(p) && !isInReview(p)).toList();
+
+  /// Sent by the tenant, waiting for the owner's check.
+  double get inReview => leftTotal(payments.where(isInReview));
   double get balance => leftTotal(unpaid);
 
   /// Bills that were paid for a part.
@@ -236,7 +245,10 @@ class TenantRent {
   }
 }
 
-TenantRent tenantRent(String name, String? room, List<Payment> all) => TenantRent(
-      all.where((p) => p.tenantName == name && (room == null || p.roomNumber.isEmpty || p.roomNumber == room)).toList()
+/// [all] payments that belong to one tenant. Matched by id: two tenants can
+/// have the same name, and one can have lived in several rooms. Only an older
+/// server doesn't send the id; then the name and the room have to do.
+TenantRent tenantRent(String tenantId, String name, String? room, List<Payment> all) => TenantRent(
+      all.where((p) => p.tenantId != null ? p.tenantId == tenantId : p.tenantName == name && (room == null || p.roomNumber.isEmpty || p.roomNumber == room)).toList()
         ..sort((a, b) => (b.paidAt ?? b.dueDate).compareTo(a.paidAt ?? a.dueDate)),
     );

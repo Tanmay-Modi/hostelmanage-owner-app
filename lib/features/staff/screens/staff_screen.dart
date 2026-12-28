@@ -11,10 +11,15 @@ import 'staff_form_screen.dart';
 class StaffScreen extends ConsumerWidget {
   const StaffScreen({super.key});
 
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
+  Future<void> _add(BuildContext context, WidgetRef ref) => _edit(context, null);
+
+  Future<void> _edit(BuildContext context, Staff? staff) async {
     final providers = context.providers;
-    final saved = await hmPush<bool>(context, const StaffFormScreen(), form: true);
-    if (saved == true) providers.invalidate(staffProvider);
+    closeSwipes();
+    final saved = await hmPush<bool>(context, StaffFormScreen(staff: staff), form: true);
+    if (saved != true) return;
+    providers.invalidate(staffProvider);
+    if (context.mounted) showToast(context, 'Saved');
   }
 
   Future<void> _remove(BuildContext context, WidgetRef ref, Staff s) async {
@@ -52,16 +57,17 @@ class StaffScreen extends ConsumerWidget {
             SwipeRow(
               actions: [SwipeAction(icon: 'trash', label: 'Remove', color: SwipeAction.red, onTap: () => _remove(context, ref, s))],
               child: HmListItem(
+                onTap: () => _edit(context, s),
                 leading: HmAvatar(name: s.fullName),
                 title: s.fullName,
-                subtitle: [s.role, if ((s.department ?? '').isNotEmpty) s.department!, if ((s.phone ?? '').isNotEmpty) fmtPhone(s.phone!)].join(' · '),
+                subtitle: [s.role, if ((s.department ?? '').isNotEmpty) s.department!, if ((s.phone ?? '').isNotEmpty) fmtPhone(s.phone!), if (!s.appAccess) 'No app access'].join(' · '),
                 trailing: HmBadge(s.status == 'active' ? 'Active' : (s.status.isEmpty ? '—' : '${s.status[0].toUpperCase()}${s.status.substring(1)}'), tone: s.status == 'active' ? Tone.green : Tone.slate),
               ),
             ),
         ]),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-          child: Text('Swipe left on a row to remove a staff member.', style: T.xs(context, color: c.text2)),
+          child: Text('Tap a name to change their details or app access. Swipe left to remove them.', style: T.xs(context, color: c.text2)),
         ),
       ]);
     }

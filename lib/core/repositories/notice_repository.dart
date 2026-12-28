@@ -1,3 +1,4 @@
+import '../providers/paged.dart';
 import '../../data/models/notice.dart';
 import '../network/api_client.dart';
 
@@ -6,11 +7,8 @@ class NoticeRepository {
 
   final ApiClient _client;
 
-  Future<List<Notice>> list() async {
-    final body = await _client.get('/pg/notices');
-    final data = (body['data'] as List?) ?? const [];
-    return data.map((e) => Notice.fromJson(e as Map<String, dynamic>)).toList();
-  }
+  Future<PageOf<Notice>> page(int page) async =>
+      pageOf(await _client.get('/pg/notices', queryParameters: {'page': '$page', 'per_page': '25'}), Notice.fromJson);
 
   Future<Map<String, dynamic>> create({
     required String propertyId,

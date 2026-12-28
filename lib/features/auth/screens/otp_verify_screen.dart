@@ -135,7 +135,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
       setState(() {
         _loading = false;
         _state = _OtpState.error;
-        _error = wrongCode ? 'That code is incorrect. Check the message and try again.' : friendlyError(e);
+        _error = wrongCode ? 'That code is wrong or has expired. Check the message, or ask for a new code.' : friendlyError(e);
         _shake++;
         for (final c in _controllers) {
           c.clear();
@@ -214,6 +214,8 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
             ),
           ),
       ]),
+      const SizedBox(height: 8),
+      Text('No code? Check that this is the number your hostel is registered with. For your safety we don’t say whether a number is registered.', style: T.xs(context, color: c.text2)),
       const SizedBox(height: 24),
       HmButton(
         label: ok ? 'Verified' : 'Verify & continue',

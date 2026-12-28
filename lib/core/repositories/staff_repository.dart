@@ -12,28 +12,12 @@ class StaffRepository {
     return data.map((e) => Staff.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<void> create({
-    required String propertyId,
-    required String firstName,
-    required String lastName,
-    required String role,
-    required double monthlySalary,
-    required String joinedOn,
-    String? department,
-    String? phone,
-    String? email,
-  }) async {
-    await _client.post('/pg/staff', data: {
-      'propertyId': propertyId,
-      'firstName': firstName,
-      'lastName': lastName,
-      'role': role,
-      'monthlySalary': monthlySalary,
-      'joinedOn': joinedOn,
-      'department': department,
-      'phone': phone,
-      'email': email,
-    });
+  Future<void> create(Map<String, dynamic> data) async {
+    await _client.post('/pg/staff', data: data);
+  }
+
+  Future<void> update(String id, Map<String, dynamic> data) async {
+    await _client.put('/pg/staff/$id', data: data);
   }
 
   Future<void> delete(String id) async {

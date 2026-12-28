@@ -122,13 +122,17 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
           ],
         );
       case 'approved':
-        return SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => _runAction(() => ref.read(visitorRequestRepositoryProvider).checkin(widget.requestId)),
-            child: const Text('Check In'),
+        return Row(children: [
+          Expanded(
+            child: ElevatedButton(
+              onPressed: () => _runAction(() => ref.read(visitorRequestRepositoryProvider).checkin(widget.requestId)),
+              child: const Text('Check In'),
+            ),
           ),
-        );
+          const SizedBox(width: 12),
+          // Approved by the tenant or by mistake: the owner can still refuse.
+          Expanded(child: OutlinedButton(onPressed: _promptAndReject, child: const Text('Reject'))),
+        ]);
       case 'checked_in':
         return SizedBox(
           width: double.infinity,

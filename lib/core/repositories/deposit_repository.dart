@@ -1,3 +1,4 @@
+import '../providers/paged.dart';
 import '../../data/models/deposit.dart';
 import '../network/api_client.dart';
 
@@ -6,18 +7,19 @@ class DepositRepository {
 
   final ApiClient _client;
 
-  Future<List<Deposit>> list() async {
-    final all = <Deposit>[];
-    var page = 1;
-    while (true) {
-      final body = await _client.get('/pg/deposits', queryParameters: {'page': '$page', 'per_page': '50'});
-      final data = (body['data'] as List?) ?? const [];
-      all.addAll(data.map((e) => Deposit.fromJson(e as Map<String, dynamic>)));
-      final total = ((body['pagination'] as Map?)?['total'] as num?)?.toInt() ?? all.length;
-      if (all.length >= total || data.isEmpty) return all;
-      page++;
-    }
-  }
+  Future<PageOf<Deposit>> page(int page, {int perPage = 25}) async =>
+      pageOf(await _client.get('/pg/deposits', queryParameters: {'page': '$page', 'per_page': '$perPage'}), Deposit.fromJson);
+
+  Future<List<Deposit>> list() => allPages((n) => page(n, perPage: 50));
+
+  /// Money of the deposit given back to the tenant.
+  Future<void> refund(String id, {required double amount, required String paymentMethod, required String refundedOn, String? transactionId}) =>
+      _client.post('/pg/deposits/$id/refunds', data: {
+        'amount': amount,
+        'paymentMethod': paymentMethod,
+        'refundedOn': refundedOn,
+        'transactionId': transactionId,
+      });
 
   /// With the tenant's id and what is left of the deposit.
   Future<Deposit> get(String id) async {

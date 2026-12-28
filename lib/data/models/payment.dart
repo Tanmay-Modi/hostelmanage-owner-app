@@ -36,6 +36,11 @@ class Payment {
     required this.paymentMethod,
     required this.billingPeriod,
     this.receipts = const [],
+    this.tenantId,
+    this.bookingId,
+    this.canUndo = false,
+    this.canBeRefunded = false,
+    this.notes,
   }) : receivedAmount = receivedAmount ?? (status == 'paid' ? amount : 0);
 
   factory Payment.fromJson(Map<String, dynamic> json) {
@@ -53,6 +58,11 @@ class Payment {
       statusLabel: json['status_label'] as String? ?? '',
       paymentMethod: json['payment_method'] as String?,
       billingPeriod: json['billing_period'] as String?,
+      tenantId: json['tenant_id'] as String?,
+      bookingId: json['booking_id'] as String?,
+      canUndo: json['can_undo'] as bool? ?? false,
+      canBeRefunded: json['can_be_refunded'] as bool? ?? false,
+      notes: json['notes'] as String?,
       receipts: [
         for (final r in json['receipts'] as List? ?? const []) PaymentReceipt.fromJson(r as Map<String, dynamic>),
       ],
@@ -60,6 +70,17 @@ class Payment {
   }
 
   final String id;
+
+  /// Null only from an older server.
+  final String? tenantId;
+  final String? bookingId;
+
+  /// The last money recorded for it can be taken back (typed by mistake).
+  final bool canUndo;
+
+  /// Money the owner has to give back, because the booking was cancelled.
+  final bool canBeRefunded;
+  final String? notes;
   final String tenantName;
   final String roomNumber;
 

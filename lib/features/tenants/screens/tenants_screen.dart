@@ -105,7 +105,7 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
     final beds = ref.watch(bedsProvider).valueOrNull;
     final everyone = async.valueOrNull ?? const <Tenant>[];
     final active = everyone.where(tenantIsActive).toList();
-    final rents = {for (final t in everyone) t.id: tenantRent(t.name, t.activeBooking?.roomNumber, payments)};
+    final rents = {for (final t in everyone) t.id: tenantRent(t.id, t.name, t.activeBooking?.roomNumber, payments)};
     final unassigned = everyone.where((t) => tenantStay(t) == 'unassigned').toList();
     final gone = everyone.where((t) => tenantStay(t) == 'left').toList();
     final current = [...active, ...unassigned];

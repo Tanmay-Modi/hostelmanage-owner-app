@@ -7,6 +7,8 @@ class AppNotification {
     required this.isRead,
     required this.createdAt,
     this.actionRoute,
+    this.actionId,
+    this.hostelId,
     this.hostelName,
   });
 
@@ -17,6 +19,8 @@ class AppNotification {
       title: json['title'] as String? ?? '',
       description: json['description'] as String? ?? '',
       actionRoute: json['action_route'] as String?,
+      actionId: json['action_id'] as String?,
+      hostelId: json['hostel_id'] as String?,
       hostelName: json['hostel_name'] as String?,
       isRead: json['is_read'] as bool? ?? false,
       createdAt: json['created_at'] as String? ?? '',
@@ -32,6 +36,8 @@ class AppNotification {
 
   /// The page of the website that this notification opens there.
   final String? actionRoute;
+  final String? actionId;
+  final String? hostelId;
 
   /// Which hostel it is about; only sent to an owner with more than one.
   final String? hostelName;

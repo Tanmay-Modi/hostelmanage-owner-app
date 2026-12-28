@@ -47,9 +47,9 @@ class OtpAuthRepository {
     return data.map((e) => HostelCategoryOption.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  /// Simplified single-screen owner self-registration. Creates the account
-  /// and hostel; the phone is not yet verified — the caller must follow up
-  /// with [requestOtp] + the OTP verify screen to actually log in.
+  /// Owner self-registration. The server only keeps the details; the account
+  /// and hostel are made once the number is confirmed, so the caller must
+  /// follow up with [requestOtp] + the OTP verify screen.
   Future<void> register({
     required String firstName,
     required String lastName,

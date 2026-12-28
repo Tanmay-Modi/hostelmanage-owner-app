@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/notification_target.dart';
 import '../../app/routes.dart';
 import '../../data/models/owner_session.dart';
 import '../../data/models/property.dart';
@@ -7,7 +11,10 @@ import '../network/api_client.dart';
 import '../network/api_exception.dart';
 import '../repositories/otp_auth_repository.dart';
 import '../repositories/property_repository.dart';
+import '../services/push_notification_service.dart';
+import '../../shared/ui/hm_scaffold.dart' show HmPageRoute;
 import '../storage/session_storage.dart';
+import 'data_providers.dart';
 import 'prefs_provider.dart';
 
 final sessionStorageProvider = Provider<SessionStorage>((ref) => SessionStorage());
@@ -82,12 +89,15 @@ class AuthState {
 
 /// Whole-app session state — the splash screen reads it to decide where to
 /// route on boot, the OTP screen calls [setAuthenticated] on success, and
-/// any screen can call [logout] (including in response to a 401 from the API).
+/// any screen can call [logout]. A 401 from the API ends the session too.
 class SessionController extends StateNotifier<AuthState> {
   SessionController(this._ref) : super(AuthState.checking) {
     final client = _ref.read(apiClientProvider);
-    client.onUnauthorized = logout;
+    client.onUnauthorized = _endSession;
     client.onSubscriptionRequired = _onSubscriptionRequired;
+    PushNotificationService.onToken = (_) => _registerDevice();
+    PushNotificationService.onReceived = _refreshNotifications;
+    PushNotificationService.onOpen = _openNotification;
     _bootstrap();
   }
 
@@ -143,6 +153,7 @@ class SessionController extends StateNotifier<AuthState> {
   void markSubscriptionBlockShown() => _blockedScreenShown = true;
 
   Future<void> _bootstrap() async {
+    state = AuthState.checking;
     final storage = _ref.read(sessionStorageProvider);
     try {
       final token = await storage.readToken();
@@ -160,8 +171,11 @@ class SessionController extends StateNotifier<AuthState> {
         _ref.invalidate(myPropertiesProvider);
         checkHostelAccess(await _ref.read(selectedPropertyProvider.future));
         state = AuthState(status: AuthStatus.authenticated, session: session);
-      } on ApiException catch (e) {
-        if (e.isAuthError) {
+        _registerDevice();
+      } catch (e) {
+        // Only a refused token signs the owner out. Anything else (no
+        // connection, an error on the server) can be tried again.
+        if (e is ApiException && e.isAuthError) {
           await storage.clear();
           state = AuthState.unauthenticated;
         } else {
@@ -184,18 +198,79 @@ class SessionController extends StateNotifier<AuthState> {
     // Never show the hostels of whoever was signed in before.
     _ref.invalidate(myPropertiesProvider);
     state = AuthState(status: AuthStatus.authenticated, session: session);
+    _registerDevice();
   }
 
+  /// The owner now signs in with another number. The server ended all sessions
+  /// of the old one; [token] is the new one for this phone.
+  Future<void> replaceToken(String token) => _ref.read(sessionStorageProvider).saveToken(token);
+
+  /// Signs out here and on the server, so a copy of the token is of no use.
   Future<void> logout() async {
+    if (state.status != AuthStatus.authenticated) return;
+    final token = await _ref.read(sessionStorageProvider).readToken();
+    await _endSession();
+    if (token == null) return;
+
+    final client = _ref.read(apiClientProvider);
+    // The token is not stored any more, so it is sent along here.
+    final options = Options(headers: {'Authorization': 'Bearer $token'});
+    try {
+      await client.post('/pg/auth/logout', options: options);
+    } catch (_) {
+      // A server without this address: at least no more notifications here.
+      unawaited(client.post('/pg/device-token', data: {'token': null}, options: options).then((_) {}, onError: (_) {}));
+    }
+  }
+
+  Future<void> _endSession() async {
     // Guards against a burst of concurrent 401s each re-triggering the whole
     // logout sequence.
     if (state.status != AuthStatus.authenticated) return;
     state = AuthState.unauthenticated;
     clearSubscriptionBlock();
+    PushNotificationService.onSignedOut();
     await _ref.read(sessionStorageProvider).clear();
 
     AppRoutes.navigatorKey.currentState
         ?.pushNamedAndRemoveUntil(AppRoutes.phoneLogin, (route) => false);
+  }
+
+  /// Tells the server which phone gets this owner's notifications.
+  void _registerDevice() {
+    final device = PushNotificationService.currentToken;
+    if (device == null || state.status != AuthStatus.authenticated) return;
+    // Not worth a message: it is sent again at the next start.
+    unawaited(_ref.read(apiClientProvider).post('/pg/device-token', data: {'token': device}).then((_) {}, onError: (_) {}));
+  }
+
+  void _refreshNotifications() {
+    if (state.status != AuthStatus.authenticated) return;
+    _ref.invalidate(notificationsProvider);
+    _ref.invalidate(unreadNotificationCountProvider);
+  }
+
+  /// A tapped push. It can be about another hostel than the one on screen;
+  /// that one is opened first.
+  void _openNotification(Map<String, dynamic> data) {
+    String? text(String key) => data[key] is String && (data[key] as String).isNotEmpty ? data[key] as String : null;
+    openNotification(text('action_route'), text('action_id'), hostelId: text('property_id'));
+  }
+
+  /// Opens what a notification is about, in the hostel it is about. False when
+  /// the app has no screen for it.
+  bool openNotification(String? route, String? id, {String? hostelId}) {
+    final hostels = _ref.read(myPropertiesProvider).valueOrNull ?? const <Property>[];
+    final current = _ref.read(selectedPropertyProvider).valueOrNull?.id;
+    if (hostelId != null && hostelId != current && hostels.any((h) => h.id == hostelId)) {
+      PushNotificationService.openWhenHomeIsBack({'action_route': route, 'action_id': id});
+      unawaited(openHostel(hostelId));
+      return true;
+    }
+    final screen = notificationScreen(route, id);
+    if (screen == null) return false;
+    AppRoutes.navigatorKey.currentState?.push(HmPageRoute<void>(builder: (_) => screen, hideTabBar: true));
+    return true;
   }
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers/paged.dart';
 import '../ui/ui.dart' as ui;
 import '../ui/ui.dart' show AppSpacing, BtnKind, BtnSize, ErrorCard, FadeInUp, HmButton, SkeletonList, staggerDelay;
 import 'legacy_icons.dart';
@@ -48,6 +49,7 @@ class AsyncListView<T> extends StatelessWidget {
     required this.emptyMessage,
     this.separator = true,
     this.padding,
+    this.onLoadMore,
   });
 
   final AsyncValue<List<T>> asyncValue;
@@ -55,6 +57,9 @@ class AsyncListView<T> extends StatelessWidget {
   final IconData emptyIcon;
   final String emptyMessage;
   final bool separator;
+
+  /// Loads the next page of a [PagedList], when the end of it comes into view.
+  final Future<void> Function()? onLoadMore;
   final EdgeInsetsGeometry? padding;
 
   static const _defaultPadding = EdgeInsets.fromLTRB(16, 8, 16, 120);
@@ -75,8 +80,8 @@ class AsyncListView<T> extends StatelessWidget {
         return ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: pad,
-          itemCount: items.length,
-          itemBuilder: (context, index) => FadeInUp(delay: staggerDelay(index), child: itemBuilder(context, items[index])),
+          itemCount: items.length + (_hasMore(items) ? 1 : 0),
+          itemBuilder: (context, index) => index == items.length ? LoadMore(key: ValueKey(items.length), onLoad: onLoadMore!) : FadeInUp(delay: staggerDelay(index), child: itemBuilder(context, items[index])),
         );
       },
       loading: () => ListView(padding: pad, children: const [SkeletonList(rows: 6, header: false)]),
@@ -87,4 +92,46 @@ class AsyncListView<T> extends StatelessWidget {
       ),
     );
   }
+
+  bool _hasMore(List<T> items) => onLoadMore != null && items is PagedList<T> && items.nextPage != null;
+}
+
+/// End of a list with more on the server: loads it as soon as it shows, and
+/// offers a retry when that fails.
+class LoadMore extends StatefulWidget {
+  const LoadMore({super.key, required this.onLoad});
+  final Future<void> Function() onLoad;
+
+  @override
+  State<LoadMore> createState() => _LoadMoreState();
+}
+
+class _LoadMoreState extends State<LoadMore> {
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() => _failed = false);
+    try {
+      await widget.onLoad();
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: _failed
+              ? TextButton(onPressed: _load, child: const Text('Couldn’t load more. Try again'))
+              : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
+      );
 }

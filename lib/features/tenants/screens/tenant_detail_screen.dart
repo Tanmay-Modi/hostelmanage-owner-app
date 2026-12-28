@@ -12,8 +12,8 @@ import '../../payments/payment_math.dart';
 import '../../payments/widgets/payment_flows.dart';
 import '../../payments/widgets/payment_ui.dart';
 import '../../rooms/screens/room_detail_screen.dart';
-import '../open_money.dart';
 import 'add_edit_tenant_screen.dart';
+import 'check_out_screen.dart';
 import 'tenants_screen.dart';
 
 final _tenantDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
@@ -76,30 +76,11 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
     hmPush(context, CreateInvoiceScreen(bookingId: b.id, tenantName: t.name, suggestedAmount: b.monthlyRent), form: true);
   }
 
-  bool _checkingOut = false;
-
-  Future<void> _checkout(Tenant tenant) async {
-    if (_checkingOut) return;
-    final booking = tenant.activeBooking!;
-    final ok = await confirmDialog(context, title: 'Check out today?',
-        message: 'Confirm that ${tenant.name} has left room ${booking.roomNumber}. This releases the bed. Settle any deposit separately.',
-        ok: 'Check out', icon: 'exit');
-    if (!mounted || ok != true || _checkingOut) return;
-    setState(() => _checkingOut = true);
-    try {
-      await ref.read(bookingRepositoryProvider).checkout(booking.id);
-      if (!mounted) return;
-      ref.invalidate(tenantsProvider);
-      ref.invalidate(roomsProvider);
-      ref.invalidate(bedsProvider);
-      ref.invalidate(availableBedsProvider);
-      ref.invalidate(_tenantDetailProvider(widget.tenantId));
-      final told = await tellOpenMoney(context, tenantId: tenant.id, tenantName: tenant.name, roomNumber: booking.roomNumber);
-      if (mounted && !told) showToast(context, 'Checkout recorded');
-    } catch (_) {
-      if (mounted) showToast(context, 'Checkout failed. Refresh and verify the booking.', kind: ToastKind.error);
-    } finally {
-      if (mounted) setState(() => _checkingOut = false);
+  Future<void> _checkout(Tenant t) async {
+    final providers = context.providers;
+    final b = t.activeBooking!;
+    if (await checkOutFlow(context, bookingId: b.id, tenantId: t.id, tenantName: t.name, roomNumber: b.roomNumber)) {
+      providers.invalidate(_tenantDetailProvider(widget.tenantId));
     }
   }
 
@@ -109,10 +90,16 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
     try {
       final propertyId = await ref.read(myFirstPropertyIdProvider.future);
       if (propertyId == null || !mounted) return;
-      await ref.read(paymentRepositoryProvider).remind(propertyId, tenantId: t.id);
-      if (mounted) showToast(context, 'Reminder sent to ${t.name}');
+      final result = await ref.read(paymentRepositoryProvider).remind(propertyId, tenantId: t.id);
+      if (!mounted) return;
+      final sent = (result['sent_count'] as num?)?.toInt() ?? 0;
+      showToast(
+        context,
+        sent > 0 ? 'Reminder sent to ${t.name}' : 'No reminder was sent: ${t.name} has no unpaid bill, or no WhatsApp number',
+        kind: sent > 0 ? ToastKind.success : ToastKind.warn,
+      );
     } catch (e) {
-      if (mounted) showToast(context, 'Failed to send reminder', kind: ToastKind.error);
+      if (mounted) showToast(context, friendlyError(e), kind: ToastKind.error);
     }
   }
 
@@ -142,8 +129,8 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
           ..._body(context, t),
         if (t != null && t.activeBooking != null && tenantIsActive(t))
           OutlinedButton(
-            onPressed: _checkingOut ? null : () => _checkout(t),
-            child: Text(_checkingOut ? 'Checking out…' : 'Check out tenant'),
+            onPressed: () => _checkout(t),
+            child: const Text('Check out tenant'),
           ),
       ],
     );
@@ -151,8 +138,8 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
 
   List<Widget> _body(BuildContext context, Tenant t) {
     final c = context.c;
-    final payments = ref.watch(paymentsProvider).valueOrNull ?? const <Payment>[];
-    final rent = tenantRent(t.name, t.activeBooking?.roomNumber, payments);
+    final payments = ref.watch(tenantPaymentsProvider(t.id)).valueOrNull ?? const <Payment>[];
+    final rent = tenantRent(t.id, t.name, t.activeBooking?.roomNumber, payments);
     final active = tenantIsActive(t);
     final st = active ? rent.state : tenantStay(t);
     final kycOk = !tenantKycPending(t);
@@ -248,6 +235,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
               if (rent.nextDue != null) ('Next due', dfmt(rent.nextDue!, year: true)),
               for (final p in rent.partPaid) ('Part paid', '${inr(receivedAmount(p))} of ${inr(p.amount)}'),
               ('Rent paid', inr(rent.totalPaid)),
+              if (rent.inReview > 0) ('Sent, to be checked', inr(rent.inReview)),
               if (rent.depositPaid > 0) ('Deposit paid', inr(rent.depositPaid)),
             ]),
           ]),
@@ -311,9 +299,9 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
 
   List<Widget> _payments(BuildContext context, Tenant t, TenantRent rent) {
     final c = context.c;
-    final async = ref.watch(paymentsProvider);
+    final async = ref.watch(tenantPaymentsProvider(t.id));
     if (!async.hasValue) {
-      return [const SizedBox(height: 12), if (async.hasError) ErrorCard(what: 'payments', onRetry: () => ref.invalidate(paymentsProvider)) else const SkeletonList(rows: 4, header: false)];
+      return [const SizedBox(height: 12), if (async.hasError) ErrorCard(what: 'payments', onRetry: () => ref.invalidate(tenantPaymentsProvider(t.id))) else const SkeletonList(rows: 4, header: false)];
     }
     final pays = rent.payments;
     if (pays.isEmpty) {
@@ -362,7 +350,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
     if (!async.hasValue) {
       return [const SizedBox(height: 12), if (async.hasError) ErrorCard(what: 'documents', onRetry: () => ref.invalidate(kycDocumentsProvider)) else const SkeletonList(rows: 3, header: false)];
     }
-    final docs = async.value!.where((d) => d.tenantName == t.name).toList();
+    final docs = async.value!.where((d) => d.tenantId != null ? d.tenantId == t.id : d.tenantName == t.name).toList();
     final rows = <(KycDocument, String, KycSlot)>[
       for (final d in docs)
         for (final e in d.slots.entries)

@@ -85,6 +85,8 @@ class RoomRepository {
     await _client.post('/pg/rooms/$id/maintenance');
   }
 
+  Future<void> endMaintenance(String id) => _client.delete('/pg/rooms/$id/maintenance');
+
   Future<void> delete(String id) async {
     await _client.delete('/pg/rooms/$id');
   }

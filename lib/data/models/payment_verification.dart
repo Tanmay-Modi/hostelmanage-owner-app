@@ -13,6 +13,8 @@ class PaymentVerificationItem {
     this.rejectionReason,
     this.reviewedBy,
     this.reviewedAt,
+    this.canBeRefunded = false,
+    this.referenceUsedBy,
   });
 
   factory PaymentVerificationItem.fromJson(Map<String, dynamic> json) {
@@ -30,6 +32,8 @@ class PaymentVerificationItem {
       rejectionReason: json['rejection_reason'] as String?,
       reviewedBy: json['reviewed_by'] as String?,
       reviewedAt: json['reviewed_at'] as String?,
+      canBeRefunded: json['can_be_refunded'] as bool? ?? false,
+      referenceUsedBy: json['reference_used_by'] as String?,
     );
   }
 
@@ -46,4 +50,10 @@ class PaymentVerificationItem {
   final String? rejectionReason;
   final String? reviewedBy;
   final String? reviewedAt;
+
+  /// Received for a booking that was cancelled, and not given back yet.
+  final bool canBeRefunded;
+
+  /// Another tenant already paid with the same reference.
+  final String? referenceUsedBy;
 }

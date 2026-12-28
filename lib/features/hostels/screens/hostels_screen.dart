@@ -16,9 +16,6 @@ class HostelsScreen extends ConsumerWidget {
     final c = context.c;
     final async = ref.watch(myPropertiesProvider);
     final props = async.valueOrNull;
-    // Beds are only loaded for the selected property (see [bedsProvider]), so
-    // other properties fall back to the room counts the API sends.
-    final beds = ref.watch(bedsProvider).valueOrNull;
     final selectedId = ref.watch(selectedPropertyProvider).valueOrNull?.id;
     return HmScreen(
       title: 'Hostels',
@@ -38,13 +35,9 @@ class HostelsScreen extends ConsumerWidget {
                 final p = props[i];
                 final total = p.totalRooms;
                 final occ = (total - p.availableRooms).clamp(0, total);
-                // Occupancy by beds, like the dashboard; by rooms when no beds.
-                final pBeds = p.id == selectedId && beds != null && beds.isNotEmpty ? beds : null;
-                final bedsFilled = pBeds?.where((b) => b.status == 'occupied').length;
-                final bedsFree = pBeds?.where((b) => b.status == 'available').length;
-                final pct = pBeds != null
-                    ? bedsFilled! / pBeds.length * 100
-                    : (total == 0 ? 0.0 : occ / total * 100);
+                // By beds, like the dashboard; by rooms from a server that doesn't count beds.
+                final beds = p.totalBeds;
+                final pct = beds != null ? (beds == 0 ? 0.0 : p.occupiedBeds! / beds * 100) : (total == 0 ? 0.0 : occ / total * 100);
                 return HmCard(
                   onTap: p.id == selectedId ? null : () => switchHostel(ref, p),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -67,8 +60,8 @@ class HostelsScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       Grid(columns: 3, gap: 8, children: [
                         _Stat('Occupancy', '${pct.toStringAsFixed(0)}%'),
-                        _Stat('Rooms', '$occ/$total'),
-                        pBeds != null ? _Stat('Free beds', '$bedsFree') : _Stat('Available', '${p.availableRooms}'),
+                        _Stat(beds != null ? 'Beds filled' : 'Rooms', beds != null ? '${p.occupiedBeds}/$beds' : '$occ/$total'),
+                        beds != null ? _Stat('Free beds', '${p.freeBeds}') : _Stat('Available', '${p.availableRooms}'),
                       ]),
                       const SizedBox(height: 8),
                       ProgressBar(value: pct / 100),

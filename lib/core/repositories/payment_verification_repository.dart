@@ -12,8 +12,15 @@ class PaymentVerificationRepository {
     return data.map((e) => PaymentVerificationItem.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<void> approve(String id) async {
-    await _client.post('/pg/payment-verifications/$id/approve');
+  Future<List<PaymentVerificationItem>> refundsDue() async {
+    final body = await _client.get('/pg/payment-verifications/history');
+    final data = (body['data'] as List?) ?? const [];
+    return data.map((e) => PaymentVerificationItem.fromJson(e as Map<String, dynamic>)).where((e) => e.canBeRefunded).toList();
+  }
+
+  /// [referenceChecked]: the owner knows the reference was used before.
+  Future<void> approve(String id, {bool referenceChecked = false}) async {
+    await _client.post('/pg/payment-verifications/$id/approve', data: {if (referenceChecked) 'reference_checked': true});
   }
 
   Future<void> reject(String id, String reason) async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'change_phone_screen.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/owner_profile.dart';
@@ -36,12 +37,21 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _changePhone() async {
+    final providers = context.providers;
+    if (await hmPush<bool>(context, const ChangePhoneScreen(), form: true) != true) return;
+    providers.invalidate(ownerProfileProvider);
+    if (!mounted) return;
+    showToast(context, 'Mobile number changed');
+    final profile = await providers.read(ownerProfileProvider.future);
+    if (mounted) _phone.text = IndianPhone.local(profile.phone);
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     final e = <String, String>{
       if (_firstName.text.trim().isEmpty) 'first': 'First name is required',
       if (_lastName.text.trim().isEmpty) 'last': 'Last name is required',
-      if (IndianPhone.validate(_phone.text, required: false) case final err?) 'phone': err,
     };
     setState(() => _errors = e);
     if (e.isNotEmpty) return;
@@ -51,7 +61,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       await ref.read(profileRepositoryProvider).update(
             firstName: _firstName.text.trim(),
             lastName: _lastName.text.trim(),
-            phone: IndianPhone.e164(_phone.text),
           );
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -82,7 +91,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               if (_errors['last'] != null) FieldError(_errors['last']!),
             ]),
           ),
-          HmPhoneField(controller: _phone, errorText: _errors['phone'], onChanged: (_) => _errors.containsKey('phone') ? setState(() => _errors = {..._errors}..remove('phone')) : null),
+          HmPhoneField(controller: _phone, enabled: false),
+          HmButton(label: 'Change mobile number', icon: 'phone', kind: BtnKind.soft, block: true, onTap: _saving ? null : _changePhone),
           HmField(label: 'Email', controller: _email, icon: 'mail', readOnly: true, enabled: false),
           const FieldHint('Email can’t be changed from the app.'),
         ]),

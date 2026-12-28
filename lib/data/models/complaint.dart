@@ -56,4 +56,6 @@ class Complaint {
   final String? resolution;
   final String? resolvedAt;
   final List<ComplaintReply> replies;
+
+  bool get isOpen => status == 'open' || status == 'in_progress';
 }
