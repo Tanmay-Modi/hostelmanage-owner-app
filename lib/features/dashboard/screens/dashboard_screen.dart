@@ -5,6 +5,7 @@ import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/app_notification.dart';
 import '../../../data/models/bed.dart';
+import '../../../data/models/online_payment_settings.dart';
 import '../../../shared/ui/ui.dart';
 import '../../hostels/widgets/hostel_switcher.dart';
 import '../../complaints/screens/complaints_screen.dart';
@@ -19,6 +20,7 @@ import '../../profile/screens/profile_screen.dart';
 import '../../reports/screens/reports_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
 import '../../search/screens/search_screen.dart';
+import '../../settings/screens/online_payments_screen.dart';
 import '../../staff/screens/staff_screen.dart';
 import '../../tenants/screens/add_edit_tenant_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
@@ -68,6 +70,7 @@ class DashboardScreen extends ConsumerWidget {
       ref.invalidate(p);
     }
     ref.invalidate(myPropertiesProvider);
+    ref.invalidate(onlinePaymentSettingsProvider);
     await Future.wait([ref.read(paymentsProvider.future), ref.read(bedsProvider.future)]);
   }
 
@@ -206,6 +209,50 @@ class _TenantsTile extends StatelessWidget {
   }
 }
 
+/// Money tenants paid online this month, or the way to set it up.
+class _OnlinePaymentsTile extends StatelessWidget {
+  const _OnlinePaymentsTile({required this.month, required this.onTap});
+  final OnlinePaymentsMonth? month;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final m = month;
+    return FinTile(color: c.lilac, flat: true, onTap: onTap, children: [
+      Row(children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(color: c.glass, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: HmIcon('rupee', size: 21, color: c.violet),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(m == null ? 'Let tenants pay online' : 'Paid online this month', style: hmText(13, w: 700, color: c.violet)),
+            if (m == null)
+              Text('Add your payout details once, for all your hostels.', style: T.small(context, color: c.text2))
+            else ...[
+              Text('${plural(m.count, 'payment')} · ${inr(m.deductions)} fees', style: T.small(context, color: c.text2)),
+              Text('You get ${inr(m.ownerShare)}', style: T.small(context, color: c.text2)),
+              if (m.waiting > 0) Text('${inr(m.waiting)} not sent yet', style: T.small(context, color: c.text2)),
+              if (m.testMode) Text('Test mode, no real money', style: T.xs(context, color: c.text2)),
+            ],
+          ]),
+        ),
+        const SizedBox(width: 8),
+        if (m != null) ...[
+          Text(inr(m.paid), style: hmText(20, w: 800, color: c.text, tabular: true)),
+          const SizedBox(width: 6),
+        ],
+        HmIcon('right', size: 16, color: c.text),
+      ]),
+    ]);
+  }
+}
+
 class _Body extends ConsumerWidget {
   const _Body();
 
@@ -221,6 +268,7 @@ class _Body extends ConsumerWidget {
     final gp = ref.watch(gatePassesProvider).valueOrNull ?? const [];
     final mo = ref.watch(moveOutRequestsProvider).valueOrNull ?? const [];
     final notes = ref.watch(notificationsProvider).valueOrNull;
+    final online = ref.watch(onlinePaymentSettingsProvider).valueOrNull;
 
     final now = DateTime.now();
     final f = MonthFin(thisMonth(), pays);
@@ -365,6 +413,10 @@ class _Body extends ConsumerWidget {
         noBed: tenants.where((t) => tenantStay(t) == 'unassigned').length,
         onTap: () => go(const TenantsScreen()),
       ),
+      if (online != null && (online.invite || online.thisMonth != null)) ...[
+        const SizedBox(height: 10),
+        _OnlinePaymentsTile(month: online.invite && (online.thisMonth?.count ?? 0) == 0 ? null : online.thisMonth, onTap: () => go(const OnlinePaymentsScreen())),
+      ],
       const SectionHeader('Quick actions'),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,

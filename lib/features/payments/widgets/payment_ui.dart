@@ -27,12 +27,18 @@ String methodIcon(String? m) => switch (m) {
       'bank_transfer' || 'net_banking' => 'bank',
       'card' => 'card',
       'cheque' => 'receipt',
-      'online' => 'globe',
+      'online' || 'razorpay' => 'globe',
       'wallet' => 'wallet',
       _ => 'rupee',
     };
 
-String methodLabel(String? m) => kPaymentMethods[m] ?? (m == null || m.isEmpty ? 'Not recorded' : m == 'deposit' ? 'From deposit' : m);
+String methodLabel(String? m) => kPaymentMethods[m] ?? (m == null || m.isEmpty ? 'Not recorded' : m == 'deposit' ? 'From deposit' : m == 'razorpay' ? 'Paid online' : m);
+
+/// With the paise, for amounts that have to add up: ₹7,628.69.
+String _inrPaise(double v) {
+  final [rupees, paise] = v.toStringAsFixed(2).split('.');
+  return '${inr(int.parse(rupees))}.$paise';
+}
 
 /// "Dec rent" style label for the month a payment belongs to.
 String paymentForLabel(Payment p, {bool full = false}) {
@@ -215,6 +221,18 @@ class PaymentDetailScreen extends ConsumerWidget {
             ]),
           ]),
         ),
+        for (final o in p.onlineParts) ...[
+          GroupLabel(o.testMode ? 'Paid online (test, no real money)' : 'Paid online'),
+          HmCard(
+            child: KvList([
+              ('Paid by the tenant', _inrPaise(o.amount)),
+              if (o.fees != null) ('Razorpay fees', '− ${_inrPaise(o.fees!)}'),
+              if ((o.commission ?? 0) > 0) ('Platform commission', '− ${_inrPaise(o.commission!)}'),
+              if (o.ownerShare != null) ('You get', _inrPaise(o.ownerShare!)),
+              ('Status', o.statusLabel),
+            ]),
+          ),
+        ],
         if (canBePaid(p) && p.bookingId != null) ...[
           const SizedBox(height: 16),
           HmButton(label: 'Record payment', icon: 'rupee', block: true, onTap: () => recordPaymentFlow(context, bill: p)),

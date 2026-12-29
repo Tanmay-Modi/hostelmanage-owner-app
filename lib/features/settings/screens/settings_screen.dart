@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'bank_settings_screen.dart';
 import 'email_settings_screen.dart';
 import 'gst_settings_screen.dart';
+import 'online_payments_screen.dart';
 import 'payment_methods_settings_screen.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/providers/prefs_provider.dart';
@@ -83,6 +84,7 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: (v) => _setRentBills(context, v),
             ),
           nav('wallet', Tone.blue, 'Payment methods', () => hmPush(context, const PaymentMethodsSettingsScreen(), form: true)),
+          nav('globe', Tone.green, 'Online payments', () => hmPush(context, const OnlinePaymentsScreen(), form: true)),
           nav('building', Tone.indigo, 'Bank details', () => hmPush(context, const BankSettingsScreen(), form: true)),
           nav('receipt', Tone.amber, 'GST details', () => hmPush(context, const GstSettingsScreen(), form: true)),
         ]),

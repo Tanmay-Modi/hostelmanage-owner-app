@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/auth_providers.dart';
+import '../../../core/utils/idempotency.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/hostel_form.dart';
 
@@ -15,6 +16,9 @@ class AddHostelScreen extends ConsumerStatefulWidget {
 
 class _AddHostelScreenState extends ConsumerState<AddHostelScreen> {
   final _hostel = HostelFormData();
+
+  /// The same for a second try, so a lost answer can't add the hostel twice.
+  final _saveKey = newIdempotencyKey();
   bool _saving = false;
   String? _err;
 
@@ -41,6 +45,7 @@ class _AddHostelScreenState extends ConsumerState<AddHostelScreen> {
             city: _hostel.city.text.trim(),
             state: _hostel.state.text.trim(),
             pincode: _hostel.pincode.text.trim(),
+            idempotencyKey: _saveKey,
           );
       container.invalidate(myPropertiesProvider);
       await session.openHostel(id);
