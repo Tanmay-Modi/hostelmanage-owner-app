@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/ui/ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 class BroadcastScreen extends ConsumerStatefulWidget {
   const BroadcastScreen({super.key});
@@ -49,7 +50,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
   Future<void> _sendBroadcast() async {
     final message = _msg.text.trim();
     if (message.isEmpty) {
-      showToast(context, 'Type a message to send', kind: ToastKind.error);
+      showToast(context, tr('Type a message to send'), kind: ToastKind.error);
       return;
     }
     setState(() => _sending = true);
@@ -60,7 +61,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
       final sent = result['sent_count'] ?? 0;
       if (!mounted) return;
       _msg.clear();
-      showToast(context, 'WhatsApp sent to $sent tenants');
+      showToast(context, tr('WhatsApp sent to {0} tenants', [sent]));
       _loadHistory();
     } on ApiException catch (e) {
       if (mounted) showToast(context, e.displayMessage, kind: ToastKind.error);
@@ -70,7 +71,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
   }
 
   Future<void> _sendReminder() async {
-    final ok = await confirmDialog(context, title: 'Send rent reminders?', message: 'All tenants with pending or overdue rent will get a WhatsApp reminder.', ok: 'Send reminders', icon: 'chat');
+    final ok = await confirmDialog(context, title: tr('Send rent reminders?'), message: tr('All tenants with pending or overdue rent will get a WhatsApp reminder.'), ok: tr('Send reminders'), icon: 'chat');
     if (!ok) return;
     setState(() => _reminding = true);
     try {
@@ -79,7 +80,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
       final result = await ref.read(paymentRepositoryProvider).remind(propertyId);
       final sent = result['sent_count'] ?? 0;
       if (!mounted) return;
-      showToast(context, 'Reminder sent to $sent tenants');
+      showToast(context, tr('Reminder sent to {0} tenants', [sent]));
       _loadHistory();
     } on ApiException catch (e) {
       if (mounted) showToast(context, e.displayMessage, kind: ToastKind.error);
@@ -92,7 +93,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
   Widget build(BuildContext context) {
     final c = context.c;
     return HmScreen(
-      title: 'WhatsApp broadcast',
+      title: tr('WhatsApp broadcast'),
       hideTabBar: true,
       onRefresh: _loadHistory,
       children: [
@@ -101,12 +102,12 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
             Row(children: [
               HmTile(icon: 'chat', tone: Tone.green, size: 40, bg: c.card),
               const SizedBox(width: 10),
-              Expanded(child: Text('Send to all tenants', style: hmText(16, w: 700, color: c.text))),
+              Expanded(child: Text(tr('Send to all tenants'), style: hmText(16, w: 700, color: c.text))),
             ]),
             const SizedBox(height: 14),
             HmField(
-              label: 'Message',
-              hint: 'e.g. Water supply will be off tomorrow 10 AM – 2 PM',
+              label: tr('Message'),
+              hint: tr('e.g. Water supply will be off tomorrow 10 AM – 2 PM'),
               controller: _msg,
               maxLines: 4,
               minLines: 3,
@@ -114,30 +115,30 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
             ),
             const SizedBox(height: 12),
             HmButton(
-              label: 'Send via WhatsApp',
+              label: tr('Send via WhatsApp'),
               icon: 'chat',
               block: true,
               loading: _sending,
-              loadingLabel: 'Sending…',
+              loadingLabel: tr('Sending…'),
               onTap: _sending ? null : _sendBroadcast,
             ),
           ]),
         ),
         const SizedBox(height: 12),
         HmButton(
-          label: 'Send rent reminders',
+          label: tr('Send rent reminders'),
           icon: 'rupee',
           kind: BtnKind.ghost,
           block: true,
           loading: _reminding,
-          loadingLabel: 'Sending…',
+          loadingLabel: tr('Sending…'),
           onTap: _reminding ? null : _sendReminder,
         ),
-        const SectionHeader('Broadcast history'),
+        SectionHeader(tr('Broadcast history')),
         if (_loadingHistory)
           const SkeletonList(rows: 3, header: false)
         else if (_history == null || _history!.isEmpty)
-          const EmptyCard(kind: 'chat', title: 'No broadcasts yet', message: 'Messages you send to tenants will appear here.')
+          EmptyCard(kind: 'chat', title: tr('No broadcasts yet'), message: tr('Messages you send to tenants will appear here.'))
         else
           HmList(children: [
             for (final h in _history!) _HistoryRow(h),
@@ -174,7 +175,7 @@ class _HistoryRow extends StatelessWidget {
       titleWidget: Text(label, style: hmText(15, w: 600, color: c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: [
         if (preview.isNotEmpty) preview,
-        '$sent sent${failed > 0 ? ', $failed failed' : ''}',
+        tr('{0} sent{1}', [sent, failed > 0 ? tr(', {0} failed', [failed]) : '']),
         if (created != null) ago(created),
       ].join(' · '),
     );

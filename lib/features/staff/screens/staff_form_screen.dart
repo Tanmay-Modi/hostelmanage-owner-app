@@ -5,6 +5,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/staff.dart';
 import '../../../shared/ui/ui.dart';
 import '../../payments/widgets/money_sheets.dart' show isoDay;
+import '../../../core/l10n/l10n.dart';
 
 /// Adds a staff member, or changes [staff]. Pops with true when saved.
 class StaffFormScreen extends ConsumerStatefulWidget {
@@ -41,11 +42,11 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
   }
 
   String? _problem(double? salary) {
-    if (_firstName.text.trim().isEmpty || _lastName.text.trim().isEmpty) return 'Enter the first and last name.';
-    if (_role.text.trim().isEmpty) return 'Enter the role, for example Caretaker.';
-    if (salary == null || salary < 0) return 'Enter the monthly salary as a number.';
-    if (_email.text.trim().isNotEmpty && !_email.text.contains('@')) return 'Enter a valid email address.';
-    if (_appAccess && _phone.text.isEmpty) return 'Staff sign in to the app with their mobile number. Please enter it.';
+    if (_firstName.text.trim().isEmpty || _lastName.text.trim().isEmpty) return tr('Enter the first and last name.');
+    if (_role.text.trim().isEmpty) return tr('Enter the role, for example Caretaker.');
+    if (salary == null || salary < 0) return tr('Enter the monthly salary as a number.');
+    if (_email.text.trim().isNotEmpty && !_email.text.contains('@')) return tr('Enter a valid email address.');
+    if (_appAccess && _phone.text.isEmpty) return tr('Staff sign in to the app with their mobile number. Please enter it.');
     return null;
   }
 
@@ -100,41 +101,41 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
   @override
   Widget build(BuildContext context) {
     return HmScreen(
-      title: _staff == null ? 'Add staff' : 'Edit staff',
+      title: _staff == null ? tr('Add staff') : tr('Edit staff'),
       large: false,
       hideTabBar: true,
-      sticky: HmButton(label: 'Save', block: true, loading: _saving, loadingLabel: 'Saving…', onTap: _saving ? null : _save),
+      sticky: HmButton(label: tr('Save'), block: true, loading: _saving, loadingLabel: tr('Saving…'), onTap: _saving ? null : _save),
       children: [
-        FormSection(top: 8, label: 'Details', children: [
+        FormSection(top: 8, label: tr('Details'), children: [
           FieldGrid(
-            left: HmField(label: 'First name', controller: _firstName, textCapitalization: TextCapitalization.words),
-            right: HmField(label: 'Last name', controller: _lastName, textCapitalization: TextCapitalization.words),
+            left: HmField(label: tr('First name'), controller: _firstName, textCapitalization: TextCapitalization.words),
+            right: HmField(label: tr('Last name'), controller: _lastName, textCapitalization: TextCapitalization.words),
           ),
           FieldGrid(
-            left: HmField(label: 'Role', hint: 'Caretaker', controller: _role, textCapitalization: TextCapitalization.words),
-            right: HmField(label: 'Department', hint: 'Optional', controller: _department, textCapitalization: TextCapitalization.words),
+            left: HmField(label: tr('Role'), hint: tr('Caretaker'), controller: _role, textCapitalization: TextCapitalization.words),
+            right: HmField(label: tr('Department'), hint: tr('Optional'), controller: _department, textCapitalization: TextCapitalization.words),
           ),
           FieldGrid(
-            left: HmField(label: 'Monthly salary', prefixText: '₹', controller: _salary, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
-            right: HmSelectField(label: 'Joined on', value: dfmt(_joinedOn, year: true), onTap: _pickJoinedOn),
+            left: HmField(label: tr('Monthly salary'), prefixText: '₹', controller: _salary, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+            right: HmSelectField(label: tr('Joined on'), value: dfmt(_joinedOn, year: true), onTap: _pickJoinedOn),
           ),
         ]),
-        FormSection(label: 'Contact', children: [
+        FormSection(label: tr('Contact'), children: [
           HmPhoneField(
             controller: _phone,
-            label: 'Mobile number (optional)',
+            label: tr('Mobile number (optional)'),
             errorText: _phoneError,
             onChanged: (_) => _phoneError == null ? null : setState(() => _phoneError = null),
           ),
-          HmField(label: 'Email (optional)', controller: _email, keyboardType: TextInputType.emailAddress),
+          HmField(label: tr('Email (optional)'), controller: _email, keyboardType: TextInputType.emailAddress),
         ]),
-        const GroupLabel('Access'),
+        GroupLabel(tr('Access')),
         HmList(children: [
           ToggleRow(
             icon: 'qr',
             tone: Tone.violet,
-            title: 'Staff app access',
-            subtitle: 'Can sign in with their number and check gate passes',
+            title: tr('Staff app access'),
+            subtitle: tr('Can sign in with their number and check gate passes'),
             value: _appAccess,
             onChanged: (v) => setState(() => _appAccess = v),
           ),
@@ -142,8 +143,8 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
             ToggleRow(
               icon: 'user',
               tone: Tone.green,
-              title: 'Works here',
-              subtitle: 'Turn off when they leave. They can’t sign in any more.',
+              title: tr('Works here'),
+              subtitle: tr('Turn off when they leave. They can’t sign in any more.'),
               value: _active,
               onChanged: (v) => setState(() => _active = v),
             ),

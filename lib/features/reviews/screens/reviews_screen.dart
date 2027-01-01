@@ -7,6 +7,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/review.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../core/l10n/l10n.dart';
 
 class ReviewsScreen extends ConsumerStatefulWidget {
   const ReviewsScreen({super.key});
@@ -37,11 +38,11 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     final reply = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reply to review'),
-        content: TextField(controller: controller, maxLines: 3, decoration: const InputDecoration(labelText: 'Your reply')),
+        title: Text(tr('Reply to review')),
+        content: TextField(controller: controller, maxLines: 3, decoration: InputDecoration(labelText: tr('Your reply'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Send')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: Text(tr('Send'))),
         ],
       ),
     );
@@ -54,13 +55,13 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     final reviewsAsync = ref.watch(reviewsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reviews')),
+      appBar: AppBar(title: Text(tr('Reviews'))),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(reviewsProvider.future),
         child: AsyncListView<Review>(
           asyncValue: reviewsAsync,
           emptyIcon: Icons.star_outline,
-          emptyMessage: 'No reviews yet.',
+          emptyMessage: tr('No reviews yet.'),
           separator: false,
           itemBuilder: (context, review) {
             final isBusy = _busyId == review.id;
@@ -90,7 +91,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
-                        child: Text('Your reply: ${review.adminReply}', style: const TextStyle(fontStyle: FontStyle.italic)),
+                        child: Text(tr('Your reply: {0}', [review.adminReply]), style: const TextStyle(fontStyle: FontStyle.italic)),
                       ),
                     ],
                     const SizedBox(height: 8),
@@ -101,10 +102,10 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                         spacing: 8,
                         children: [
                           if (review.status == 'pending') ...[
-                            ElevatedButton(onPressed: () => _runAction(review.id, () => ref.read(reviewRepositoryProvider).approve(review.id)), child: const Text('Approve')),
-                            OutlinedButton(onPressed: () => _runAction(review.id, () => ref.read(reviewRepositoryProvider).reject(review.id)), child: const Text('Reject')),
+                            ElevatedButton(onPressed: () => _runAction(review.id, () => ref.read(reviewRepositoryProvider).approve(review.id)), child: Text(tr('Approve'))),
+                            OutlinedButton(onPressed: () => _runAction(review.id, () => ref.read(reviewRepositoryProvider).reject(review.id)), child: Text(tr('Reject'))),
                           ],
-                          TextButton(onPressed: () => _reply(review), child: Text(review.adminReply == null ? 'Reply' : 'Edit Reply')),
+                          TextButton(onPressed: () => _reply(review), child: Text(review.adminReply == null ? tr('Reply') : tr('Edit Reply'))),
                         ],
                       ),
                   ],

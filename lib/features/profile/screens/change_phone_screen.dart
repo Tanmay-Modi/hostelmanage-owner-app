@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/ui/ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Changes the number the owner signs in with. The new number must be
 /// confirmed with a code first, so a typing mistake can't lock the owner out.
@@ -60,13 +61,13 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
       if (!mounted) return;
       _code.clear();
       setState(() => _sentTo = phone);
-      showToast(context, 'Code sent', kind: ToastKind.info);
+      showToast(context, tr('Code sent'), kind: ToastKind.info);
     }));
   }
 
   void _confirm() {
     if (_code.text.length != 6) {
-      setState(() => _error = 'Enter the 6-digit code');
+      setState(() => _error = tr('Enter the 6-digit code'));
       return;
     }
     final session = ref.read(sessionControllerProvider.notifier);
@@ -81,28 +82,28 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
   Widget build(BuildContext context) {
     final sent = _sentTo != null;
     return HmScreen(
-      title: 'Change mobile number',
+      title: tr('Change mobile number'),
       large: false,
       hideTabBar: true,
       sticky: HmButton(
-        label: sent ? 'Confirm number' : 'Send code',
+        label: sent ? tr('Confirm number') : tr('Send code'),
         block: true,
         loading: _busy,
-        loadingLabel: 'Please wait…',
+        loadingLabel: tr('Please wait…'),
         onTap: _busy ? null : (sent ? _confirm : _send),
       ),
       children: [
-        FormSection(top: 8, label: 'New number', children: [
+        FormSection(top: 8, label: tr('New number'), children: [
           HmPhoneField(controller: _phone, enabled: !sent && !_busy, onChanged: (_) => _error == null ? null : setState(() => _error = null)),
           if (!sent)
             HmSegmented<String>(
-              options: const [('whatsapp', 'WhatsApp'), ('sms', 'SMS')],
+              options: [('whatsapp', tr('WhatsApp')), ('sms', tr('SMS'))],
               value: _channel,
               onChanged: (v) => setState(() => _channel = v),
             )
           else ...[
             HmField(
-              label: '6-digit code',
+              label: tr('6-digit code'),
               controller: _code,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
@@ -110,12 +111,12 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
               onChanged: (_) => _error == null ? null : setState(() => _error = null),
             ),
             BtnRow(children: [
-              HmButton(label: 'Other number', kind: BtnKind.ghost, onTap: _busy ? null : () => setState(() => _sentTo = null)),
-              HmButton(label: 'Send again', kind: BtnKind.soft, onTap: _busy ? null : _send),
+              HmButton(label: tr('Other number'), kind: BtnKind.ghost, onTap: _busy ? null : () => setState(() => _sentTo = null)),
+              HmButton(label: tr('Send again'), kind: BtnKind.soft, onTap: _busy ? null : _send),
             ]),
           ],
           if (_error != null) FieldError(_error!),
-          const FieldHint('You sign in with this number. After the change your other phones and the website are signed out.'),
+          FieldHint(tr('You sign in with this number. After the change your other phones and the website are signed out.')),
         ]),
       ],
     );

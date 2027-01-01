@@ -5,6 +5,7 @@ import '../../../app/routes.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../shared/ui/ui.dart';
 import '../../shell/screens/owner_shell.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Shown for a moment while the app changes to another hostel. By the time it
 /// leaves, the old screens are gone and with them everything they had loaded,
@@ -51,9 +52,9 @@ class _OpeningHostelScreenState extends ConsumerState<OpeningHostelScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const HmTile(icon: 'building', tone: Tone.indigo, size: 72, iconSize: 30),
             const SizedBox(height: 18),
-            Text('Opening', style: T.small(context, color: c.text2)),
+            Text(tr('Opening'), style: T.small(context, color: c.text2)),
             const SizedBox(height: 2),
-            Text(hostel?.name ?? 'your hostel', textAlign: TextAlign.center, style: hmText(22, w: 750, ls: -.02, color: c.text)),
+            Text(hostel?.name ?? tr('your hostel'), textAlign: TextAlign.center, style: hmText(22, w: 750, ls: -.02, color: c.text)),
           ]),
         ),
       ),

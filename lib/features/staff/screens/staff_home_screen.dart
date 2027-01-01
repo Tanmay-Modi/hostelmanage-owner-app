@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/staff_providers.dart';
 import 'qr_scanner_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Landing screen for a signed-in Staff member (whatever their actual role —
 /// caretaker, cook, security, etc.; see Staff::getRole()). Only gate-pass
@@ -18,11 +19,11 @@ class StaffHomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Staff'),
+        title: Text(tr('Staff')),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.red),
-            tooltip: 'Sign out',
+            tooltip: tr('Sign out'),
             onPressed: () => ref.read(staffSessionControllerProvider.notifier).logout(),
           ),
         ],
@@ -36,7 +37,7 @@ class StaffHomeScreen extends ConsumerWidget {
               const Icon(Icons.qr_code_scanner, size: 96, color: Colors.indigo),
               const SizedBox(height: 16),
               if (staff != null) ...[
-                Text('Signed in as ${staff.fullName}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                Text(tr('Signed in as {0}', [staff.fullName]), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(staff.role, style: TextStyle(color: Colors.grey[600])),
                 const SizedBox(height: 32),
@@ -45,7 +46,7 @@ class StaffHomeScreen extends ConsumerWidget {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   icon: const Icon(Icons.qr_code_scanner),
-                  label: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Scan Gate Pass', style: TextStyle(fontSize: 16))),
+                  label: Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text(tr('Scan Gate Pass'), style: TextStyle(fontSize: 16))),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => QrScannerScreen(source: ref.read(gatePassScanRepositoryProvider))),
                   ),

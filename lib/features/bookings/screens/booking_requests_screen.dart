@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/booking.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../core/l10n/l10n.dart';
 
 class BookingRequestsScreen extends ConsumerStatefulWidget {
   const BookingRequestsScreen({super.key});
@@ -40,11 +41,11 @@ class _BookingRequestsScreenState extends ConsumerState<BookingRequestsScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reject booking'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Reason (optional)')),
+        title: Text(tr('Reject booking')),
+        content: TextField(controller: controller, decoration: InputDecoration(labelText: tr('Reason (optional)'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Reject')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: Text(tr('Reject'))),
         ],
       ),
     );
@@ -67,13 +68,13 @@ class _BookingRequestsScreenState extends ConsumerState<BookingRequestsScreen> {
     final bookingsAsync = ref.watch(pendingBookingsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking Requests')),
+      appBar: AppBar(title: Text(tr('Booking Requests'))),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(pendingBookingsProvider.future),
         child: AsyncListView<Booking>(
           asyncValue: bookingsAsync,
           emptyIcon: Icons.event_available_outlined,
-          emptyMessage: 'No open booking requests.',
+          emptyMessage: tr('No open booking requests.'),
           separator: false,
           itemBuilder: (context, booking) {
             final isBusy = _busyId == booking.id;
@@ -81,11 +82,11 @@ class _BookingRequestsScreenState extends ConsumerState<BookingRequestsScreen> {
               leading: const AppListIcon(icon: Icons.event_available_outlined),
               title: booking.tenantName,
               subtitle: [
-                'Room ${booking.roomNumber}${booking.bedCode == null ? '' : ', bed ${booking.bedCode}'} · Check-in ${dstr(booking.checkIn)} · ${inr(booking.monthlyRent)}/mo',
+                tr('Room {0}{1} · Check-in {2} · {3}/mo', [booking.roomNumber, booking.bedCode == null ? '' : tr(', bed {0}', [booking.bedCode]), dstr(booking.checkIn), inr(booking.monthlyRent)]),
                 switch (booking.status) {
-                  'approved' => 'Approved, waiting for the payment${booking.holdUntil == null ? '' : '. Bed kept until ${dtfmt(DateTime.parse(booking.holdUntil!).toLocal())}'}',
-                  'payment_submitted' => 'Payment sent. Check it under Payment verification',
-                  _ => 'Waiting for your approval',
+                  'approved' => tr('Approved, waiting for the payment{0}', [booking.holdUntil == null ? '' : tr('. Bed kept until {0}', [dtfmt(DateTime.parse(booking.holdUntil!).toLocal())])]),
+                  'payment_submitted' => tr('Payment sent. Check it under Payment verification'),
+                  _ => tr('Waiting for your approval'),
                 },
               ].join('\n'),
               onTap: booking.status == 'payment_submitted' ? () => hmPush(context, const PaymentVerificationsScreen()) : null,
@@ -94,8 +95,8 @@ class _BookingRequestsScreenState extends ConsumerState<BookingRequestsScreen> {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (booking.canApprove) IconButton(tooltip: 'Approve', icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(booking)),
-                        if (booking.canReject) IconButton(tooltip: 'Reject', icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(booking)),
+                        if (booking.canApprove) IconButton(tooltip: tr('Approve'), icon: const HmIcon('check', color: AppColors.success), onPressed: () => _approve(booking)),
+                        if (booking.canReject) IconButton(tooltip: tr('Reject'), icon: const HmIcon('x', color: AppColors.danger), onPressed: () => _reject(booking)),
                       ],
                     ),
             );

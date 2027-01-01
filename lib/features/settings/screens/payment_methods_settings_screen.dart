@@ -6,13 +6,14 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
-const _methodLabels = {
-  'upi': 'UPI',
-  'bank_transfer': 'Bank Transfer',
-  'net_banking': 'Net Banking',
-  'card': 'Card',
-  'wallet': 'Wallet',
+Map<String, String> get _methodLabels => {
+  'upi': tr('UPI'),
+  'bank_transfer': tr('Bank Transfer'),
+  'net_banking': tr('Net Banking'),
+  'card': tr('Card'),
+  'wallet': tr('Wallet'),
 };
 
 class PaymentMethodsSettingsScreen extends ConsumerStatefulWidget {
@@ -47,7 +48,7 @@ class _PaymentMethodsSettingsScreenState extends ConsumerState<PaymentMethodsSet
           );
       if (!mounted) return;
       ref.invalidate(hostelSettingsProvider);
-      showToast(context, 'Saved');
+      showToast(context, tr('Saved'));
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -62,7 +63,7 @@ class _PaymentMethodsSettingsScreenState extends ConsumerState<PaymentMethodsSet
     final settingsAsync = ref.watch(hostelSettingsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Payment Methods')),
+      appBar: AppBar(title: Text(tr('Payment Methods'))),
       body: settingsAsync.when(
         data: (settings) {
           if (!_initialized) {
@@ -74,13 +75,13 @@ class _PaymentMethodsSettingsScreenState extends ConsumerState<PaymentMethodsSet
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
-                'Choose which payment options tenants see on the booking-payment screen. Cash is always available.',
+              Text(
+                tr('Choose which payment options tenants see on the booking-payment screen. Cash is always available.'),
                 style: TextStyle(color: Colors.grey),
               ),
               const SizedBox(height: 8),
               SwitchListTile(
-                title: const Text('Cash'),
+                title: Text(tr('Cash')),
                 value: true,
                 onChanged: null,
               ),
@@ -94,7 +95,7 @@ class _PaymentMethodsSettingsScreenState extends ConsumerState<PaymentMethodsSet
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _upiId,
-                  decoration: const InputDecoration(labelText: 'UPI ID', hintText: 'e.g. owner@okhdfcbank'),
+                  decoration: InputDecoration(labelText: tr('UPI ID'), hintText: 'e.g. owner@okhdfcbank'),
                 ),
               ],
               const SizedBox(height: 24),
@@ -102,13 +103,13 @@ class _PaymentMethodsSettingsScreenState extends ConsumerState<PaymentMethodsSet
                 onPressed: _saving ? null : _submit,
                 child: _saving
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Save Changes'),
+                    : Text(tr('Save Changes')),
               ),
             ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load settings.'))),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, tr('Could not load settings.')))),
       ),
     );
   }

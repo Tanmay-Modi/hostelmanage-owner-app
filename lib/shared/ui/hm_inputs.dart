@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme/app_theme.dart';
 import 'hm_core.dart';
 import 'hm_widgets.dart';
+import '../../core/l10n/l10n.dart';
 
 /// Outline state of an input-like surface.
 enum HmRing { none, subtle, focus, error, success }
@@ -378,10 +379,10 @@ class _HmFieldState extends State<HmField> {
 
 /// `.field` containing a `.select-btn` (opens a picker / sheet).
 class HmSelectField extends StatelessWidget {
-  const HmSelectField({super.key, required this.label, this.value, this.placeholder = 'Select', this.onTap, this.error = false, this.inSheet = false, this.valueWidget});
+  const HmSelectField({super.key, required this.label, this.value, this.placeholder, this.onTap, this.error = false, this.inSheet = false, this.valueWidget});
   final String label;
   final String? value;
-  final String placeholder;
+  final String? placeholder;
   final VoidCallback? onTap;
   final bool error;
   final bool inSheet;
@@ -399,7 +400,7 @@ class HmSelectField extends StatelessWidget {
           Positioned(left: 16, top: 8, right: 40, child: Text(label, style: hmText(12, w: 600, color: c.text2), maxLines: 1)),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 27, 40, 9),
-            child: valueWidget ?? Text(value ?? placeholder, style: hmText(16, color: value == null ? c.text3 : c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: valueWidget ?? Text(value ?? placeholder ?? tr('Select'), style: hmText(16, color: value == null ? c.text3 : c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           Positioned(right: 14, top: 0, bottom: 0, child: Center(child: HmIcon('down', size: 18, color: c.text2))),
         ]),

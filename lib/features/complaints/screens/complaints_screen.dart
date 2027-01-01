@@ -5,6 +5,7 @@ import '../../../data/models/complaint.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/complaint_ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Prototype `SCREENS.complaints`.
 class ComplaintsScreen extends ConsumerStatefulWidget {
@@ -48,14 +49,14 @@ class _ComplaintsScreenState extends ConsumerState<ComplaintsScreen> {
     } else if (async.hasError && !async.hasValue) {
       body = ErrorCard(what: 'complaints', onRetry: _reload);
     } else if (list.isEmpty) {
-      body = const EmptyCard(kind: 'ok', title: 'No complaints', message: 'Nothing to fix right now — nice!');
+      body = EmptyCard(kind: 'ok', title: tr('No complaints'), message: tr('Nothing to fix right now — nice!'));
     } else {
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         HmList(children: [for (final x in list) ComplaintRow(complaint: x)]),
         if (withClosed && closedAsync.valueOrNull?.nextPage != null) ...[
           const SizedBox(height: 12),
           HmButton(
-            label: 'Load more',
+            label: tr('Load more'),
             kind: BtnKind.ghost,
             block: true,
             loading: _loadingMore,
@@ -70,8 +71,8 @@ class _ComplaintsScreenState extends ConsumerState<ComplaintsScreen> {
     }
 
     return HmScreen(
-      title: 'Complaints',
-      subtitle: openAsync.hasValue ? Text('$active open') : null,
+      title: tr('Complaints'),
+      subtitle: openAsync.hasValue ? Text(tr('{0} open', [active])) : null,
       onRefresh: () async {
         _reload();
         await ref.read(complaintsProvider.future);
@@ -81,11 +82,11 @@ class _ComplaintsScreenState extends ConsumerState<ComplaintsScreen> {
           value: _f,
           onChanged: (v) => setState(() => _f = v),
           options: [
-            ('active', 'Active', active),
-            ('open', 'Pending', n('open')),
-            ('progress', 'In progress', n('in_progress')),
-            ('resolved', 'Resolved', closedN),
-            ('all', 'All', closedN == null ? null : active + closedN),
+            ('active', tr('Active'), active),
+            ('open', tr('Pending'), n('open')),
+            ('progress', tr('In progress'), n('in_progress')),
+            ('resolved', tr('Resolved'), closedN),
+            ('all', tr('All'), closedN == null ? null : active + closedN),
           ],
         ),
         const SizedBox(height: 12),

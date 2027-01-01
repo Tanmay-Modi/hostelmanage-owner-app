@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'visitor_request_detail_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class VisitorRequestsScreen extends ConsumerWidget {
   const VisitorRequestsScreen({super.key});
@@ -17,13 +18,13 @@ class VisitorRequestsScreen extends ConsumerWidget {
     final requestsAsync = ref.watch(visitorRequestsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Visitor Requests')),
+      appBar: AppBar(title: Text(tr('Visitor Requests'))),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(visitorRequestsProvider.future),
         child: AsyncListView<VisitorRequest>(
           asyncValue: requestsAsync,
           emptyIcon: Icons.how_to_reg_outlined,
-          emptyMessage: 'No visitor requests yet.',
+          emptyMessage: tr('No visitor requests yet.'),
           separator: false,
           itemBuilder: (context, request) => AppListCard(
             leading: const AppListIcon(icon: Icons.how_to_reg_outlined),

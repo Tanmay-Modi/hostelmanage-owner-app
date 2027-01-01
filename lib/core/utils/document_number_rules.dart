@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../l10n/l10n.dart';
 
 /// Per-document-type ID number rules. Mirrors the server's
 /// `App\Shared\Utility\DocumentNumberRules` so the app rejects the same
@@ -32,69 +33,69 @@ class DocumentNumberRules {
 
   static final RegExp _maskedAadhaar = RegExp(r'^X{4} ?X{4} ?\d{4}$', caseSensitive: false);
 
-  static final Map<String, DocumentNumberRule> _rules = {
+  static Map<String, DocumentNumberRule> get _rules => {
     'aadhaar': DocumentNumberRule(
-      label: 'Aadhaar number',
+      label: tr('Aadhaar number'),
       pattern: RegExp(r'^(?:[2-9]\d{11}|\d{4})$'),
       normalize: 'digits',
       maxLength: 14,
       placeholder: '1234 5678 9012',
-      hint: 'All 12 digits, or just the last 4',
-      message: 'Enter the full 12-digit Aadhaar number (it cannot start with 0 or 1), or just its last 4 digits.',
+      hint: tr('All 12 digits, or just the last 4'),
+      message: tr('Enter the full 12-digit Aadhaar number (it cannot start with 0 or 1), or just its last 4 digits.'),
     ),
     'pan': DocumentNumberRule(
-      label: 'PAN',
+      label: tr('PAN'),
       pattern: RegExp(r'^[A-Z]{5}\d{4}[A-Z]$'),
       normalize: 'compact',
       maxLength: 10,
       placeholder: 'ABCDE1234F',
-      hint: '10 characters: 5 letters, 4 digits, 1 letter',
-      message: 'PAN must be 10 characters — 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F).',
+      hint: tr('10 characters: 5 letters, 4 digits, 1 letter'),
+      message: tr('PAN must be 10 characters — 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F).'),
     ),
     'passport': DocumentNumberRule(
-      label: 'Passport number',
+      label: tr('Passport number'),
       pattern: RegExp(r'^[A-Z]\d{7}$'),
       normalize: 'compact',
       maxLength: 8,
       placeholder: 'A1234567',
-      hint: '8 characters: 1 letter + 7 digits',
-      message: 'Passport number must be 1 letter followed by 7 digits (e.g. A1234567).',
+      hint: tr('8 characters: 1 letter + 7 digits'),
+      message: tr('Passport number must be 1 letter followed by 7 digits (e.g. A1234567).'),
     ),
     'voter_id': DocumentNumberRule(
-      label: 'Voter ID (EPIC) number',
+      label: tr('Voter ID (EPIC) number'),
       pattern: RegExp(r'^[A-Z]{3}\d{7}$'),
       normalize: 'compact',
       maxLength: 10,
       placeholder: 'ABC1234567',
-      hint: '10 characters: 3 letters + 7 digits',
-      message: 'Voter ID must be 3 letters followed by 7 digits (e.g. ABC1234567).',
+      hint: tr('10 characters: 3 letters + 7 digits'),
+      message: tr('Voter ID must be 3 letters followed by 7 digits (e.g. ABC1234567).'),
     ),
     'driving_license': DocumentNumberRule(
-      label: 'Driving licence number',
+      label: tr('Driving licence number'),
       pattern: RegExp(r'^[A-Z]{2}\d{13}$'),
       normalize: 'compact',
       maxLength: 18,
       placeholder: 'MH12 20110012345',
-      hint: '15 characters: 2-letter state code + 13 digits',
-      message: 'Driving licence number must be a 2-letter state code followed by 13 digits (e.g. MH1220110012345).',
+      hint: tr('15 characters: 2-letter state code + 13 digits'),
+      message: tr('Driving licence number must be a 2-letter state code followed by 13 digits (e.g. MH1220110012345).'),
     ),
     'college_id': DocumentNumberRule(
-      label: 'College ID number',
+      label: tr('College ID number'),
       pattern: RegExp(r'^[A-Z0-9][A-Z0-9/\-. ]{2,29}$', caseSensitive: false),
       normalize: 'text',
       maxLength: 30,
       placeholder: 'e.g. 21BCE1234',
-      hint: '3–30 letters or digits',
-      message: 'College ID must be 3–30 letters or digits (/, -, . and spaces allowed).',
+      hint: tr('3–30 letters or digits'),
+      message: tr('College ID must be 3–30 letters or digits (/, -, . and spaces allowed).'),
     ),
     'company_id': DocumentNumberRule(
-      label: 'Employee ID number',
+      label: tr('Employee ID number'),
       pattern: RegExp(r'^[A-Z0-9][A-Z0-9/\-. ]{2,29}$', caseSensitive: false),
       normalize: 'text',
       maxLength: 30,
       placeholder: 'e.g. EMP-00123',
-      hint: '3–30 letters or digits',
-      message: 'Employee ID must be 3–30 letters or digits (/, -, . and spaces allowed).',
+      hint: tr('3–30 letters or digits'),
+      message: tr('Employee ID must be 3–30 letters or digits (/, -, . and spaces allowed).'),
     ),
   };
 
@@ -131,7 +132,7 @@ class DocumentNumberRules {
   static String? validate(String? type, String raw, {bool required = false}) {
     final rule = ruleFor(type);
     if (rule == null) return null;
-    if (raw.trim().isEmpty) return required ? 'Enter the ${rule.label}.' : null;
+    if (raw.trim().isEmpty) return required ? tr('Enter the {0}.', [rule.label]) : null;
     final v = normalize(type, raw);
     if (rule.normalize == 'digits' && _maskedAadhaar.hasMatch(v)) return null;
     return rule.pattern.hasMatch(v) ? null : rule.message;

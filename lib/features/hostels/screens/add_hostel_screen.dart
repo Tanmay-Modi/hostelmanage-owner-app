@@ -5,6 +5,7 @@ import '../../../core/providers/auth_providers.dart';
 import '../../../core/utils/idempotency.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/hostel_form.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Adds another hostel to the owner's account and opens it.
 class AddHostelScreen extends ConsumerStatefulWidget {
@@ -61,21 +62,21 @@ class _AddHostelScreenState extends ConsumerState<AddHostelScreen> {
   @override
   Widget build(BuildContext context) {
     return HmScreen(
-      title: 'Add hostel',
-      subtitle: const Text('On the same account'),
+      title: tr('Add hostel'),
+      subtitle: Text(tr('On the same account')),
       modal: true,
       hideTabBar: true,
-      backLabel: 'Cancel',
+      backLabel: tr('Cancel'),
       sticky: HmButton(
-        label: 'Add hostel',
+        label: tr('Add hostel'),
         block: true,
         loading: _saving,
-        loadingLabel: 'Adding…',
+        loadingLabel: tr('Adding…'),
         onTap: _saving ? null : _submit,
       ),
       children: [
         HostelFormFields(data: _hostel, onChanged: () => setState(() => _err = null)),
-        const FieldHint('The new hostel starts on its own free trial and needs its own plan after that. Its rooms, tenants and payments stay separate from your other hostels.'),
+        FieldHint(tr('The new hostel starts on its own free trial and needs its own plan after that. Its rooms, tenants and payments stay separate from your other hostels.')),
         if (_err != null) Padding(padding: const EdgeInsets.only(top: 10), child: FieldError(_err!)),
       ],
     );

@@ -7,6 +7,7 @@ import '../../../data/models/invoice.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../core/l10n/l10n.dart';
 
 class InvoicesScreen extends ConsumerWidget {
   const InvoicesScreen({super.key});
@@ -16,19 +17,19 @@ class InvoicesScreen extends ConsumerWidget {
     final invoicesAsync = ref.watch(invoicesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Invoices')),
+      appBar: AppBar(title: Text(tr('Invoices'))),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(invoicesProvider.future),
         child: AsyncListView<Invoice>(
           asyncValue: invoicesAsync,
           onLoadMore: () => ref.read(invoicesProvider.notifier).loadMore(),
           emptyIcon: Icons.receipt_long_outlined,
-          emptyMessage: 'No invoices yet.',
+          emptyMessage: tr('No invoices yet.'),
           separator: false,
           itemBuilder: (context, invoice) => AppListCard(
             leading: const AppListIcon(icon: Icons.receipt_long_outlined),
             title: invoice.invoiceNumber,
-            subtitle: '${invoice.tenantName} · Due ${invoice.dueDate}',
+            subtitle: tr('{0} · Due {1}', [invoice.tenantName, invoice.dueDate]),
             trailing: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,

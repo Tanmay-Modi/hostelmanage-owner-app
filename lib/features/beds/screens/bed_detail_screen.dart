@@ -8,6 +8,7 @@ import '../../../shared/ui/ui.dart';
 import '../../rooms/widgets/bed_icon.dart';
 import '../widgets/fill_bed.dart';
 import 'bed_edit_form_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 final _bedDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(bedRepositoryProvider).get(id);
@@ -39,26 +40,26 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
     final bed = await ref.read(_bedDetailProvider(widget.bedId).future);
     if (!mounted) return;
     if (bed.activeBookingId != null) {
-      final saved = await checkOutFlow(context, bookingId: bed.activeBookingId!, tenantId: bed.activeTenantId ?? '', tenantName: bed.activeTenantName ?? 'Tenant', roomNumber: bed.roomNumber);
+      final saved = await checkOutFlow(context, bookingId: bed.activeBookingId!, tenantId: bed.activeTenantId ?? '', tenantName: bed.activeTenantName ?? tr('Tenant'), roomNumber: bed.roomNumber);
       if (saved && mounted) _refresh();
       return;
     }
-    final ok = await confirmDialog(context, title: 'Vacate bed?', message: '${bed.activeTenantName ?? 'Tenant'} will be removed from bed ${bed.bedCode}.', ok: 'Vacate', icon: 'log-out', tone: Tone.amber);
+    final ok = await confirmDialog(context, title: tr('Vacate bed?'), message: tr('{0} will be removed from bed {1}.', [bed.activeTenantName ?? tr('Tenant'), bed.bedCode]), ok: tr('Vacate'), icon: 'log-out', tone: Tone.amber);
     if (!ok || !mounted) return;
-    if (await runGuarded(context, () => ref.read(bedRepositoryProvider).vacate(widget.bedId), success: 'Bed vacated') && mounted) _refresh();
+    if (await runGuarded(context, () => ref.read(bedRepositoryProvider).vacate(widget.bedId), success: tr('Bed vacated')) && mounted) _refresh();
   }
 
   Future<void> _transfer() async {
     final beds = await ref.read(availableBedsProvider.future);
     if (!mounted) return;
     if (beds.isEmpty) {
-      showToast(context, 'No available beds to transfer into.', kind: ToastKind.warn);
+      showToast(context, tr('No available beds to transfer into.'), kind: ToastKind.warn);
       return;
     }
 
     final pick = await showHmSheet<Bed>(
       context,
-      title: 'Transfer to bed',
+      title: tr('Transfer to bed'),
       builder: (ctx) => HmList(inSheet: true, inset: 14, children: [
         for (final b in beds)
           Pressable(
@@ -70,7 +71,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Room ${b.roomNumber} · ${b.bedCode}', style: hmText(15, w: 600, color: ctx.c.text)),
+                    Text(tr('Room {0} · {1}', [b.roomNumber, b.bedCode]), style: hmText(15, w: 600, color: ctx.c.text)),
                     Text(inr(b.monthlyRent), style: T.small(ctx, color: ctx.c.text2)),
                   ]),
                 ),
@@ -83,7 +84,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
     if (pick == null || !mounted) return;
 
     final providers = context.providers;
-    final ok = await runGuarded(context, () => ref.read(bedRepositoryProvider).transfer(widget.bedId, pick.id), success: 'Transferred to ${pick.bedCode}');
+    final ok = await runGuarded(context, () => ref.read(bedRepositoryProvider).transfer(widget.bedId, pick.id), success: tr('Transferred to {0}', [pick.bedCode]));
     if (ok) {
       refreshOccupancy(providers);
       if (mounted) _refresh();
@@ -91,9 +92,9 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await confirmDialog(context, title: 'Delete bed?', message: 'This cannot be undone.', ok: 'Delete', icon: 'trash');
+    final confirmed = await confirmDialog(context, title: tr('Delete bed?'), message: tr('This cannot be undone.'), ok: tr('Delete'), icon: 'trash');
     if (!confirmed || !mounted) return;
-    final ok = await runGuarded(context, () => ref.read(bedRepositoryProvider).delete(widget.bedId), success: 'Bed deleted');
+    final ok = await runGuarded(context, () => ref.read(bedRepositoryProvider).delete(widget.bedId), success: tr('Bed deleted'));
     if (ok && mounted) Navigator.of(context).pop();
   }
 
@@ -102,9 +103,9 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
     final async = ref.watch(_bedDetailProvider(widget.bedId));
     final bed = async.valueOrNull;
     return HmScreen(
-      title: bed == null ? 'Bed' : 'Bed ${bed.bedCode}',
+      title: bed == null ? tr('Bed') : tr('Bed {0}', [bed.bedCode]),
       large: false,
-      right: [HmIconButton(icon: 'edit', semanticLabel: 'Edit bed', onTap: bed == null ? null : () async {
+      right: [HmIconButton(icon: 'edit', semanticLabel: tr('Edit bed'), onTap: bed == null ? null : () async {
         final saved = await Navigator.of(context).push<bool>(
           HmPageRoute(hideTabBar: true, builder: (_) => BedEditFormScreen(bed: bed)),
         );
@@ -133,25 +134,25 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Room ${bed.roomNumber}', style: T.small(context, color: c.text2)),
-            Padding(padding: const EdgeInsets.only(top: 2), child: Text('Bed ${bed.bedCode}', style: T.largeTitle(context))),
+            Text(tr('Room {0}', [bed.roomNumber]), style: T.small(context, color: c.text2)),
+            Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr('Bed {0}', [bed.bedCode]), style: T.largeTitle(context))),
           ]),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(inr(bed.monthlyRent), style: T.moneyL(context)),
-          Text('per month', style: T.xs(context, color: c.text2)),
+          Text(tr('per month'), style: T.xs(context, color: c.text2)),
         ]),
       ]),
       const SizedBox(height: 12),
       Wrap(spacing: 6, runSpacing: 6, children: [
         HmBadge(
-          bed.status?.replaceFirst(bed.status![0], bed.status![0].toUpperCase()) ?? 'Unknown',
+          bed.status?.replaceFirst(bed.status![0], bed.status![0].toUpperCase()) ?? tr('Unknown'),
           tone: occupied ? Tone.green : available ? Tone.blue : Tone.slate,
           icon: occupied ? 'user' : available ? 'check' : 'wrench',
         ),
       ]),
       if (occupied && bed.activeTenantName != null) ...[
-        const SectionHeader('Current tenant'),
+        SectionHeader(tr('Current tenant')),
         HmCard(
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -162,7 +163,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(bed.activeTenantName!, style: hmText(16, w: 600, color: c.text)),
                   const SizedBox(height: 2),
-                  Text('Occupying this bed', style: T.small(context, color: c.text2)),
+                  Text(tr('Occupying this bed'), style: T.small(context, color: c.text2)),
                 ]),
               ),
             ]),
@@ -170,7 +171,7 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
         ),
       ],
       if ((bed.notes ?? '').isNotEmpty) ...[
-        const SectionHeader('Notes'),
+        SectionHeader(tr('Notes')),
         HmCard(child: Padding(
           padding: const EdgeInsets.all(14),
           child: Text(bed.notes!, style: hmText(14.5, w: 500, color: c.text)),
@@ -178,16 +179,16 @@ class _BedDetailScreenState extends ConsumerState<BedDetailScreen> {
       ],
       const SizedBox(height: 24),
       if (available) ...[
-        HmButton(label: 'Assign existing tenant', icon: 'users', block: true, onTap: () => _fill(assignExistingTenant)),
+        HmButton(label: tr('Assign existing tenant'), icon: 'users', block: true, onTap: () => _fill(assignExistingTenant)),
         const SizedBox(height: 10),
-        HmButton(label: 'Add new tenant', icon: 'userPlus', block: true, kind: BtnKind.soft, onTap: () => _fill(addTenantToBed)),
+        HmButton(label: tr('Add new tenant'), icon: 'userPlus', block: true, kind: BtnKind.soft, onTap: () => _fill(addTenantToBed)),
       ] else if (occupied) ...[
-        HmButton(label: 'Transfer to another bed', icon: 'repeat', block: true, kind: BtnKind.soft, onTap: _transfer),
+        HmButton(label: tr('Transfer to another bed'), icon: 'repeat', block: true, kind: BtnKind.soft, onTap: _transfer),
         const SizedBox(height: 10),
-        HmButton(label: 'Check out tenant', icon: 'log-out', block: true, kind: BtnKind.ghost, onTap: _vacate),
+        HmButton(label: tr('Check out tenant'), icon: 'log-out', block: true, kind: BtnKind.ghost, onTap: _vacate),
       ],
       const SizedBox(height: 10),
-      HmButton(label: 'Delete bed', icon: 'trash', kind: BtnKind.danger, block: true, onTap: _delete),
+      HmButton(label: tr('Delete bed'), icon: 'trash', kind: BtnKind.danger, block: true, onTap: _delete),
     ];
   }
 }

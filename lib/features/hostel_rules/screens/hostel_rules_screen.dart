@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import 'hostel_rule_form_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class HostelRulesScreen extends ConsumerWidget {
   const HostelRulesScreen({super.key});
@@ -26,7 +27,7 @@ class HostelRulesScreen extends ConsumerWidget {
     final rulesAsync = ref.watch(hostelRulesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Hostel Rules')),
+      appBar: AppBar(title: Text(tr('Hostel Rules'))),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(context, ref),
         child: const HmIcon('plus'),
@@ -36,7 +37,7 @@ class HostelRulesScreen extends ConsumerWidget {
         child: AsyncListView<HostelRule>(
           asyncValue: rulesAsync,
           emptyIcon: Icons.rule_outlined,
-          emptyMessage: 'No hostel rules yet. Tap + to add one.',
+          emptyMessage: tr('No hostel rules yet. Tap + to add one.'),
           separator: false,
           itemBuilder: (context, rule) => AppListCard(
             leading: AppListIcon(icon: Icons.rule_outlined, color: rule.isActive ? Colors.deepPurple : Colors.grey),
@@ -55,17 +56,17 @@ class HostelRulesScreen extends ConsumerWidget {
                   case 'down':
                     await repo.moveDown(rule.id);
                   case 'delete':
-                    final confirmed = await confirmDelete(context, title: 'Delete "${rule.title}"?');
+                    final confirmed = await confirmDelete(context, title: tr('Delete "{0}"?', [rule.title]));
                     if (!confirmed) return;
                     await repo.delete(rule.id);
                 }
                 providers.invalidate(hostelRulesProvider);
               },
               itemBuilder: (context) => [
-                PopupMenuItem(value: 'toggle', child: Text(rule.isActive ? 'Deactivate' : 'Activate')),
-                const PopupMenuItem(value: 'up', child: Text('Move Up')),
-                const PopupMenuItem(value: 'down', child: Text('Move Down')),
-                const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                PopupMenuItem(value: 'toggle', child: Text(rule.isActive ? tr('Deactivate') : tr('Activate'))),
+                PopupMenuItem(value: 'up', child: Text(tr('Move Up'))),
+                PopupMenuItem(value: 'down', child: Text(tr('Move Down'))),
+                PopupMenuItem(value: 'delete', child: Text(tr('Delete'))),
               ],
             ),
           ),

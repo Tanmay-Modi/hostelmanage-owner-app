@@ -11,6 +11,7 @@ import '../../../shared/widgets/status_chip.dart';
 import 'bed_bulk_create_form_screen.dart';
 import 'bed_create_form_screen.dart';
 import 'bed_detail_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class BedsScreen extends ConsumerWidget {
   const BedsScreen({super.key});
@@ -24,12 +25,12 @@ class BedsScreen extends ConsumerWidget {
           children: [
             ListTile(
               leading: const HmIcon('bed'),
-              title: const Text('Add a single bed'),
+              title: Text(tr('Add a single bed')),
               onTap: () => Navigator.pop(ctx, 'single'),
             ),
             ListTile(
               leading: const HmIcon('layers'),
-              title: const Text('Add multiple beds (bulk)'),
+              title: Text(tr('Add multiple beds (bulk)')),
               onTap: () => Navigator.pop(ctx, 'bulk'),
             ),
           ],
@@ -52,7 +53,7 @@ class BedsScreen extends ConsumerWidget {
     final bedsAsync = ref.watch(bedsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Beds')),
+      appBar: AppBar(title: Text(tr('Beds'))),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddMenu(context, ref),
         child: const HmIcon('plus'),
@@ -62,12 +63,12 @@ class BedsScreen extends ConsumerWidget {
         child: AsyncListView<Bed>(
           asyncValue: bedsAsync,
           emptyIcon: Icons.bed_outlined,
-          emptyMessage: 'No beds found for your property. Tap + to add one.',
+          emptyMessage: tr('No beds found for your property. Tap + to add one.'),
           separator: false,
           itemBuilder: (context, bed) => AppListCard(
             leading: const AppListIcon(icon: Icons.bed_outlined),
-            title: 'Room ${bed.roomNumber} — Bed ${bed.bedCode}',
-            subtitle: '₹${bed.monthlyRent.toStringAsFixed(0)}/mo',
+            title: tr('Room {0} — Bed {1}', [bed.roomNumber, bed.bedCode]),
+            subtitle: tr('{0}/mo', ['₹${bed.monthlyRent.toStringAsFixed(0)}']),
             trailing: StatusChip(label: bed.status ?? '', color: statusColor(bed.status ?? '')),
             onTap: () => Navigator.of(context)
                 .push(HmPageRoute(hideTabBar: true, builder: (_) => BedDetailScreen(bedId: bed.id)))

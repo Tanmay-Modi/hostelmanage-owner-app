@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../shared/ui/ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// What Razorpay needs to send an owner their share of online payments. The
 /// owner gives it once, for all their hostels.
@@ -39,18 +40,18 @@ class PayoutFormData {
       err ??= msg;
     }
 
-    need('holder', _value('holder').length >= 3, 'Enter the account holder name');
+    need('holder', _value('holder').length >= 3, tr('Enter the account holder name'));
     final saved = savedDigits.isNotEmpty && _value('account').isEmpty;
-    need('account', saved || RegExp(r'^\d{9,18}$').hasMatch(_value('account')), 'Account number must be 9–18 digits');
-    need('account_again', _value('account') == _value('account_again'), 'The two account numbers are not the same');
-    need('ifsc', RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$').hasMatch(_value('ifsc').toUpperCase()), 'Enter a valid 11-character IFSC code');
-    need('pan', RegExp(r'^[A-Z]{3}P[A-Z]\d{4}[A-Z]$').hasMatch(_value('pan').toUpperCase()), 'Enter the personal PAN of the owner, like ABCPE1234F');
+    need('account', saved || RegExp(r'^\d{9,18}$').hasMatch(_value('account')), tr('Account number must be 9–18 digits'));
+    need('account_again', _value('account') == _value('account_again'), tr('The two account numbers are not the same'));
+    need('ifsc', RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$').hasMatch(_value('ifsc').toUpperCase()), tr('Enter a valid 11-character IFSC code'));
+    need('pan', RegExp(r'^[A-Z]{3}P[A-Z]\d{4}[A-Z]$').hasMatch(_value('pan').toUpperCase()), tr('Enter the personal PAN of the owner, like ABCPE1234F'));
     if (isRegistered) {
-      need('business_pan', RegExp(r'^[A-Z]{3}[CHFATBJGL][A-Z]\d{4}[A-Z]$').hasMatch(_value('business_pan').toUpperCase()), 'Enter the PAN of the business, not of a person');
-      need('gstin', _value('gstin').length == 15, 'Enter the 15-character GSTIN');
+      need('business_pan', RegExp(r'^[A-Z]{3}[CHFATBJGL][A-Z]\d{4}[A-Z]$').hasMatch(_value('business_pan').toUpperCase()), tr('Enter the PAN of the business, not of a person'));
+      need('gstin', _value('gstin').length == 15, tr('Enter the 15-character GSTIN'));
     }
-    need('email', RegExp(r'^\S+@\S+\.\S+$').hasMatch(_value('email')), 'Enter a valid email address');
-    need('agree', agree, 'Please tick the box to go on');
+    need('email', RegExp(r'^\S+@\S+\.\S+$').hasMatch(_value('email')), tr('Enter a valid email address'));
+    need('agree', agree, tr('Please tick the box to go on'));
     return err;
   }
 
@@ -81,7 +82,7 @@ class PayoutFormFields extends StatelessWidget {
   Future<void> _pickType(BuildContext context) async {
     final type = await showHmSheet<String>(
       context,
-      title: 'Type of business',
+      title: tr('Type of business'),
       builder: (ctx) => HmList(inSheet: true, children: [
         for (final t in businessTypes.entries) HmListItem(title: t.value, onTap: () => Navigator.of(ctx).pop(t.key)),
       ]),
@@ -111,23 +112,23 @@ class PayoutFormFields extends StatelessWidget {
         );
     final saved = data.savedDigits;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      FormSection(label: 'Bank account', children: [
-        field('holder', 'Account holder name', hint: 'As in the bank'),
-        field('account', 'Account number', hint: saved.isEmpty ? null : 'Empty: the saved one, ending in $saved', max: 18, keyboard: TextInputType.number),
-        field('account_again', 'Account number again', max: 18, keyboard: TextInputType.number),
-        field('ifsc', 'IFSC', hint: 'HDFC0001234', max: 11, code: true),
+      FormSection(label: tr('Bank account'), children: [
+        field('holder', tr('Account holder name'), hint: tr('As in the bank')),
+        field('account', tr('Account number'), hint: saved.isEmpty ? null : tr('Empty: the saved one, ending in {0}', [saved]), max: 18, keyboard: TextInputType.number),
+        field('account_again', tr('Account number again'), max: 18, keyboard: TextInputType.number),
+        field('ifsc', tr('IFSC'), hint: 'HDFC0001234', max: 11, code: true),
       ]),
-      FormSection(label: 'Details for Razorpay', children: [
-        HmSelectField(label: 'Type of business', value: businessTypes[data.businessType], error: data.bad.contains('business_type'), onTap: () => _pickType(context)),
-        field('pan', "Owner's PAN", hint: 'ABCPE1234F', max: 10, code: true),
+      FormSection(label: tr('Details for Razorpay'), children: [
+        HmSelectField(label: tr('Type of business'), value: businessTypes[data.businessType], error: data.bad.contains('business_type'), onTap: () => _pickType(context)),
+        field('pan', tr('Owner\'s PAN'), hint: 'ABCPE1234F', max: 10, code: true),
         if (data.isRegistered) ...[
-          field('business_pan', 'PAN of the business', max: 10, code: true),
-          field('gstin', 'GSTIN', max: 15, code: true),
+          field('business_pan', tr('PAN of the business'), max: 10, code: true),
+          field('gstin', tr('GSTIN'), max: 15, code: true),
         ],
-        field('legal_name', 'Legal name', hint: 'As on the PAN or registration'),
-        field('contact_name', 'Full name of the owner', hint: 'As on the PAN'),
-        field('email', 'Email', hint: data.onlyThisHostel ? 'Not the one of your main account' : 'For messages about your payouts', max: 180, keyboard: TextInputType.emailAddress),
-        field('phone', 'Mobile number', hint: '10 digits', max: 15, keyboard: TextInputType.phone),
+        field('legal_name', tr('Legal name'), hint: tr('As on the PAN or registration')),
+        field('contact_name', tr('Full name of the owner'), hint: tr('As on the PAN')),
+        field('email', tr('Email'), hint: data.onlyThisHostel ? tr('Not the one of your main account') : tr('For messages about your payouts'), max: 180, keyboard: TextInputType.emailAddress),
+        field('phone', tr('Mobile number'), hint: tr('10 digits'), max: 15, keyboard: TextInputType.phone),
       ]),
       const SizedBox(height: 10),
       HmList(children: [
@@ -139,7 +140,7 @@ class PayoutFormFields extends StatelessWidget {
             onChanged();
           },
           child: Text(
-            "These details may be sent to Razorpay to check them, and I accept Razorpay's terms for receiving payments. We don't keep the PAN.",
+            tr('These details may be sent to Razorpay to check them, and I accept Razorpay\'s terms for receiving payments. We don\'t keep the PAN.'),
             style: hmText(13.5, color: data.bad.contains('agree') ? context.c.danger : context.c.text2),
           ),
         ),

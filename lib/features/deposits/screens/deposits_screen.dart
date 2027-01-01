@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'record_deposit_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class DepositsScreen extends ConsumerWidget {
   const DepositsScreen({super.key});
@@ -19,7 +20,7 @@ class DepositsScreen extends ConsumerWidget {
     final depositsAsync = ref.watch(depositsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Deposits')),
+      appBar: AppBar(title: Text(tr('Deposits'))),
       floatingActionButton: FloatingActionButton(
         onPressed: () => Navigator.of(context)
             .push(HmPageRoute(hideTabBar: true, builder: (_) => const RecordDepositScreen()))
@@ -32,12 +33,12 @@ class DepositsScreen extends ConsumerWidget {
           asyncValue: depositsAsync,
           onLoadMore: () => ref.read(depositsProvider.notifier).loadMore(),
           emptyIcon: Icons.savings_outlined,
-          emptyMessage: 'No deposits recorded yet. Tap + to add one.',
+          emptyMessage: tr('No deposits recorded yet. Tap + to add one.'),
           separator: false,
           itemBuilder: (context, deposit) => AppListCard(
             leading: const AppListIcon(icon: Icons.savings_outlined),
             title: deposit.tenantName,
-            subtitle: 'Collected ${dstr(deposit.collectedOn)} · ${methodLabel(deposit.paymentMethod)}${(deposit.refundableAmount ?? 0) > 0 ? ' · ${inr(deposit.refundableAmount!)} held' : ''}',
+            subtitle: tr('Collected {0} · {1}{2}', [dstr(deposit.collectedOn), methodLabel(deposit.paymentMethod), (deposit.refundableAmount ?? 0) > 0 ? tr(' · {0} held', [inr(deposit.refundableAmount!)]) : '']),
             onTap: () => _open(context, deposit),
             trailing: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -62,22 +63,22 @@ class DepositsScreen extends ConsumerWidget {
       title: d.tenantName,
       builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         KvList([
-          ('Deposit', inr(d.amount)),
-          ('Collected', dstr(d.collectedOn, year: true)),
-          ('Still held', inr(held)),
+          (tr('Deposit'), inr(d.amount)),
+          (tr('Collected'), dstr(d.collectedOn, year: true)),
+          (tr('Still held'), inr(held)),
         ]),
         const SizedBox(height: 16),
         if (held > 0)
-          HmButton(label: 'Record refund', block: true, onTap: () => Navigator.of(ctx).pop(true))
+          HmButton(label: tr('Record refund'), block: true, onTap: () => Navigator.of(ctx).pop(true))
         else
-          HmButton(label: 'Close', kind: BtnKind.ghost, block: true, onTap: () => Navigator.of(ctx).pop()),
+          HmButton(label: tr('Close'), kind: BtnKind.ghost, block: true, onTap: () => Navigator.of(ctx).pop()),
       ]),
     );
     if (wants != true || !context.mounted) return;
     final back = await askMoneyBack(
       context,
-      title: 'Refund deposit',
-      message: 'Money you gave back to ${d.tenantName}. For a tenant who leaves, use “Check out tenant”: it also pays the open bills.',
+      title: tr('Refund deposit'),
+      message: tr('Money you gave back to {0}. For a tenant who leaves, use “Check out tenant”: it also pays the open bills.', [d.tenantName]),
       amount: held,
       fixed: false,
       askDate: true,
@@ -86,7 +87,7 @@ class DepositsScreen extends ConsumerWidget {
     await runGuarded(
       context,
       () => providers.read(depositRepositoryProvider).refund(d.id, amount: back.amount, paymentMethod: back.method, refundedOn: back.date, transactionId: back.reference),
-      success: 'Refund recorded',
+      success: tr('Refund recorded'),
     );
     providers.invalidate(depositsProvider);
   }

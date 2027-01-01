@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/ui/ui.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../core/l10n/l10n.dart';
 
 class BookVisitFormScreen extends ConsumerStatefulWidget {
   const BookVisitFormScreen({super.key});
@@ -53,12 +54,12 @@ class _BookVisitFormScreenState extends ConsumerState<BookVisitFormScreen> {
   @override
   Widget build(BuildContext context) {
     return AppFormScaffold(
-      title: 'Schedule Visit',
-      saveLabel: 'Schedule',
+      title: tr('Schedule Visit'),
+      saveLabel: tr('Schedule'),
       isSaving: _saving,
       onSave: _save,
       children: [
-        TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'Visitor name')),
+        TextField(controller: _nameController, decoration: InputDecoration(labelText: tr('Visitor name'))),
         formFieldGap,
         HmPhoneField(
           controller: _phoneController,
@@ -69,14 +70,14 @@ class _BookVisitFormScreenState extends ConsumerState<BookVisitFormScreen> {
         TextField(
           controller: _dateController,
           readOnly: true,
-          decoration: const InputDecoration(labelText: 'Visit date'),
+          decoration: InputDecoration(labelText: tr('Visit date')),
           onTap: () async {
             final picked = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime.now(), lastDate: DateTime(2100));
             if (picked != null) _dateController.text = picked.toIso8601String().split('T').first;
           },
         ),
         formFieldGap,
-        TextField(controller: _timeController, decoration: const InputDecoration(labelText: 'Visit time (HH:mm)')),
+        TextField(controller: _timeController, decoration: InputDecoration(labelText: tr('Visit time (HH:mm)'))),
       ],
     );
   }

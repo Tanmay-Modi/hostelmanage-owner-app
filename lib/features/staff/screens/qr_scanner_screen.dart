@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/repositories/gate_pass_scan_source.dart';
 import 'gate_pass_scan_result_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Scans a tenant's gate-pass QR code and hands off to
 /// [GatePassScanResultScreen], which actually validates it against the
@@ -62,7 +63,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scan Gate Pass'),
+        title: Text(tr('Scan Gate Pass')),
         actions: [
           IconButton(
             icon: ValueListenableBuilder(
@@ -93,7 +94,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             left: 0,
             right: 0,
             child: Text(
-              'Point the camera at the tenant\'s gate pass QR code',
+              tr('Point the camera at the tenant\'s gate pass QR code'),
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white, shadows: [Shadow(blurRadius: 4, color: Colors.black)]),
             ),

@@ -12,6 +12,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'book_visit_form_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class BookVisitsScreen extends ConsumerStatefulWidget {
   const BookVisitsScreen({super.key});
@@ -46,9 +47,9 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
   Future<void> _confirmReject(VisitBooking visit) async {
     final confirmed = await confirmDelete(
       context,
-      title: 'Reject this visit booking?',
-      message: '${visit.visitorName}\'s visit request will be rejected.',
-      confirmLabel: 'Reject',
+      title: tr('Reject this visit booking?'),
+      message: tr('{0}\'s visit request will be rejected.', [visit.visitorName]),
+      confirmLabel: tr('Reject'),
     );
     if (!confirmed) return;
     await _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).reject(visit.id));
@@ -59,14 +60,14 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
     final visitsAsync = ref.watch(bookVisitsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Visit Bookings')),
+      appBar: AppBar(title: Text(tr('Visit Bookings'))),
       floatingActionButton: FloatingActionButton(onPressed: _openForm, child: const HmIcon('plus')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(bookVisitsProvider.future),
         child: AsyncListView<VisitBooking>(
           asyncValue: visitsAsync,
           emptyIcon: Icons.event_outlined,
-          emptyMessage: 'No visits scheduled yet. Tap + to schedule one.',
+          emptyMessage: tr('No visits scheduled yet. Tap + to schedule one.'),
           separator: false,
           itemBuilder: (context, visit) {
             final isBusy = _busyId == visit.id;
@@ -97,7 +98,7 @@ class _BookVisitsScreenState extends ConsumerState<BookVisitsScreen> {
       case 'approved':
         return TextButton(
           onPressed: () => _runAction(visit.id, () => ref.read(visitBookingRepositoryProvider).complete(visit.id)),
-          child: const Text('Mark Completed'),
+          child: Text(tr('Mark Completed')),
         );
       default:
         return StatusChip(label: visit.status, color: statusColor(visit.status));

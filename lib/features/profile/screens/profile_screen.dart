@@ -6,6 +6,7 @@ import '../../../shared/ui/ui.dart';
 import '../../more/screens/more_screen.dart' show confirmSignOut;
 import 'edit_profile_screen.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Owner profile — built from the prototype's tenant-profile header,
 /// KV cards and list components (the prototype has no owner profile screen).
@@ -18,7 +19,7 @@ class ProfileScreen extends ConsumerWidget {
     final async = ref.watch(ownerProfileProvider);
     final p = async.valueOrNull;
     return HmScreen(
-      title: 'Profile',
+      title: tr('Profile'),
       large: false,
       hideTabBar: true,
       onRefresh: () async {
@@ -29,13 +30,13 @@ class ProfileScreen extends ConsumerWidget {
         if (p != null)
           HmIconButton(
             icon: 'edit',
-            semanticLabel: 'Edit profile',
+            semanticLabel: tr('Edit profile'),
             onTap: () async {
               final providers = context.providers;
               final saved = await hmPush<bool>(context, EditProfileScreen(profile: p), form: true);
               if (saved == true) {
                 providers.invalidate(ownerProfileProvider);
-                if (context.mounted) showToast(context, 'Profile updated');
+                if (context.mounted) showToast(context, tr('Profile updated'));
               }
             },
           ),
@@ -59,17 +60,17 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               Text(p.name, textAlign: TextAlign.center, style: T.largeTitle(context, size: 26)),
               const SizedBox(height: 2),
-              Text('Owner${p.property != null ? ' · ${p.property!.name}' : ''}', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+              Text(tr('Owner{0}', [p.property != null ? ' · ${p.property!.name}' : '']), textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
             ]),
           ),
           const SizedBox(height: 20),
           HmCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Contact', style: hmText(15, w: 700, color: c.text)),
+              Text(tr('Contact'), style: hmText(15, w: 700, color: c.text)),
               const SizedBox(height: 8),
               KvList([
-                ('Email', p.email.isEmpty ? '—' : p.email),
-                ('Mobile', (p.phone ?? '').isEmpty ? '—' : fmtPhone(p.phone!)),
+                (tr('Email'), p.email.isEmpty ? '—' : p.email),
+                (tr('Mobile'), (p.phone ?? '').isEmpty ? '—' : fmtPhone(p.phone!)),
               ]),
             ]),
           ),
@@ -84,16 +85,16 @@ class ProfileScreen extends ConsumerWidget {
                 ]),
                 const SizedBox(height: 8),
                 KvList([
-                  if ((p.property!.address ?? '').isNotEmpty) ('Address', p.property!.address),
-                  if ((p.property!.city ?? '').isNotEmpty) ('City', p.property!.city),
-                  if ((p.property!.state ?? '').isNotEmpty) ('State', p.property!.state),
-                  if ((p.property!.pincode ?? '').isNotEmpty) ('PIN code', p.property!.pincode),
+                  if ((p.property!.address ?? '').isNotEmpty) (tr('Address'), p.property!.address),
+                  if ((p.property!.city ?? '').isNotEmpty) (tr('City'), p.property!.city),
+                  if ((p.property!.state ?? '').isNotEmpty) (tr('State'), p.property!.state),
+                  if ((p.property!.pincode ?? '').isNotEmpty) (tr('PIN code'), p.property!.pincode),
                 ]),
               ]),
             ),
           ],
           const SizedBox(height: 20),
-          HmButton(label: 'Sign out', icon: 'logout', kind: BtnKind.danger, block: true, onTap: () => confirmSignOut(context, ref)),
+          HmButton(label: tr('Sign out'), icon: 'logout', kind: BtnKind.danger, block: true, onTap: () => confirmSignOut(context, ref)),
         ],
       ],
     );

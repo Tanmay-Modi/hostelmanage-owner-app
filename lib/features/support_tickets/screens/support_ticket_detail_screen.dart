@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
 final _supportTicketDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(supportTicketRepositoryProvider).get(id);
@@ -53,7 +54,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
     final ticketAsync = ref.watch(_supportTicketDetailProvider(widget.ticketId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Support Ticket')),
+      appBar: AppBar(title: Text(tr('Support Ticket'))),
       body: ticketAsync.when(
         data: (ticket) {
           return Column(
@@ -72,7 +73,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
                     const SizedBox(height: 8),
                     if (ticket.description != null) Text(ticket.description!),
                     const SizedBox(height: 20),
-                    Text('Replies', style: Theme.of(context).textTheme.titleMedium),
+                    Text(tr('Replies'), style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     ...ticket.replies.map((r) => Align(
                           alignment: r.fromSuperAdmin ? Alignment.centerLeft : Alignment.centerRight,
@@ -104,7 +105,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
                       Expanded(
                         child: TextField(
                           controller: _replyController,
-                          decoration: const InputDecoration(hintText: 'Write a reply...'),
+                          decoration: InputDecoration(hintText: tr('Write a reply...')),
                         ),
                       ),
                       IconButton(icon: const HmIcon('send'), onPressed: _busy ? null : _sendReply),
@@ -116,7 +117,7 @@ class _SupportTicketDetailScreenState extends ConsumerState<SupportTicketDetailS
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load ticket.'))),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, tr('Could not load ticket.')))),
       ),
     );
   }

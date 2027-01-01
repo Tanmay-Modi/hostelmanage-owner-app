@@ -8,8 +8,9 @@ import '../../../data/models/room.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 import '../../../shared/utils/iterable_extensions.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
-const acMeterStatuses = {'pending': 'Pending', 'billed': 'Billed', 'paid': 'Paid'};
+Map<String, String> get acMeterStatuses => {'pending': tr('Pending'), 'billed': tr('Billed'), 'paid': tr('Paid')};
 
 class AcMeterFormScreen extends ConsumerStatefulWidget {
   const AcMeterFormScreen({super.key, this.existing});
@@ -78,37 +79,37 @@ class _AcMeterFormScreenState extends ConsumerState<AcMeterFormScreen> {
 
     return roomsAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (err, _) => Scaffold(body: Center(child: Text(friendlyErrorMessage(err, 'Could not load rooms.')))),
+      error: (err, _) => Scaffold(body: Center(child: Text(friendlyErrorMessage(err, tr('Could not load rooms.'))))),
       data: (rooms) {
         _selectedRoom ??= rooms.where((r) => r.id == widget.existing?.roomId).firstOrNullSafe() ?? (rooms.isNotEmpty ? rooms.first : null);
 
         return AppFormScaffold(
-          title: widget.existing == null ? 'Add Meter Reading' : 'Edit Meter Reading',
+          title: widget.existing == null ? tr('Add Meter Reading') : tr('Edit Meter Reading'),
           isSaving: _saving,
           onSave: _save,
           error: _error,
           children: [
-            TextField(controller: _codeController, decoration: const InputDecoration(labelText: 'Meter code')),
+            TextField(controller: _codeController, decoration: InputDecoration(labelText: tr('Meter code'))),
             formFieldGap,
             DropdownButtonFormField<Room>(
               initialValue: _selectedRoom,
-              decoration: const InputDecoration(labelText: 'Room (must be an AC room)'),
-              items: rooms.map((r) => DropdownMenuItem(value: r, child: Text('Room ${r.roomNumber}'))).toList(),
+              decoration: InputDecoration(labelText: tr('Room (must be an AC room)')),
+              items: rooms.map((r) => DropdownMenuItem(value: r, child: Text(tr('Room {0}', [r.roomNumber])))).toList(),
               onChanged: (v) => setState(() => _selectedRoom = v),
             ),
             formFieldGap,
-            TextField(controller: _prevController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Previous reading')),
+            TextField(controller: _prevController, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('Previous reading'))),
             formFieldGap,
-            TextField(controller: _currController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Current reading')),
+            TextField(controller: _currController, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('Current reading'))),
             formFieldGap,
-            TextField(controller: _rateController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rate per unit (₹)')),
+            TextField(controller: _rateController, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('Rate per unit (₹)'))),
             formFieldGap,
-            TextField(controller: _dateController, decoration: const InputDecoration(labelText: 'Reading date')),
+            TextField(controller: _dateController, decoration: InputDecoration(labelText: tr('Reading date'))),
             if (widget.existing != null) ...[
               formFieldGap,
               DropdownButtonFormField<String>(
                 initialValue: _status,
-                decoration: const InputDecoration(labelText: 'Status'),
+                decoration: InputDecoration(labelText: tr('Status')),
                 items: acMeterStatuses.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
                 onChanged: (v) => setState(() => _status = v ?? _status),
               ),

@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/hostel_rule.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../core/l10n/l10n.dart';
 
 class HostelRuleFormScreen extends ConsumerStatefulWidget {
   const HostelRuleFormScreen({super.key, this.rule});
@@ -42,13 +43,13 @@ class _HostelRuleFormScreenState extends ConsumerState<HostelRuleFormScreen> {
   @override
   Widget build(BuildContext context) {
     return AppFormScaffold(
-      title: widget.rule == null ? 'Add Rule' : 'Edit Rule',
+      title: widget.rule == null ? tr('Add Rule') : tr('Edit Rule'),
       isSaving: _saving,
       onSave: _save,
       children: [
-        TextField(controller: _titleController, decoration: const InputDecoration(labelText: 'Title')),
+        TextField(controller: _titleController, decoration: InputDecoration(labelText: tr('Title'))),
         formFieldGap,
-        TextField(controller: _descController, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+        TextField(controller: _descController, maxLines: 4, decoration: InputDecoration(labelText: tr('Description'))),
       ],
     );
   }

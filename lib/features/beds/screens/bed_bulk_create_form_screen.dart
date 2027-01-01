@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/room.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
 class BedBulkCreateFormScreen extends ConsumerStatefulWidget {
   const BedBulkCreateFormScreen({super.key});
@@ -44,25 +45,25 @@ class _BedBulkCreateFormScreenState extends ConsumerState<BedBulkCreateFormScree
 
     return roomsAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (err, _) => Scaffold(body: Center(child: Text(friendlyErrorMessage(err, 'Could not load rooms.')))),
+      error: (err, _) => Scaffold(body: Center(child: Text(friendlyErrorMessage(err, tr('Could not load rooms.'))))),
       data: (rooms) {
         _selectedRoom ??= rooms.isNotEmpty ? rooms.first : null;
 
         return AppFormScaffold(
-          title: 'Bulk Add Beds',
+          title: tr('Bulk Add Beds'),
           isSaving: _saving,
           onSave: _save,
           children: [
             DropdownButtonFormField<Room>(
               initialValue: _selectedRoom,
-              decoration: const InputDecoration(labelText: 'Room'),
-              items: rooms.map((r) => DropdownMenuItem(value: r, child: Text('Room ${r.roomNumber}'))).toList(),
+              decoration: InputDecoration(labelText: tr('Room')),
+              items: rooms.map((r) => DropdownMenuItem(value: r, child: Text(tr('Room {0}', [r.roomNumber])))).toList(),
               onChanged: (v) => setState(() => _selectedRoom = v),
             ),
             formFieldGap,
-            TextField(controller: _prefixController, decoration: const InputDecoration(labelText: 'Bed code prefix (e.g. Room1-)')),
+            TextField(controller: _prefixController, decoration: InputDecoration(labelText: tr('Bed code prefix (e.g. Room1-)'))),
             formFieldGap,
-            TextField(controller: _countController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'How many beds?')),
+            TextField(controller: _countController, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('How many beds?'))),
           ],
         );
       },

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import 'hm_core.dart';
 import 'hm_widgets.dart';
+import '../../core/l10n/l10n.dart';
 
 // ─── Bottom sheet ──────────────────────────────────────────────────────────
 /// `openSheet()` — scrim fades (300ms ease), sheet slides up (380ms spring),
@@ -26,7 +27,7 @@ class _HmSheetRoute<T> extends PopupRoute<T> {
   @override
   bool get barrierDismissible => true;
   @override
-  String? get barrierLabel => 'Close';
+  String? get barrierLabel => tr('Close');
   @override
   Duration get transitionDuration => AppDurations.sheet;
   @override
@@ -93,7 +94,7 @@ class _SheetFrameState extends State<_SheetFrame> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Row(children: [
               Expanded(child: Text(route.title!, style: hmText(19, w: 700, ls: -.015, color: c.text))),
-              HmIconButton(icon: 'x', size: 34, iconSize: 18, sw: 2.2, filled: true, onTap: () => Navigator.of(context).pop(), semanticLabel: 'Close'),
+              HmIconButton(icon: 'x', size: 34, iconSize: 18, sw: 2.2, filled: true, onTap: () => Navigator.of(context).pop(), semanticLabel: tr('Close')),
             ]),
           ),
       ]),
@@ -154,8 +155,8 @@ Future<bool> confirmDialog(
   BuildContext context, {
   required String title,
   required String message,
-  String ok = 'Confirm',
-  String cancel = 'Cancel',
+  String? ok,
+  String? cancel,
   Tone tone = Tone.red,
   String icon = 'alert',
   bool danger = true,
@@ -168,9 +169,9 @@ Future<bool> confirmDialog(
         Padding(padding: const EdgeInsets.fromLTRB(0, 10, 0, 6), child: Text(title, textAlign: TextAlign.center, style: hmText(18, w: 700, color: c.text))),
         Padding(padding: const EdgeInsets.only(bottom: 18), child: Text(message, textAlign: TextAlign.center, style: hmText(14.5, color: c.text2, height: 1.45))),
         Row(children: [
-          Expanded(child: HmButton(label: cancel, kind: BtnKind.ghost, size: BtnSize.md, block: true, onTap: () => Navigator.of(ctx).pop(false))),
+          Expanded(child: HmButton(label: cancel ?? tr('Cancel'), kind: BtnKind.ghost, size: BtnSize.md, block: true, onTap: () => Navigator.of(ctx).pop(false))),
           const SizedBox(width: 10),
-          Expanded(child: HmButton(label: ok, kind: danger ? BtnKind.dangerSolid : BtnKind.primary, size: BtnSize.md, block: true, onTap: () => Navigator.of(ctx).pop(true))),
+          Expanded(child: HmButton(label: ok ?? tr('Confirm'), kind: danger ? BtnKind.dangerSolid : BtnKind.primary, size: BtnSize.md, block: true, onTap: () => Navigator.of(ctx).pop(true))),
         ]),
       ]);
     },
@@ -186,7 +187,7 @@ class _HmDialogRoute extends PopupRoute<bool> {
   @override
   bool get barrierDismissible => true;
   @override
-  String? get barrierLabel => 'Cancel';
+  String? get barrierLabel => tr('Cancel');
   @override
   Duration get transitionDuration => AppDurations.dialog;
 
@@ -343,7 +344,7 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
       child: Semantics(
         liveRegion: true,
         button: true,
-        hint: 'Tap to dismiss',
+        hint: tr('Tap to dismiss'),
         child: GestureDetector(
         onTap: _dismiss,
         behavior: HitTestBehavior.opaque,
@@ -371,7 +372,7 @@ Future<void> showSuccessSheet(
   BuildContext context, {
   required String title,
   required String message,
-  String primary = 'Done',
+  String? primary,
   VoidCallback? onPrimary,
   String? secondary,
   VoidCallback? onSecondary,
@@ -385,7 +386,7 @@ Future<void> showSuccessSheet(
         Padding(padding: const EdgeInsets.fromLTRB(0, 14, 0, 6), child: Text(title, textAlign: TextAlign.center, style: hmText(21, w: 700, ls: -.02, color: c.text))),
         ConstrainedBox(constraints: const BoxConstraints(maxWidth: 290), child: Text(message, textAlign: TextAlign.center, style: hmText(15, color: c.text2, height: 1.45))),
         const SizedBox(height: 20),
-        HmButton(label: primary, block: true, onTap: () {
+        HmButton(label: primary ?? tr('Done'), block: true, onTap: () {
           Navigator.of(ctx).pop();
           onPrimary?.call();
         }),

@@ -12,6 +12,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'ac_meter_form_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class AcMetersScreen extends ConsumerWidget {
   const AcMetersScreen({super.key});
@@ -38,7 +39,7 @@ class AcMetersScreen extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, AcMeter meter) async {
-    final confirmed = await confirmDelete(context, title: 'Delete this meter reading?');
+    final confirmed = await confirmDelete(context, title: tr('Delete this meter reading?'));
     if (confirmed && context.mounted) await _change(context, (meters) => meters.delete(meter.id));
   }
 
@@ -47,7 +48,7 @@ class AcMetersScreen extends ConsumerWidget {
     final metersAsync = ref.watch(acMetersProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('AC Meters')),
+      appBar: AppBar(title: Text(tr('AC Meters'))),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(context, ref),
         child: const HmIcon('plus'),
@@ -57,12 +58,12 @@ class AcMetersScreen extends ConsumerWidget {
         child: AsyncListView<AcMeter>(
           asyncValue: metersAsync,
           emptyIcon: Icons.ac_unit_outlined,
-          emptyMessage: 'No AC meter readings yet. Tap + to add one.',
+          emptyMessage: tr('No AC meter readings yet. Tap + to add one.'),
           separator: false,
           itemBuilder: (context, meter) => AppListCard(
             leading: const AppListIcon(icon: Icons.ac_unit_outlined),
-            title: '${meter.meterCode} — Room ${meter.roomNumber}',
-            subtitle: '${meter.unitsConsumed.toStringAsFixed(1)} units · ${meter.readingDate}',
+            title: tr('{0} — Room {1}', [meter.meterCode, meter.roomNumber]),
+            subtitle: tr('{0} units · {1}', [meter.unitsConsumed.toStringAsFixed(1), meter.readingDate]),
             onTap: () => _openForm(context, ref, existing: meter),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -82,8 +83,8 @@ class AcMetersScreen extends ConsumerWidget {
                     if (action == 'delete') _delete(context, meter);
                   },
                   itemBuilder: (context) => [
-                    if (meter.status != 'paid') const PopupMenuItem(value: 'pay', child: Text('Mark as Paid')),
-                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    if (meter.status != 'paid') PopupMenuItem(value: 'pay', child: Text(tr('Mark as Paid'))),
+                    PopupMenuItem(value: 'delete', child: Text(tr('Delete'))),
                   ],
                 ),
               ],

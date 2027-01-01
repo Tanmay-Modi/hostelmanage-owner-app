@@ -9,6 +9,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/auth_ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Prototype `SCREENS.otp`.
 class OtpVerifyScreen extends ConsumerStatefulWidget {
@@ -34,7 +35,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
   int _shake = 0;
 
   bool get _wa => widget.channel == 'whatsapp';
-  String get _via => _wa ? 'WhatsApp' : 'SMS';
+  String get _via => _wa ? tr('WhatsApp') : tr('SMS');
 
   @override
   void initState() {
@@ -135,7 +136,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
       setState(() {
         _loading = false;
         _state = _OtpState.error;
-        _error = wrongCode ? 'That code is wrong or has expired. Check the message, or ask for a new code.' : friendlyError(e);
+        _error = wrongCode ? tr('That code is wrong or has expired. Check the message, or ask for a new code.') : friendlyError(e);
         _shake++;
         for (final c in _controllers) {
           c.clear();
@@ -149,7 +150,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
     final ok = await runGuarded(context, () => ref.read(otpAuthRepositoryProvider).requestOtp(widget.phone, channel: widget.channel));
     if (!ok || !mounted) return;
     setState(_startTimer);
-    showToast(context, 'New code sent on $_via', kind: ToastKind.info);
+    showToast(context, tr('New code sent on {0}', [_via]), kind: ToastKind.info);
   }
 
   String get _displayPhone {
@@ -164,13 +165,13 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
     final ok = _state == _OtpState.ok;
     return AuthPage(children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        HmIconButton(icon: 'left', iconSize: 22, sw: 2, filled: true, semanticLabel: 'Back', onTap: () => Navigator.of(context).maybePop()),
+        HmIconButton(icon: 'left', iconSize: 22, sw: 2, filled: true, semanticLabel: tr('Back'), onTap: () => Navigator.of(context).maybePop()),
         HmBadge(_via, tone: _wa ? Tone.green : Tone.blue, icon: _wa ? 'chat' : 'sms'),
       ]),
-      const AuthTitle('Enter the code', top: 28),
+      AuthTitle(tr('Enter the code'), top: 28),
       AuthLead(
         child: Text.rich(TextSpan(children: [
-          TextSpan(text: 'We sent a 6-digit code on $_via to '),
+          TextSpan(text: tr('We sent a 6-digit code on {0} to ', [_via])),
           TextSpan(text: _displayPhone, style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
           const TextSpan(text: '. '),
           WidgetSpan(
@@ -178,7 +179,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
             baseline: TextBaseline.alphabetic,
             child: GestureDetector(
               onTap: () => Navigator.of(context).maybePop(),
-              child: Text('Change number', style: hmText(15.5, w: 600, color: c.primary)),
+              child: Text(tr('Change number'), style: hmText(15.5, w: 600, color: c.primary)),
             ),
           ),
         ])),
@@ -187,7 +188,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
       Shake(
         trigger: _shake,
         child: Semantics(
-          label: 'One-time code',
+          label: tr('One-time code'),
           child: Row(children: [
             for (var i = 0; i < 6; i++) ...[
               if (i > 0) const SizedBox(width: 8),
@@ -201,30 +202,30 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         _countdown > 0
             ? Text.rich(TextSpan(children: [
-                const TextSpan(text: 'Resend code in '),
+                TextSpan(text: tr('Resend code in ')),
                 TextSpan(text: '0:${_countdown.toString().padLeft(2, '0')}', style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
               ]), style: T.small(context, color: c.text2))
-            : Text('Didn’t get it?', style: T.small(context, color: c.text2)),
+            : Text(tr('Didn’t get it?'), style: T.small(context, color: c.text2)),
         if (_countdown <= 0)
           GestureDetector(
             onTap: _resend,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 36),
-              child: Center(widthFactor: 1, child: Text('Resend code', style: hmText(13, w: 600, color: c.primary))),
+              child: Center(widthFactor: 1, child: Text(tr('Resend code'), style: hmText(13, w: 600, color: c.primary))),
             ),
           ),
       ]),
       const SizedBox(height: 8),
-      Text('No code? Check that this is the number your hostel is registered with. For your safety we don’t say whether a number is registered.', style: T.xs(context, color: c.text2)),
+      Text(tr('No code? Check that this is the number your hostel is registered with. For your safety we don’t say whether a number is registered.'), style: T.xs(context, color: c.text2)),
       const SizedBox(height: 24),
       HmButton(
-        label: ok ? 'Verified' : 'Verify & continue',
+        label: ok ? tr('Verified') : tr('Verify & continue'),
         icon: ok ? 'check' : null,
         iconSw: 2.6,
         kind: ok ? BtnKind.success : BtnKind.primary,
         block: true,
         loading: _loading,
-        loadingLabel: 'Verifying…',
+        loadingLabel: tr('Verifying…'),
         disabled: _otpCode.length < 6 && !ok,
         onTap: ok ? null : _verify,
       ),
@@ -256,7 +257,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
         onChanged: (v) => _onInput(i, v),
         style: hmText(24, w: 700, color: c.text),
         cursorColor: c.primary,
-        decoration: hmBare(InputDecoration(isCollapsed: true, border: InputBorder.none, semanticCounterText: 'Digit ${i + 1}')),
+        decoration: hmBare(InputDecoration(isCollapsed: true, border: InputBorder.none, semanticCounterText: tr('Digit {0}', [i + 1]))),
       ),
     );
   }

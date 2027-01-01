@@ -6,6 +6,7 @@ import '../../../data/models/food_menu_item.dart';
 import '../../../shared/ui/ui.dart';
 import '../../operations/screens/operations_screen.dart' show kMeals, todaysItems;
 import 'food_menu_form_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// `SCREENS.food` — day strip + one card per meal, built from the menu items.
 class FoodMenuScreen extends ConsumerStatefulWidget {
@@ -28,15 +29,15 @@ class _FoodMenuScreenState extends ConsumerState<FoodMenuScreen> {
     final saved = await hmPush<bool>(context, FoodMenuFormScreen(existing: existing), form: true);
     if (saved == true) {
       providers.invalidate(foodMenuProvider);
-      if (mounted) showToast(context, 'Menu updated');
+      if (mounted) showToast(context, tr('Menu updated'));
     }
   }
 
   Future<void> _delete(FoodMenuItem item) async {
     final providers = context.providers;
-    final ok = await confirmDialog(context, title: 'Remove “${item.itemName}”?', message: 'It will no longer show on the tenants’ menu.', ok: 'Remove', icon: 'trash');
+    final ok = await confirmDialog(context, title: tr('Remove “{0}”?', [item.itemName]), message: tr('It will no longer show on the tenants’ menu.'), ok: tr('Remove'), icon: 'trash');
     if (!ok || !mounted) return;
-    final done = await runGuarded(context, () => ref.read(foodMenuRepositoryProvider).delete(item.id), success: 'Removed from menu');
+    final done = await runGuarded(context, () => ref.read(foodMenuRepositoryProvider).delete(item.id), success: tr('Removed from menu'));
     if (done) providers.invalidate(foodMenuProvider);
   }
 
@@ -57,9 +58,9 @@ class _FoodMenuScreenState extends ConsumerState<FoodMenuScreen> {
     } else if (all.isEmpty) {
       content = EmptyCard(
         kind: 'food',
-        title: 'No menu yet',
-        message: 'Add dishes for breakfast, lunch, snacks and dinner. Tenants see them in their app.',
-        action: HmButton(label: 'Add a dish', icon: 'plus', size: BtnSize.sm, onTap: _openForm),
+        title: tr('No menu yet'),
+        message: tr('Add dishes for breakfast, lunch, snacks and dinner. Tenants see them in their app.'),
+        action: HmButton(label: tr('Add a dish'), icon: 'plus', size: BtnSize.sm, onTap: _openForm),
       );
     } else {
       content = Column(children: [
@@ -80,10 +81,10 @@ class _FoodMenuScreenState extends ConsumerState<FoodMenuScreen> {
     }
 
     return HmScreen(
-      title: 'Food & mess',
+      title: tr('Food & mess'),
       hideTabBar: true,
-      subtitle: async.hasValue && all.isNotEmpty ? Text('${plural(all.where((m) => m.status != 'inactive').length, 'dish')}${veg ? ' · Veg' : ''}'.replaceAll('dishs', 'dishes')) : null,
-      right: [HmIconButton(icon: 'plus', iconSize: 24, sw: 2, onTap: _openForm, semanticLabel: 'Add dish')],
+      subtitle: async.hasValue && all.isNotEmpty ? Text('${plural(all.where((m) => m.status != 'inactive').length, 'dish')}${veg ? tr(' · Veg') : ''}'.replaceAll('dishs', 'dishes')) : null,
+      right: [HmIconButton(icon: 'plus', iconSize: 24, sw: 2, onTap: _openForm, semanticLabel: tr('Add dish'))],
       onRefresh: () async {
         ref.invalidate(foodMenuProvider);
         await ref.read(foodMenuProvider.future);
@@ -114,8 +115,8 @@ class _FoodMenuScreenState extends ConsumerState<FoodMenuScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Tenants see this menu in their app', style: hmText(15, w: 600, color: c.text)),
-                  Text('Changes show up as soon as you save them.', style: T.small(context, color: c.text2)),
+                  Text(tr('Tenants see this menu in their app'), style: hmText(15, w: 600, color: c.text)),
+                  Text(tr('Changes show up as soon as you save them.'), style: T.small(context, color: c.text2)),
                 ]),
               ),
             ]),
@@ -146,7 +147,7 @@ class _DayChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(color: on ? c.btnDarkBg : c.card, borderRadius: BorderRadius.circular(18), boxShadow: on ? const [] : c.sh1),
           child: Column(children: [
-            Text(kDays[day.weekday - 1].substring(0, 3), style: hmText(12, w: 600, color: on ? c.btnDarkFg.withValues(alpha: .75) : c.text2)),
+            Text(kShortDays[day.weekday - 1], style: hmText(12, w: 600, color: on ? c.btnDarkFg.withValues(alpha: .75) : c.text2)),
             const SizedBox(height: 2),
             Text('${day.day}', style: hmText(18, w: 800, color: on ? c.btnDarkFg : c.text, tabular: true)),
           ]),
@@ -175,12 +176,12 @@ class _MealCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(meal.$2, style: hmText(15, w: 700, color: c.text)),
-              Text(items.isEmpty ? 'Nothing planned' : plural(items.length, 'item'), style: T.xs(context, color: c.text2)),
+              Text(items.isEmpty ? tr('Nothing planned') : plural(items.length, 'item'), style: T.xs(context, color: c.text2)),
             ]),
           ),
         ]),
         if (items.isEmpty)
-          Padding(padding: const EdgeInsets.only(top: 10), child: Text('No dishes for this day.', style: hmText(14.5, color: c.text3)))
+          Padding(padding: const EdgeInsets.only(top: 10), child: Text(tr('No dishes for this day.'), style: hmText(14.5, color: c.text3)))
         else
           Padding(
             padding: const EdgeInsets.only(top: 6),

@@ -5,6 +5,7 @@ import '../../../shared/ui/ui.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
 enum _Channel { none, smtp2go, smtp }
 
@@ -55,7 +56,7 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
     try {
       if (_channel == _Channel.smtp2go) {
         if (_smtp2goFrom.text.trim().isEmpty) {
-          _error('A valid From address is required to enable SMTP2GO.');
+          _error(tr('A valid From address is required to enable SMTP2GO.'));
           return;
         }
         await ref.read(settingsRepositoryProvider).updateSmtp2Go(
@@ -65,7 +66,7 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
             );
       } else if (_channel == _Channel.smtp) {
         if (_smtpHost.text.trim().isEmpty || _smtpFrom.text.trim().isEmpty) {
-          _error('SMTP host and From address are required to enable custom SMTP.');
+          _error(tr('SMTP host and From address are required to enable custom SMTP.'));
           return;
         }
         await ref.read(settingsRepositoryProvider).updateSmtp(
@@ -85,7 +86,7 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
 
       if (!mounted) return;
       ref.invalidate(hostelSettingsProvider);
-      showToast(context, 'Saved');
+      showToast(context, tr('Saved'));
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -106,7 +107,7 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
     try {
       await ref.read(settingsRepositoryProvider).sendTestEmail(_testEmail.text.trim());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Test email sent to ${_testEmail.text.trim()}.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Test email sent to {0}.', [_testEmail.text.trim()]))));
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -120,7 +121,7 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
     final settingsAsync = ref.watch(hostelSettingsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Email (SMTP)')),
+      appBar: AppBar(title: Text(tr('Email (SMTP)'))),
       body: settingsAsync.when(
         data: (settings) {
           if (!_initialized) {
@@ -143,19 +144,19 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
-                'Only one email channel can be active at a time.',
+              Text(
+                tr('Only one email channel can be active at a time.'),
                 style: TextStyle(color: Colors.grey),
               ),
               const SizedBox(height: 8),
               RadioListTile<_Channel>(
-                title: const Text('Off'),
+                title: Text(tr('Off')),
                 value: _Channel.none,
                 groupValue: _channel,
                 onChanged: (v) => setState(() => _channel = v!),
               ),
               RadioListTile<_Channel>(
-                title: const Text('SMTP2GO (API key)'),
+                title: Text(tr('SMTP2GO (API key)')),
                 value: _Channel.smtp2go,
                 groupValue: _channel,
                 onChanged: (v) => setState(() => _channel = v!),
@@ -168,15 +169,15 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
                       TextFormField(
                         controller: _smtp2goFrom,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(labelText: 'From address'),
+                        decoration: InputDecoration(labelText: tr('From address')),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _smtp2goApiKey,
                         obscureText: true,
                         decoration: InputDecoration(
-                          labelText: 'API key',
-                          hintText: _smtp2goHadApiKey ? 'Leave blank to keep existing' : null,
+                          labelText: tr('API key'),
+                          hintText: _smtp2goHadApiKey ? tr('Leave blank to keep existing') : null,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -185,7 +186,7 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
                 ),
               ],
               RadioListTile<_Channel>(
-                title: const Text('Custom SMTP'),
+                title: Text(tr('Custom SMTP')),
                 value: _Channel.smtp,
                 groupValue: _channel,
                 onChanged: (v) => setState(() => _channel = v!),
@@ -197,44 +198,44 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
                     children: [
                       TextFormField(
                         controller: _smtpHost,
-                        decoration: const InputDecoration(labelText: 'SMTP host'),
+                        decoration: InputDecoration(labelText: tr('SMTP host')),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _smtpPort,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Port'),
+                        decoration: InputDecoration(labelText: tr('Port')),
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         initialValue: _smtpEncryption,
-                        decoration: const InputDecoration(labelText: 'Encryption'),
-                        items: const [
-                          DropdownMenuItem(value: 'tls', child: Text('TLS (STARTTLS)')),
-                          DropdownMenuItem(value: 'ssl', child: Text('SSL')),
-                          DropdownMenuItem(value: 'none', child: Text('None')),
+                        decoration: InputDecoration(labelText: tr('Encryption')),
+                        items: [
+                          DropdownMenuItem(value: 'tls', child: Text(tr('TLS (STARTTLS)'))),
+                          DropdownMenuItem(value: 'ssl', child: Text(tr('SSL'))),
+                          DropdownMenuItem(value: 'none', child: Text(tr('None'))),
                         ],
                         onChanged: (v) => setState(() => _smtpEncryption = v ?? 'tls'),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _smtpUsername,
-                        decoration: const InputDecoration(labelText: 'Username'),
+                        decoration: InputDecoration(labelText: tr('Username')),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _smtpPassword,
                         obscureText: true,
                         decoration: InputDecoration(
-                          labelText: 'Password',
-                          hintText: _smtpHadPassword ? 'Leave blank to keep existing' : null,
+                          labelText: tr('Password'),
+                          hintText: _smtpHadPassword ? tr('Leave blank to keep existing') : null,
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _smtpFrom,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(labelText: 'From address'),
+                        decoration: InputDecoration(labelText: tr('From address')),
                       ),
                       const SizedBox(height: 16),
                     ],
@@ -246,28 +247,28 @@ class _EmailSettingsScreenState extends ConsumerState<EmailSettingsScreen> {
                 onPressed: _saving ? null : _submit,
                 child: _saving
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Save Changes'),
+                    : Text(tr('Save Changes')),
               ),
               const Divider(height: 40),
-              Text('Test email connection', style: Theme.of(context).textTheme.titleMedium),
+              Text(tr('Test email connection'), style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _testEmail,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Send a test email to'),
+                decoration: InputDecoration(labelText: tr('Send a test email to')),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: _sendingTest ? null : _sendTestEmail,
                 child: _sendingTest
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Send Test Email'),
+                    : Text(tr('Send Test Email')),
               ),
             ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load settings.'))),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, tr('Could not load settings.')))),
       ),
     );
   }

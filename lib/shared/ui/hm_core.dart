@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme/app_theme.dart';
 import 'hm_icon_paths.dart';
+import '../../core/l10n/l10n.dart';
 
 /// Outline icon from the prototype's own icon set (`ic(name, size, sw)`):
 /// 24px viewBox, round caps/joins, stroke = currentColor.
@@ -312,9 +313,11 @@ class _ShakeState extends State<Shake> with SingleTickerProviderStateMixin {
 }
 
 // ─── Formatting helpers (prototype's inr / inrS / dfmt / tfmt / ago) ──────
-const kMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const kFullMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const kDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+List<String> get kMonths => [tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'), tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec')];
+List<String> get kFullMonths => [tr('January'), tr('February'), tr('March'), tr('April'), tr('May'), tr('June'), tr('July'), tr('August'), tr('September'), tr('October'), tr('November'), tr('December')];
+List<String> get kDays => [tr('Monday'), tr('Tuesday'), tr('Wednesday'), tr('Thursday'), tr('Friday'), tr('Saturday'), tr('Sunday')];
+
+List<String> get kShortDays => [tr('Mon'), tr('Tue'), tr('Wed'), tr('Thu'), tr('Fri'), tr('Sat'), tr('Sun')];
 
 /// Indian digit grouping: 4,85,000.
 String groupIn(num n) {
@@ -367,7 +370,7 @@ String dfmt(DateTime d, {bool year = false}) => '${d.day} ${kMonths[d.month - 1]
 String tfmt(DateTime d) {
   var h = d.hour;
   final m = d.minute.toString().padLeft(2, '0');
-  final ap = h >= 12 ? 'PM' : 'AM';
+  final ap = h >= 12 ? tr('PM') : tr('AM');
   h = h % 12 == 0 ? 12 : h % 12;
   return '$h:$m $ap';
 }
@@ -376,11 +379,11 @@ String dtfmt(DateTime d) => '${dfmt(d)}, ${tfmt(d)}';
 
 String ago(DateTime d, {DateTime? now}) {
   final s = (now ?? DateTime.now()).difference(d).inSeconds;
-  if (s < 60) return 'Just now';
-  if (s < 3600) return '${s ~/ 60}m ago';
-  if (s < 86400) return '${s ~/ 3600}h ago';
-  if (s < 172800) return 'Yesterday';
-  if (s < 604800) return '${s ~/ 86400}d ago';
+  if (s < 60) return tr('Just now');
+  if (s < 3600) return tr('{0}m ago', [s ~/ 60]);
+  if (s < 86400) return tr('{0}h ago', [s ~/ 3600]);
+  if (s < 172800) return tr('Yesterday');
+  if (s < 604800) return tr('{0}d ago', [s ~/ 86400]);
   return dfmt(d);
 }
 
@@ -389,7 +392,8 @@ String initials(String name) {
   return parts.take(2).map((p) => p[0]).join().toUpperCase();
 }
 
-String plural(int n, String w) => '$n $w${n == 1 ? '' : 's'}';
+/// "1 bed", "3 beds" in the language of the app.
+String plural(int n, String w) => tr(n == 1 ? '{0} $w' : '{0} ${w}s', [n]);
 
 String fmtPhone(String v) {
   final d = v.replaceAll(RegExp(r'\D'), '');

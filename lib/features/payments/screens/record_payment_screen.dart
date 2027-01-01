@@ -9,6 +9,7 @@ import '../../../data/models/payment.dart';
 import '../../../shared/ui/ui.dart';
 import '../payment_math.dart';
 import '../widgets/payment_ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// `A.recordPayment` form (amount > 0, due date required).
 ///
@@ -116,7 +117,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   Future<void> _pickBilling() async {
     final v = await showHmSheet<DateTime>(
       context,
-      title: 'Billing period',
+      title: tr('Billing period'),
       builder: (ctx) => HmList(inSheet: true, inset: 14, children: [
         for (var i = 1; i >= -11; i--)
           Builder(builder: (_) {
@@ -141,7 +142,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     final value = double.tryParse(_amount.text.trim());
     if (value == null || value <= 0) {
       setState(() {
-        _amountErr = 'Enter the amount received';
+        _amountErr = tr('Enter the amount received');
         _shake++;
       });
       return;
@@ -149,7 +150,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     final bill = _openBill(ref.read(paymentsProvider).valueOrNull);
     if (widget.bill != null && value > leftToPay(bill!) + .005) {
       setState(() {
-        _amountErr = 'Only ${inr(leftToPay(bill))} is left to pay on this bill.';
+        _amountErr = tr('Only {0} is left to pay on this bill.', [inr(leftToPay(bill))]);
         _shake++;
       });
       return;
@@ -158,10 +159,10 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       final left = inr(leftToPay(bill));
       final sure = await confirmDialog(
         context,
-        title: 'More than is left to pay',
-        message: 'Only $left is left to pay for $_billingMonth. If you save ${inr(value)}, it becomes a separate payment and the $left stays open.',
-        ok: 'Save',
-        cancel: 'Change',
+        title: tr('More than is left to pay'),
+        message: tr('Only {0} is left to pay for {1}. If you save {2}, it becomes a separate payment and the {3} stays open.', [left, _billingMonth, inr(value), left]),
+        ok: tr('Save'),
+        cancel: tr('Change'),
         tone: Tone.amber,
         danger: false,
       );
@@ -213,10 +214,10 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         final left = (saved['balance_amount'] as num?)?.toDouble() ?? 0;
         fire(showSuccessSheet(
           nav.context,
-          title: !received ? 'Due added' : left > 0 ? 'Part payment recorded' : 'Payment recorded',
+          title: !received ? tr('Due added') : left > 0 ? tr('Part payment recorded') : tr('Payment recorded'),
           message: received
-              ? '${inr(value)} from ${widget.tenantName} via ${methodLabel(_paymentMethod)} for $_billingMonth.${left > 0 ? ' ${inr(left)} is left to pay.' : ''}'
-              : '${inr(value)} is now due from ${widget.tenantName} on ${dstr(_dueDate)}.',
+              ? tr('{0} from {1} via {2} for {3}.{4}', [inr(value), widget.tenantName, methodLabel(_paymentMethod), _billingMonth, left > 0 ? tr(' {0} is left to pay.', [inr(left)]) : ''])
+              : tr('{0} is now due from {1} on {2}.', [inr(value), widget.tenantName, dstr(_dueDate)]),
         ));
       }
     } on ApiException catch (e) {
@@ -252,12 +253,12 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     final smaller = value > 0 && whole != null && value < whole - .005;
     final isCash = _paymentMethod == 'cash';
     return HmScreen(
-      title: 'Record payment',
+      title: tr('Record payment'),
       large: false,
       modal: true,
       hideTabBar: true,
-      backLabel: 'Cancel',
-      sticky: HmButton(label: 'Save payment', block: true, loading: _saving, loadingLabel: 'Saving…', onTap: _saving || loading ? null : _submit),
+      backLabel: tr('Cancel'),
+      sticky: HmButton(label: tr('Save payment'), block: true, loading: _saving, loadingLabel: tr('Saving…'), onTap: _saving || loading ? null : _submit),
       children: [
         const SizedBox(height: 4),
         HmCard(
@@ -268,7 +269,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(widget.tenantName, style: T.liTitle(context), maxLines: 1, overflow: TextOverflow.ellipsis),
-                if (rent != null) Text('Monthly rent ${inr(rent)}', style: T.liSub(context)),
+                if (rent != null) Text(tr('Monthly rent {0}', [inr(rent)]), style: T.liSub(context)),
               ]),
             ),
           ]),
@@ -277,7 +278,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         Shake(
           trigger: _shake,
           child: Column(children: [
-            Text(_markPaidNow ? 'Amount received' : 'Amount due', style: hmText(12, w: 600, color: c.text2)),
+            Text(_markPaidNow ? tr('Amount received') : tr('Amount due'), style: hmText(12, w: 600, color: c.text2)),
             Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Text('₹', style: hmText(28, w: 700, color: c.text2)),
               SizedBox(
@@ -305,14 +306,14 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             ]),
             if (_amountErr != null) FieldError(_amountErr!),
             if (bill != null && isPartPaid(bill))
-              Text('${inr(receivedAmount(bill))} of ${inr(bill.amount)} already received for $_billingMonth', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+              Text(tr('{0} of {1} already received for {2}', [inr(receivedAmount(bill)), inr(bill.amount), _billingMonth]), textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
             if (widget.bill != null && !isPartPaid(widget.bill!))
-              Text('For the $_billingMonth bill of ${inr(widget.bill!.amount)}', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+              Text(tr('For the {0} bill of {1}', [_billingMonth, inr(widget.bill!.amount)]), textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
             if (_markPaidNow && smaller && bill != null)
-              Text('${inr(whole - value)} stays open on the $_billingMonth bill.', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+              Text(tr('{0} stays open on the {1} bill.', [inr(whole - value), _billingMonth]), textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
             if (_markPaidNow && smaller && bill == null && payments.hasValue)
               Text(
-                'There is no open bill for $_billingMonth, so ${inr(value)} is saved as a bill of its own that is fully paid. To keep the rest open, first save the whole rent with “Mark as paid today” switched off, and then record this amount.',
+                tr('There is no open bill for {0}, so {1} is saved as a bill of its own that is fully paid. To keep the rest open, first save the whole rent with “Mark as paid today” switched off, and then record this amount.', [_billingMonth, inr(value)]),
                 textAlign: TextAlign.center,
                 style: T.small(context, color: c.warning),
               ),
@@ -324,33 +325,33 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             for (final v in quick) HmChip(label: inr(v), onTap: () => _choose(_plain(v))),
           ]),
         ],
-        GroupLabel('Payment method', margin: const EdgeInsets.fromLTRB(4, 18, 4, 8)),
+        GroupLabel(tr('Payment method'), margin: const EdgeInsets.fromLTRB(4, 18, 4, 8)),
         Grid(columns: 4, gap: 8, children: [
-          for (final e in kPaymentMethods.entries) _MethodOption(icon: methodIcon(e.key), label: e.value.replaceAll(' transfer', '').replaceAll(' payment', ''), on: _paymentMethod == e.key, onTap: () => setState(() => _paymentMethod = e.key)),
+          for (final e in kPaymentMethods.entries) _MethodOption(icon: methodIcon(e.key), label: shortMethodLabel(e.key), on: _paymentMethod == e.key, onTap: () => setState(() => _paymentMethod = e.key)),
         ]),
-        FormSection(label: 'Details', children: [
+        FormSection(label: tr('Details'), children: [
           if (widget.bill == null) FieldGrid(
-            left: HmSelectField(label: 'Due date', value: dstr(_dueDate, year: true), onTap: _pickDueDate),
-            right: HmSelectField(label: 'For month', value: '${kMonths[_billing.month - 1]} ${_billing.year}', onTap: _pickBilling),
+            left: HmSelectField(label: tr('Due date'), value: dstr(_dueDate, year: true), onTap: _pickDueDate),
+            right: HmSelectField(label: tr('For month'), value: '${kMonths[_billing.month - 1]} ${_billing.year}', onTap: _pickBilling),
           ),
-          HmField(label: isCash ? 'Receipt no.' : 'Reference / UTR', controller: _transactionId, hint: isCash ? 'Optional' : 'e.g. 4182 7790 1123'),
-          HmField(label: 'Notes', controller: _notes, hint: 'Optional', maxLines: 2),
+          HmField(label: isCash ? tr('Receipt no.') : tr('Reference / UTR'), controller: _transactionId, hint: isCash ? tr('Optional') : 'e.g. 4182 7790 1123'),
+          HmField(label: tr('Notes'), controller: _notes, hint: tr('Optional'), maxLines: 2),
         ]),
         const SizedBox(height: 12),
         HmList(children: [
           if (widget.bill == null) ToggleRow(
             icon: 'checkCircle',
             tone: Tone.green,
-            title: 'Mark as paid today',
-            subtitle: _markPaidNow ? 'Recorded as received on ${dfmt(DateTime.now())}' : 'Saved as a pending due',
+            title: tr('Mark as paid today'),
+            subtitle: _markPaidNow ? tr('Recorded as received on {0}', [dfmt(DateTime.now())]) : tr('Saved as a pending due'),
             value: _markPaidNow,
             onChanged: (v) => setState(() => _markPaidNow = v),
           ),
           if (_markPaidNow) ToggleRow(
             icon: 'chat',
             tone: Tone.green,
-            title: 'Send receipt via WhatsApp',
-            subtitle: _notifyWhatsapp ? 'Tenant will get a payment confirmation' : 'No WhatsApp message',
+            title: tr('Send receipt via WhatsApp'),
+            subtitle: _notifyWhatsapp ? tr('Tenant will get a payment confirmation') : tr('No WhatsApp message'),
             value: _notifyWhatsapp,
             onChanged: (v) => setState(() => _notifyWhatsapp = v),
           ),

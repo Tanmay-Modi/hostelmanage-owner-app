@@ -8,8 +8,9 @@ import '../../../data/models/room.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
 import '../../../shared/utils/iterable_extensions.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
-const bedStatuses = {'available': 'Available', 'reserved': 'Reserved', 'maintenance': 'Maintenance'};
+Map<String, String> get bedStatuses => {'available': tr('Available'), 'reserved': tr('Reserved'), 'maintenance': tr('Maintenance')};
 
 class BedEditFormScreen extends ConsumerStatefulWidget {
   const BedEditFormScreen({super.key, required this.bed});
@@ -53,33 +54,33 @@ class _BedEditFormScreenState extends ConsumerState<BedEditFormScreen> {
 
     return roomsAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (err, _) => Scaffold(body: Center(child: Text(friendlyErrorMessage(err, 'Could not load rooms.')))),
+      error: (err, _) => Scaffold(body: Center(child: Text(friendlyErrorMessage(err, tr('Could not load rooms.'))))),
       data: (rooms) {
         _selectedRoom ??= rooms.where((r) => r.id == widget.bed.roomId).firstOrNullSafe() ?? (rooms.isNotEmpty ? rooms.first : null);
 
         return AppFormScaffold(
-          title: 'Edit Bed',
+          title: tr('Edit Bed'),
           isSaving: _saving,
           onSave: _save,
           children: [
             DropdownButtonFormField<Room>(
               initialValue: _selectedRoom,
-              decoration: const InputDecoration(labelText: 'Room'),
-              items: rooms.map((r) => DropdownMenuItem(value: r, child: Text('Room ${r.roomNumber}'))).toList(),
+              decoration: InputDecoration(labelText: tr('Room')),
+              items: rooms.map((r) => DropdownMenuItem(value: r, child: Text(tr('Room {0}', [r.roomNumber])))).toList(),
               onChanged: (v) => setState(() => _selectedRoom = v),
             ),
             formFieldGap,
-            TextField(controller: _codeController, decoration: const InputDecoration(labelText: 'Bed code')),
+            TextField(controller: _codeController, decoration: InputDecoration(labelText: tr('Bed code'))),
             formFieldGap,
             if (widget.bed.status != 'occupied')
               DropdownButtonFormField<String>(
                 initialValue: _status,
-                decoration: const InputDecoration(labelText: 'Status'),
+                decoration: InputDecoration(labelText: tr('Status')),
                 items: bedStatuses.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
                 onChanged: (v) => setState(() => _status = v ?? _status),
               ),
             formFieldGap,
-            TextField(controller: _notesController, decoration: const InputDecoration(labelText: 'Notes (optional)')),
+            TextField(controller: _notesController, decoration: InputDecoration(labelText: tr('Notes (optional)'))),
           ],
         );
       },

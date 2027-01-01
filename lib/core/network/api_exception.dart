@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Mirrors the Symfony backend's error envelope
 /// (`App\Shared\Utility\ApiResponseHelper::error/validationError`):
 /// `{success:false, message, code?}` or `{success:false, message, errors:{field:[...]}}`.
@@ -41,15 +43,15 @@ class ApiException implements Exception {
 
   /// A plain-language message for a failure whose response carried none.
   static String fallbackFor(int? status) => switch (status) {
-        400 || 422 => 'Some details are not valid. Please check the form and try again.',
-        401 => 'Your session has expired. Please sign in again.',
-        402 => 'Your Hostel Manage subscription is not active. Please renew to continue.',
-        403 => 'You don’t have permission to do this.',
-        404 => 'We couldn’t find what you were looking for. It may have been removed.',
-        409 => 'This conflicts with existing data. Please refresh and try again.',
-        429 => 'Too many attempts. Please wait a moment and try again.',
-        final s? when s >= 500 => 'The server ran into a problem. Please try again in a moment.',
-        _ => 'Something went wrong. Please try again.',
+        400 || 422 => tr('Some details are not valid. Please check the form and try again.'),
+        401 => tr('Your session has expired. Please sign in again.'),
+        402 => tr('Your Hostel Manage subscription is not active. Please renew to continue.'),
+        403 => tr('You don’t have permission to do this.'),
+        404 => tr('We couldn’t find what you were looking for. It may have been removed.'),
+        409 => tr('This conflicts with existing data. Please refresh and try again.'),
+        429 => tr('Too many attempts. Please wait a moment and try again.'),
+        final s? when s >= 500 => tr('The server ran into a problem. Please try again in a moment.'),
+        _ => tr('Something went wrong. Please try again.'),
       };
 
   @override

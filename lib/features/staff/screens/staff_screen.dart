@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/staff.dart';
 import '../../../shared/ui/ui.dart';
 import 'staff_form_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// `SCREENS.staff`.
 class StaffScreen extends ConsumerWidget {
@@ -19,15 +20,15 @@ class StaffScreen extends ConsumerWidget {
     final saved = await hmPush<bool>(context, StaffFormScreen(staff: staff), form: true);
     if (saved != true) return;
     providers.invalidate(staffProvider);
-    if (context.mounted) showToast(context, 'Saved');
+    if (context.mounted) showToast(context, tr('Saved'));
   }
 
   Future<void> _remove(BuildContext context, WidgetRef ref, Staff s) async {
     final providers = context.providers;
     closeSwipes();
-    final ok = await confirmDialog(context, title: 'Remove ${s.fullName}?', message: 'They will be removed from your staff list.', ok: 'Remove', icon: 'trash');
+    final ok = await confirmDialog(context, title: tr('Remove {0}?', [s.fullName]), message: tr('They will be removed from your staff list.'), ok: tr('Remove'), icon: 'trash');
     if (!ok || !context.mounted) return;
-    final done = await runGuarded(context, () => ref.read(staffRepositoryProvider).delete(s.id), success: '${s.fullName} removed');
+    final done = await runGuarded(context, () => ref.read(staffRepositoryProvider).delete(s.id), success: tr('{0} removed', [s.fullName]));
     if (done) providers.invalidate(staffProvider);
   }
 
@@ -46,37 +47,37 @@ class StaffScreen extends ConsumerWidget {
     } else if (list.isEmpty) {
       body = EmptyCard(
         kind: 'users',
-        title: 'No staff added',
-        message: 'Add your warden, cook and security to keep track of your team.',
-        action: HmButton(label: 'Add staff', size: BtnSize.sm, onTap: () => _add(context, ref)),
+        title: tr('No staff added'),
+        message: tr('Add your warden, cook and security to keep track of your team.'),
+        action: HmButton(label: tr('Add staff'), size: BtnSize.sm, onTap: () => _add(context, ref)),
       );
     } else {
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         HmList(children: [
           for (final s in list)
             SwipeRow(
-              actions: [SwipeAction(icon: 'trash', label: 'Remove', color: SwipeAction.red, onTap: () => _remove(context, ref, s))],
+              actions: [SwipeAction(icon: 'trash', label: tr('Remove'), color: SwipeAction.red, onTap: () => _remove(context, ref, s))],
               child: HmListItem(
                 onTap: () => _edit(context, s),
                 leading: HmAvatar(name: s.fullName),
                 title: s.fullName,
-                subtitle: [s.role, if ((s.department ?? '').isNotEmpty) s.department!, if ((s.phone ?? '').isNotEmpty) fmtPhone(s.phone!), if (!s.appAccess) 'No app access'].join(' · '),
-                trailing: HmBadge(s.status == 'active' ? 'Active' : (s.status.isEmpty ? '—' : '${s.status[0].toUpperCase()}${s.status.substring(1)}'), tone: s.status == 'active' ? Tone.green : Tone.slate),
+                subtitle: [s.role, if ((s.department ?? '').isNotEmpty) s.department!, if ((s.phone ?? '').isNotEmpty) fmtPhone(s.phone!), if (!s.appAccess) tr('No app access')].join(' · '),
+                trailing: HmBadge(s.status == 'active' ? tr('Active') : (s.status.isEmpty ? '—' : '${s.status[0].toUpperCase()}${s.status.substring(1)}'), tone: s.status == 'active' ? Tone.green : Tone.slate),
               ),
             ),
         ]),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-          child: Text('Tap a name to change their details or app access. Swipe left to remove them.', style: T.xs(context, color: c.text2)),
+          child: Text(tr('Tap a name to change their details or app access. Swipe left to remove them.'), style: T.xs(context, color: c.text2)),
         ),
       ]);
     }
 
     return HmScreen(
-      title: 'Staff',
+      title: tr('Staff'),
       hideTabBar: true,
-      subtitle: async.hasValue && list.isNotEmpty ? Text('$active of ${list.length} active') : null,
-      right: [HmIconButton(icon: 'plus', iconSize: 24, sw: 2, onTap: () => _add(context, ref), semanticLabel: 'Add staff')],
+      subtitle: async.hasValue && list.isNotEmpty ? Text(tr('{0} of {1} active', [active, list.length])) : null,
+      right: [HmIconButton(icon: 'plus', iconSize: 24, sw: 2, onTap: () => _add(context, ref), semanticLabel: tr('Add staff'))],
       onRefresh: () async {
         ref.invalidate(staffProvider);
         await ref.read(staffProvider.future);

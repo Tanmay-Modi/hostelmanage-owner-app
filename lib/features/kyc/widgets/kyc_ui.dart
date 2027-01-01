@@ -1,15 +1,16 @@
 import '../../../data/models/kyc_document.dart';
+import '../../../core/l10n/l10n.dart';
 
-const kKycSlotLabels = {
-  'aadhaar_front': 'Aadhaar (front)',
-  'aadhaar_back': 'Aadhaar (back)',
-  'pan': 'PAN card',
-  'passport': 'Passport',
-  'voter_id': 'Voter ID',
-  'driving_license': 'Driving licence',
-  'college_id': 'College ID',
-  'company_id': 'Company ID',
-  'selfie': 'Selfie with Aadhaar',
+Map<String, String> get kKycSlotLabels => {
+  'aadhaar_front': tr('Aadhaar (front)'),
+  'aadhaar_back': tr('Aadhaar (back)'),
+  'pan': tr('PAN card'),
+  'passport': tr('Passport'),
+  'voter_id': tr('Voter ID'),
+  'driving_license': tr('Driving licence'),
+  'college_id': tr('College ID'),
+  'company_id': tr('Company ID'),
+  'selfie': tr('Selfie with Aadhaar'),
 };
 
 String slotLabel(String key) => kKycSlotLabels[key] ?? key.replaceAll('_', ' ');

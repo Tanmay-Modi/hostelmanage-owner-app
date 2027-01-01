@@ -10,6 +10,7 @@ import '../../../data/models/property.dart';
 import '../../../shared/ui/ui.dart';
 import '../../hostels/widgets/hostel_switcher.dart';
 import 'subscription_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Shown when the backend refuses `/api/pg/*` with a 402 — the hostel's
 /// trial or subscription has lapsed, been suspended, its plan was retired,
@@ -42,13 +43,13 @@ class _SubscriptionBlockedScreenState extends ConsumerState<SubscriptionBlockedS
         Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (route) => false);
       } else {
         session.markSubscriptionBlockShown();
-        showToast(context, 'Your subscription is still not active.', kind: ToastKind.warn);
+        showToast(context, tr('Your subscription is still not active.'), kind: ToastKind.warn);
       }
     } on ApiException catch (e) {
       // A 401 signs the owner out; anything else (offline, 5xx) is shown.
       if (mounted && !e.isAuthError) showToast(context, e.displayMessage, kind: ToastKind.error);
     } catch (_) {
-      if (mounted) showToast(context, 'Couldn’t reach the server.', kind: ToastKind.error);
+      if (mounted) showToast(context, tr('Couldn’t reach the server.'), kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -82,7 +83,7 @@ class _SubscriptionBlockedScreenState extends ConsumerState<SubscriptionBlockedS
               ),
               const SizedBox(height: 20),
               Text(
-                contactSupport ? 'Access paused' : 'Subscription required',
+                contactSupport ? tr('Access paused') : tr('Subscription required'),
                 textAlign: TextAlign.center,
                 style: hmText(22, w: 750, ls: -.02),
               ),
@@ -95,18 +96,18 @@ class _SubscriptionBlockedScreenState extends ConsumerState<SubscriptionBlockedS
               const SizedBox(height: 8),
               Text(
                 contactSupport
-                    ? 'Please contact the Hostel Manage team to restore access.'
-                    : 'Renew your plan on the Hostel Manage website, then tap “Check again”.',
+                    ? tr('Please contact the Hostel Manage team to restore access.')
+                    : tr('Renew your plan on the Hostel Manage website, then tap “Check again”.'),
                 textAlign: TextAlign.center,
                 style: hmText(14, color: const Color(0xFF6B5A4E)),
               ),
               const SizedBox(height: 28),
               if (!contactSupport) ...[
-                HmButton(label: 'Renew on website', icon: 'globe', block: true, onTap: _openWebsite),
+                HmButton(label: tr('Renew on website'), icon: 'globe', block: true, onTap: _openWebsite),
                 const SizedBox(height: 12),
               ],
               HmButton(
-                label: 'Check again',
+                label: tr('Check again'),
                 icon: 'refresh',
                 kind: contactSupport ? BtnKind.primary : BtnKind.soft,
                 block: true,
@@ -115,7 +116,7 @@ class _SubscriptionBlockedScreenState extends ConsumerState<SubscriptionBlockedS
               ),
               const SizedBox(height: 12),
               HmButton(
-                label: 'View my plan',
+                label: tr('View my plan'),
                 icon: 'card',
                 kind: BtnKind.ghost,
                 block: true,
@@ -123,11 +124,11 @@ class _SubscriptionBlockedScreenState extends ConsumerState<SubscriptionBlockedS
               ),
               if (others.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                HmButton(label: 'Open another hostel', icon: 'building', kind: BtnKind.ghost, block: true, onTap: () => showHostelSwitcher(context)),
+                HmButton(label: tr('Open another hostel'), icon: 'building', kind: BtnKind.ghost, block: true, onTap: () => showHostelSwitcher(context)),
               ],
               const SizedBox(height: 4),
               HmButton(
-                label: 'Log out',
+                label: tr('Log out'),
                 icon: 'logout',
                 kind: BtnKind.plain,
                 block: true,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/subscription_status.dart';
 import '../../../shared/ui/ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Current plan, where the billing period stands, and billing history.
 /// Read-only: the app has no checkout, so it shows no upgrade buttons.
@@ -24,46 +25,46 @@ class SubscriptionScreen extends ConsumerWidget {
       final plan = status!.plan;
       body = [
         if (plan == null)
-          const EmptyCard(
+          EmptyCard(
             kind: 'sparkle',
-            title: 'No active plan',
-            message: 'Your plan and renewal dates will show here once your Hostel Manage subscription is active.',
+            title: tr('No active plan'),
+            message: tr('Your plan and renewal dates will show here once your Hostel Manage subscription is active.'),
           )
         else ...[
           _PlanHero(plan: plan),
-          const SectionHeader('Plan details'),
+          SectionHeader(tr('Plan details')),
           HmCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: KvList([
-              ('Plan', plan.planName ?? _title(plan.plan)),
-              if (plan.priceRupees != null) ('Price', '${inr(plan.priceRupees!)} / ${_period(plan.billingPeriod)}'),
-              if (plan.startAt != null) ('Started on', dstr(plan.startAt, year: true)),
+              (tr('Plan'), plan.planName ?? _title(plan.plan)),
+              if (plan.priceRupees != null) (tr('Price'), '${inr(plan.priceRupees!)} / ${_period(plan.billingPeriod)}'),
+              if (plan.startAt != null) (tr('Started on'), dstr(plan.startAt, year: true)),
               // A free trial never charges and ends on trial_ends_at, so the
               // billing-cycle dates (end_at / next_charge_at) don't apply.
               if (plan.isFreeTrial) ...[
                 if (plan.trialEndsAt != null)
-                  ('Trial ends', dstr(plan.trialEndsAt, year: true))
+                  (tr('Trial ends'), dstr(plan.trialEndsAt, year: true))
                 else if (plan.trialEndKnown)
-                  ('Trial ends', 'No end date'),
+                  (tr('Trial ends'), tr('No end date')),
               ] else ...[
-                if (plan.endAt != null) ('Current period ends', dstr(plan.endAt, year: true)),
-                if (plan.nextChargeAt != null) ('Next charge', dstr(plan.nextChargeAt, year: true)),
+                if (plan.endAt != null) (tr('Current period ends'), dstr(plan.endAt, year: true)),
+                if (plan.nextChargeAt != null) (tr('Next charge'), dstr(plan.nextChargeAt, year: true)),
               ],
             ]),
           ),
         ],
-        SectionHeader('Billing history', trailing: status.payments.isEmpty ? null : Text(plural(status.payments.length, 'payment'), style: T.small(context, color: context.c.text2, w: 600))),
+        SectionHeader(tr('Billing history'), trailing: status.payments.isEmpty ? null : Text(plural(status.payments.length, 'payment'), style: T.small(context, color: context.c.text2, w: 600))),
         if (status.payments.isEmpty)
-          const EmptyCard(kind: 'pay', title: 'No payments yet', message: 'Your subscription payments and receipts will be listed here.')
+          EmptyCard(kind: 'pay', title: tr('No payments yet'), message: tr('Your subscription payments and receipts will be listed here.'))
         else
           HmList(children: [for (final p in status.payments) _PaymentRow(p)]),
       ];
     }
 
     return HmScreen(
-      title: 'Subscription',
+      title: tr('Subscription'),
       hideTabBar: true,
-      subtitle: status?.plan == null ? null : Text('Your Hostel Manage plan'),
+      subtitle: status?.plan == null ? null : Text(tr('Your Hostel Manage plan')),
       onRefresh: () async {
         ref.invalidate(subscriptionStatusProvider);
         await ref.read(subscriptionStatusProvider.future);
@@ -85,13 +86,13 @@ String _period(String? p) => switch (p) {
 /// Badge text and tone for a subscription status, with "Renews soon" (or
 /// "Trial ends soon") when an active plan is in its last week.
 (String, Tone, String) _statusLook(String status, int? daysLeft, {bool trial = false}) => switch (status) {
-      'active' when daysLeft != null && daysLeft <= 7 => (trial ? 'Trial ends soon' : 'Renews soon', Tone.amber, 'clock'),
-      'active' => ('Active', Tone.green, 'check'),
-      'created' || 'authenticated' || 'pending' => ('Pending', Tone.amber, 'clock'),
-      'halted' || 'suspended' => ('Payment issue', Tone.red, 'alert'),
-      'expired' => ('Expired', Tone.red, 'alert'),
-      'cancelled' => ('Cancelled', Tone.slate, 'x'),
-      'completed' => ('Completed', Tone.slate, 'check'),
+      'active' when daysLeft != null && daysLeft <= 7 => (trial ? tr('Trial ends soon') : tr('Renews soon'), Tone.amber, 'clock'),
+      'active' => (tr('Active'), Tone.green, 'check'),
+      'created' || 'authenticated' || 'pending' => (tr('Pending'), Tone.amber, 'clock'),
+      'halted' || 'suspended' => (tr('Payment issue'), Tone.red, 'alert'),
+      'expired' => (tr('Expired'), Tone.red, 'alert'),
+      'cancelled' => (tr('Cancelled'), Tone.slate, 'x'),
+      'completed' => (tr('Completed'), Tone.slate, 'check'),
       _ => (_title(status), Tone.slate, 'info'),
     };
 
@@ -119,7 +120,7 @@ class _PlanHero extends StatelessWidget {
         Row(children: [
           HmTile(icon: 'sparkle', tone: Tone.amber, size: 40, bg: c.card),
           const SizedBox(width: 10),
-          Expanded(child: Text('Current plan', style: hmText(14, w: 650, color: c.text2))),
+          Expanded(child: Text(tr('Current plan'), style: hmText(14, w: 650, color: c.text2))),
           HmBadge(look.$1, tone: look.$2, icon: look.$3, height: 26, bg: c.card),
         ]),
         const SizedBox(height: 16),
@@ -149,14 +150,14 @@ class _PlanHero extends StatelessWidget {
               Expanded(
                 child: Text(
                   ended
-                      ? 'Ended ${plural(-daysLeft, 'day')} ago'
+                      ? tr('Ended {0} ago', [plural(-daysLeft, 'day')])
                       : daysLeft == 0
-                          ? 'Ends today'
-                          : '${plural(daysLeft, 'day')} left in ${trial ? 'your trial' : 'this period'}',
+                          ? tr('Ends today')
+                          : tr('{0} left in {1}', [plural(daysLeft, 'day'), trial ? tr('your trial') : tr('this period')]),
                   style: hmText(14, w: 650, color: ended ? c.danger : c.text),
                 ),
               ),
-              if (!ended && !trial && plan.nextChargeAt != null) Text('Renews ${dstr(plan.nextChargeAt)}', style: T.xs(context, color: c.text2, w: 600)),
+              if (!ended && !trial && plan.nextChargeAt != null) Text(tr('Renews {0}', [dstr(plan.nextChargeAt)]), style: T.xs(context, color: c.text2, w: 600)),
             ]),
           ),
         ] else if (trial && plan.trialEndKnown) ...[
@@ -165,7 +166,7 @@ class _PlanHero extends StatelessWidget {
             child: Row(children: [
               HmIcon('calendar', size: 18, color: c.text),
               const SizedBox(width: 10),
-              Expanded(child: Text('Free trial with no end date', style: hmText(14, w: 650, color: c.text))),
+              Expanded(child: Text(tr('Free trial with no end date'), style: hmText(14, w: 650, color: c.text))),
             ]),
           ),
         ],
@@ -186,9 +187,9 @@ class _PaymentRow extends StatelessWidget {
     return HmListItem(
       leading: HmTile(icon: failed ? 'xCircle' : 'receipt', tone: failed ? Tone.red : (paid ? Tone.green : Tone.amber)),
       title: inr(p.amount),
-      subtitle: when != null ? dtfmt(when) : (failed ? 'Payment did not go through' : 'Awaiting confirmation'),
+      subtitle: when != null ? dtfmt(when) : (failed ? tr('Payment did not go through') : tr('Awaiting confirmation')),
       trailing: HmBadge(
-        paid ? 'Paid' : (failed ? 'Failed' : _title(p.status)),
+        paid ? tr('Paid') : (failed ? tr('Failed') : _title(p.status)),
         tone: paid ? Tone.green : (failed ? Tone.red : Tone.amber),
         icon: paid ? 'check' : (failed ? 'x' : 'clock'),
       ),

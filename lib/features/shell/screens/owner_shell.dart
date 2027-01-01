@@ -12,6 +12,7 @@ import '../../payments/screens/payments_screen.dart';
 import '../../payments/widgets/payment_flows.dart';
 import '../../rooms/screens/rooms_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class _TabDef {
   const _TabDef(this.label, this.icon, this.root);
@@ -20,11 +21,11 @@ class _TabDef {
   final Widget Function() root;
 }
 
-final _tabs = <_TabDef>[
-  _TabDef('Home', 'home', () => const DashboardScreen()),
-  _TabDef('Rooms', 'door', () => const RoomsScreen()),
-  _TabDef('Payments', 'wallet', () => const PaymentsScreen()),
-  _TabDef('More', 'grid', () => const MoreScreen()),
+List<_TabDef> get _tabs => <_TabDef>[
+  _TabDef(tr('Home'), 'home', () => const DashboardScreen()),
+  _TabDef(tr('Rooms'), 'door', () => const RoomsScreen()),
+  _TabDef(tr('Payments'), 'wallet', () => const PaymentsScreen()),
+  _TabDef(tr('More'), 'grid', () => const MoreScreen()),
 ];
 
 /// Lets any screen switch tabs (`go(name)` in the prototype), e.g. the
@@ -150,7 +151,7 @@ class _OwnerShellState extends ConsumerState<OwnerShell> {
     void Function(BuildContext)? picked;
     await showHmSheet<void>(
       navCtx,
-      title: 'Create new',
+      title: tr('Create new'),
       builder: (ctx) => _CreateGrid(
         onPick: (action) {
           picked = action;
@@ -319,7 +320,7 @@ class _BottomBar extends StatelessWidget {
           child: AnimatedOpacity(
             opacity: hidden ? 0 : 1,
             duration: reduce ? Duration.zero : AppDurations.tabbarHide,
-            child: Semantics(container: true, label: 'Main navigation', child: withButton),
+            child: Semantics(container: true, label: tr('Main navigation'), child: withButton),
           ),
         ),
       ),
@@ -359,7 +360,7 @@ class _TabItemState extends State<_TabItem> {
     return Semantics(
       button: true,
       selected: widget.on,
-      label: widget.badge > 0 ? '${widget.label}, ${widget.badge} pending' : widget.label,
+      label: widget.badge > 0 ? tr('{0}, {1} pending', [widget.label, widget.badge]) : widget.label,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -474,7 +475,7 @@ class _CreateButtonState extends State<_CreateButton> {
     );
     return Semantics(
       button: true,
-      label: 'Create new',
+      label: tr('Create new'),
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -506,12 +507,12 @@ class _CreateGrid extends ConsumerWidget {
     final dark = context.c.isDark;
     // (icon, label, light tile, light icon, dark tile, dark icon, action)
     final tiles = <(String, String, int, int, int, int, void Function(BuildContext)?)>[
-      ('userPlus', 'Add tenant', 0xFFFFE9DA, 0xFFB4461A, 0xFF3A251A, 0xFFF2956A, (c) => addTenantFlow(c)),
-      ('rupee', 'Record payment', 0xFFE3F4EA, 0xFF1E7149, 0xFF1C3326, 0xFF6FCF97, (c) => recordPaymentFlow(c)),
-      ('qr', 'Gate pass', 0xFFF1E9F6, 0xFF7F3F70, 0xFF30233A, 0xFFC98BBD, (c) => hmPush(c, const GatePassesScreen())),
-      ('wrench', 'Complaint', 0xFFE6F0F7, 0xFF2F6690, 0xFF1B2C38, 0xFF7DB3DB, (c) => hmPush(c, const ComplaintsScreen())),
-      ('door', 'Add room', 0xFFFFF3D6, 0xFF9A520A, 0xFF3A2F18, 0xFFE3A94B, (c) => createRoomFlow(c)),
-      ('send', 'Send reminder', 0xFFFBE7EC, 0xFFB42318, 0xFF3A2026, 0xFFF08A80, null),
+      ('userPlus', tr('Add tenant'), 0xFFFFE9DA, 0xFFB4461A, 0xFF3A251A, 0xFFF2956A, (c) => addTenantFlow(c)),
+      ('rupee', tr('Record payment'), 0xFFE3F4EA, 0xFF1E7149, 0xFF1C3326, 0xFF6FCF97, (c) => recordPaymentFlow(c)),
+      ('qr', tr('Gate pass'), 0xFFF1E9F6, 0xFF7F3F70, 0xFF30233A, 0xFFC98BBD, (c) => hmPush(c, const GatePassesScreen())),
+      ('wrench', tr('Complaint'), 0xFFE6F0F7, 0xFF2F6690, 0xFF1B2C38, 0xFF7DB3DB, (c) => hmPush(c, const ComplaintsScreen())),
+      ('door', tr('Add room'), 0xFFFFF3D6, 0xFF9A520A, 0xFF3A2F18, 0xFFE3A94B, (c) => createRoomFlow(c)),
+      ('send', tr('Send reminder'), 0xFFFBE7EC, 0xFFB42318, 0xFF3A2026, 0xFFF08A80, null),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -532,7 +533,7 @@ class _CreateGrid extends ConsumerWidget {
                     bg: Color(dark ? t.$5 : t.$3),
                     fg: Color(dark ? t.$6 : t.$4),
                     circle: Colors.white.withValues(alpha: dark ? .09 : .7),
-                    onTap: t.$7 == null ? () => showToast(context, 'Coming soon', kind: ToastKind.info) : () => onPick(t.$7!),
+                    onTap: t.$7 == null ? () => showToast(context, tr('Coming soon'), kind: ToastKind.info) : () => onPick(t.$7!),
                   ),
                 ),
             ],

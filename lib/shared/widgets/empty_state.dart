@@ -5,6 +5,7 @@ import '../../core/providers/paged.dart';
 import '../ui/ui.dart' as ui;
 import '../ui/ui.dart' show AppSpacing, BtnKind, BtnSize, ErrorCard, FadeInUp, HmButton, SkeletonList, staggerDelay;
 import 'legacy_icons.dart';
+import '../../core/l10n/l10n.dart';
 
 /// Older "nothing here" API, now the prototype's `.empty` state.
 class EmptyState extends StatelessWidget {
@@ -130,7 +131,7 @@ class _LoadMoreState extends State<LoadMore> {
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Center(
           child: _failed
-              ? TextButton(onPressed: _load, child: const Text('Couldn’t load more. Try again'))
+              ? TextButton(onPressed: _load, child: Text(tr('Couldn’t load more. Try again')))
               : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
         ),
       );

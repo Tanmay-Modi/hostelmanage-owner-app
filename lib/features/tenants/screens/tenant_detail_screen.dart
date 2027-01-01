@@ -15,32 +15,33 @@ import '../../rooms/screens/room_detail_screen.dart';
 import 'add_edit_tenant_screen.dart';
 import 'check_out_screen.dart';
 import 'tenants_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 final _tenantDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(tenantRepositoryProvider).get(id);
 });
 
-const kIdProofTypes = {
-  'aadhaar': 'Aadhaar Card',
-  'pan': 'PAN Card',
-  'passport': 'Passport',
-  'voter_id': 'Voter ID',
-  'driving_license': 'Driving License',
-  'college_id': 'College ID',
-  'company_id': 'Company ID',
-  'selfie': 'Selfie with Aadhaar',
+Map<String, String> get kIdProofTypes => {
+  'aadhaar': tr('Aadhaar Card'),
+  'pan': tr('PAN Card'),
+  'passport': tr('Passport'),
+  'voter_id': tr('Voter ID'),
+  'driving_license': tr('Driving License'),
+  'college_id': tr('College ID'),
+  'company_id': tr('Company ID'),
+  'selfie': tr('Selfie with Aadhaar'),
 };
 
-const _slotLabels = {
-  'aadhaar_front': 'Aadhaar (front)',
-  'aadhaar_back': 'Aadhaar (back)',
-  'pan': 'PAN card',
-  'passport': 'Passport',
-  'voter_id': 'Voter ID',
-  'driving_license': 'Driving licence',
-  'college_id': 'College ID',
-  'company_id': 'Company ID',
-  'selfie': 'Selfie with Aadhaar',
+Map<String, String> get _slotLabels => {
+  'aadhaar_front': tr('Aadhaar (front)'),
+  'aadhaar_back': tr('Aadhaar (back)'),
+  'pan': tr('PAN card'),
+  'passport': tr('Passport'),
+  'voter_id': tr('Voter ID'),
+  'driving_license': tr('Driving licence'),
+  'college_id': tr('College ID'),
+  'company_id': tr('Company ID'),
+  'selfie': tr('Selfie with Aadhaar'),
 };
 
 /// `SCREENS.tenant` — tenant profile.
@@ -61,7 +62,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
     final saved = await hmPush<bool>(context, AddEditTenantScreen(tenant: t), form: true);
     if (saved == true) {
       providers.invalidate(_tenantDetailProvider(widget.tenantId));
-      if (mounted) showToast(context, 'Tenant details saved');
+      if (mounted) showToast(context, tr('Tenant details saved'));
     }
   }
 
@@ -85,7 +86,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
   }
 
   Future<void> _sendReminder(Tenant t) async {
-    final ok = await confirmDialog(context, title: 'Send payment reminder?', message: '${t.name} will receive a WhatsApp payment reminder.', ok: 'Send', icon: 'chat');
+    final ok = await confirmDialog(context, title: tr('Send payment reminder?'), message: tr('{0} will receive a WhatsApp payment reminder.', [t.name]), ok: tr('Send'), icon: 'chat');
     if (ok != true || !mounted) return;
     try {
       final propertyId = await ref.read(myFirstPropertyIdProvider.future);
@@ -95,7 +96,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
       final sent = (result['sent_count'] as num?)?.toInt() ?? 0;
       showToast(
         context,
-        sent > 0 ? 'Reminder sent to ${t.name}' : 'No reminder was sent: ${t.name} has no unpaid bill, or no WhatsApp number',
+        sent > 0 ? tr('Reminder sent to {0}', [t.name]) : tr('No reminder was sent: {0} has no unpaid bill, or no WhatsApp number', [t.name]),
         kind: sent > 0 ? ToastKind.success : ToastKind.warn,
       );
     } catch (e) {
@@ -108,17 +109,17 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
     final async = ref.watch(_tenantDetailProvider(widget.tenantId));
     final t = async.valueOrNull;
     return HmScreen(
-      title: t?.name ?? 'Tenant',
+      title: t?.name ?? tr('Tenant'),
       large: false,
       hideTabBar: true,
-      backLabel: 'Tenants',
+      backLabel: tr('Tenants'),
       onRefresh: () async {
         ref.invalidate(_tenantDetailProvider(widget.tenantId));
         ref.invalidate(paymentsProvider);
         await ref.read(_tenantDetailProvider(widget.tenantId).future);
       },
       right: [
-        if (t != null && tenantStay(t) != 'left') HmIconButton(icon: 'edit', onTap: () => _edit(t), semanticLabel: 'Edit tenant'),
+        if (t != null && tenantStay(t) != 'left') HmIconButton(icon: 'edit', onTap: () => _edit(t), semanticLabel: tr('Edit tenant')),
       ],
       children: [
         if (t == null && async.hasError)
@@ -130,7 +131,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
         if (t != null && t.activeBooking != null && tenantIsActive(t))
           OutlinedButton(
             onPressed: () => _checkout(t),
-            child: const Text('Check out tenant'),
+            child: Text(tr('Check out tenant')),
           ),
       ],
     );
@@ -166,14 +167,14 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
             Text(t.name, textAlign: TextAlign.center, style: T.largeTitle(context, size: 26)),
             const SizedBox(height: 2),
             Text(
-              [if (b != null) 'Room ${b.roomNumber}' else 'No active booking', if ((t.phone ?? '').isNotEmpty) fmtPhone(t.phone!)].join(' · '),
+              [if (b != null) tr('Room {0}', [b.roomNumber]) else tr('No active booking'), if ((t.phone ?? '').isNotEmpty) fmtPhone(t.phone!)].join(' · '),
               textAlign: TextAlign.center,
               style: T.small(context, color: c.text2),
             ),
             const SizedBox(height: 8),
             Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
               if (st != null) StatusBadge(st),
-              kycOk ? const HmBadge('KYC verified', tone: Tone.green, icon: 'shield') : const HmBadge('KYC incomplete', tone: Tone.amber, icon: 'idcard'),
+              kycOk ? HmBadge(tr('KYC verified'), tone: Tone.green, icon: 'shield') : HmBadge(tr('KYC incomplete'), tone: Tone.amber, icon: 'idcard'),
               if (!t.isActive) const StatusBadge('inactive'),
             ]),
           ]),
@@ -182,20 +183,20 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
       if (active) ...[
         const SizedBox(height: 20),
         Row(children: [
-          actBtn('rupee', 'Payment', () => _payment(t)),
+          actBtn('rupee', tr('Payment'), () => _payment(t)),
           const SizedBox(width: 6),
-          actBtn('receipt', 'Invoice', () => _invoice(t)),
+          actBtn('receipt', tr('Invoice'), () => _invoice(t)),
           const SizedBox(width: 6),
-          actBtn('chat', 'Remind', () => _sendReminder(t)),
+          actBtn('chat', tr('Remind'), () => _sendReminder(t)),
           const SizedBox(width: 6),
-          actBtn('edit', 'Edit', () => _edit(t)),
+          actBtn('edit', tr('Edit'), () => _edit(t)),
         ]),
       ],
       const SizedBox(height: 20),
       HmSegmented<String>(
         value: _tab,
         onChanged: (v) => setState(() => _tab = v),
-        options: const [('overview', 'Overview'), ('payments', 'Payments'), ('docs', 'Documents')],
+        options: [('overview', tr('Overview')), ('payments', tr('Payments')), ('docs', tr('Documents'))],
       ),
       ...switch (_tab) {
         'payments' => _payments(context, t, rent),
@@ -217,46 +218,46 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
         const SizedBox(height: 12),
         HmCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [Expanded(child: title('Rent')), if (st != null) StatusBadge(st)]),
+            Row(children: [Expanded(child: title(tr('Rent'))), if (st != null) StatusBadge(st)]),
             const SizedBox(height: 12),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(st == 'paid' ? '${kFullMonths[now.month - 1]} rent paid' : 'Outstanding', style: T.label(context)),
+                  Text(st == 'paid' ? tr('{0} rent paid', [kFullMonths[now.month - 1]]) : tr('Outstanding'), style: T.label(context)),
                   const SizedBox(height: 4),
                   Text(inr(st == 'paid' ? rent.paidFor(thisMonth()) : rent.balance), style: T.moneyXl(context, color: st == 'overdue' ? c.danger : null)),
                 ]),
               ),
-              if (st != 'paid') HmButton(label: 'Record', icon: 'rupee', size: BtnSize.sm, onTap: () => _payment(t)),
+              if (st != 'paid') HmButton(label: tr('Record'), icon: 'rupee', size: BtnSize.sm, onTap: () => _payment(t)),
             ]),
             const SizedBox(height: 12),
             KvList([
-              ('Monthly rent', inr(b.monthlyRent)),
-              if (rent.nextDue != null) ('Next due', dfmt(rent.nextDue!, year: true)),
-              for (final p in rent.partPaid) ('Part paid', '${inr(receivedAmount(p))} of ${inr(p.amount)}'),
-              ('Rent paid', inr(rent.totalPaid)),
-              if (rent.inReview > 0) ('Sent, to be checked', inr(rent.inReview)),
-              if (rent.depositPaid > 0) ('Deposit paid', inr(rent.depositPaid)),
+              (tr('Monthly rent'), inr(b.monthlyRent)),
+              if (rent.nextDue != null) (tr('Next due'), dfmt(rent.nextDue!, year: true)),
+              for (final p in rent.partPaid) (tr('Part paid'), tr('{0} of {1}', [inr(receivedAmount(p)), inr(p.amount)])),
+              (tr('Rent paid'), inr(rent.totalPaid)),
+              if (rent.inReview > 0) (tr('Sent, to be checked'), inr(rent.inReview)),
+              if (rent.depositPaid > 0) (tr('Deposit paid'), inr(rent.depositPaid)),
             ]),
           ]),
         ),
         const SizedBox(height: 12),
         HmCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            title('Stay'),
+            title(tr('Stay')),
             const SizedBox(height: 8),
             KvList([
               (
-                'Room',
+                tr('Room'),
                 room == null
-                    ? 'Room ${b.roomNumber}'
+                    ? tr('Room {0}', [b.roomNumber])
                     : GestureDetector(
                         onTap: () => hmPush(context, RoomDetailScreen(roomId: room.id)),
-                        child: Text('Room ${b.roomNumber}', style: hmText(14.5, w: 600, color: c.primary)),
+                        child: Text(tr('Room {0}', [b.roomNumber]), style: hmText(14.5, w: 600, color: c.primary)),
                       ),
               ),
-              if (room != null) ('Room type', '${room.typeLabel}${room.isAc ? ' · AC' : ''}'),
-              ('Checked in', dstr(b.checkIn, year: true)),
+              if (room != null) (tr('Room type'), '${tr(room.typeLabel)}${room.isAc ? tr(' · AC') : ''}'),
+              (tr('Checked in'), dstr(b.checkIn, year: true)),
             ]),
           ]),
         ),
@@ -264,30 +265,30 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
       const SizedBox(height: 12),
       HmCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          title('Personal'),
+          title(tr('Personal')),
           const SizedBox(height: 8),
           KvList([
-            ('Mobile', (t.phone ?? '').isEmpty ? '—' : fmtPhone(t.phone!)),
-            ('Email', t.email.isEmpty ? '—' : t.email),
-            if ((t.dateOfBirth ?? '').isNotEmpty) ('Date of birth', dstr(t.dateOfBirth, year: true)),
-            if ((t.idProofType ?? '').isNotEmpty) ('ID proof', kIdProofTypes[t.idProofType] ?? t.idProofType),
-            if ((t.idProofNumber ?? '').isNotEmpty) ('ID number', t.idProofNumber),
-            if ((t.permanentAddress ?? '').isNotEmpty) ('Address', t.permanentAddress),
-            if (t.createdAt.isNotEmpty) ('Joined', dstr(t.createdAt, year: true)),
+            (tr('Mobile'), (t.phone ?? '').isEmpty ? '—' : fmtPhone(t.phone!)),
+            (tr('Email'), t.email.isEmpty ? '—' : t.email),
+            if ((t.dateOfBirth ?? '').isNotEmpty) (tr('Date of birth'), dstr(t.dateOfBirth, year: true)),
+            if ((t.idProofType ?? '').isNotEmpty) (tr('ID proof'), kIdProofTypes[t.idProofType] ?? t.idProofType),
+            if ((t.idProofNumber ?? '').isNotEmpty) (tr('ID number'), t.idProofNumber),
+            if ((t.permanentAddress ?? '').isNotEmpty) (tr('Address'), t.permanentAddress),
+            if (t.createdAt.isNotEmpty) (tr('Joined'), dstr(t.createdAt, year: true)),
           ]),
         ]),
       ),
       const SizedBox(height: 12),
       HmCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          title('Emergency contact'),
+          title(tr('Emergency contact')),
           const SizedBox(height: 12),
           Row(children: [
             const HmTile(icon: 'user', tone: Tone.slate),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text((t.emergencyContactName ?? '').isEmpty ? 'Not added' : t.emergencyContactName!, style: hmText(15, w: 600, color: c.text)),
+                Text((t.emergencyContactName ?? '').isEmpty ? tr('Not added') : t.emergencyContactName!, style: hmText(15, w: 600, color: c.text)),
                 if ((t.emergencyContactPhone ?? '').isNotEmpty) Text(fmtPhone(t.emergencyContactPhone!), style: T.small(context, color: c.text2)),
               ]),
             ),
@@ -309,9 +310,9 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
         const SizedBox(height: 12),
         EmptyCard(
           kind: 'pay',
-          title: 'No payment history',
-          message: 'Payments you record for this tenant will appear here.',
-          action: tenantIsActive(t) ? HmButton(label: 'Record payment', size: BtnSize.sm, onTap: () => _payment(t)) : null,
+          title: tr('No payment history'),
+          message: tr('Payments you record for this tenant will appear here.'),
+          action: tenantIsActive(t) ? HmButton(label: tr('Record payment'), size: BtnSize.sm, onTap: () => _payment(t)) : null,
         ),
       ];
     }
@@ -321,13 +322,13 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Rent paid', style: T.label(context)),
+              Text(tr('Rent paid'), style: T.label(context)),
               const SizedBox(height: 4),
               Text(inr(rent.totalPaid), style: T.moneyL(context)),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('Payments', style: T.label(context)),
+            Text(tr('Payments'), style: T.label(context)),
             const SizedBox(height: 4),
             Text('${pays.where(isReceived).length}', style: T.moneyL(context)),
           ]),
@@ -337,7 +338,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text('${inr(rent.balance)} outstanding across ${plural(rent.unpaid.length, 'record')}', style: T.xs(context, color: c.text2)),
+          child: Text(tr('{0} outstanding across {1}', [inr(rent.balance), plural(rent.unpaid.length, 'record')]), style: T.xs(context, color: c.text2)),
         ),
       ],
       const SizedBox(height: 12),
@@ -361,8 +362,8 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
         const SizedBox(height: 12),
         EmptyCard(
           kind: 'file',
-          title: docs.isEmpty ? 'No documents yet' : 'Nothing uploaded yet',
-          message: 'Documents the tenant uploads from their app appear here for you to verify.',
+          title: docs.isEmpty ? tr('No documents yet') : tr('Nothing uploaded yet'),
+          message: tr('Documents the tenant uploads from their app appear here for you to verify.'),
         ),
       ];
     }
@@ -376,7 +377,7 @@ class _TenantDetailScreenState extends ConsumerState<TenantDetailScreen> {
               tone: switch (s.status) { 'verified' => Tone.green, 'rejected' => Tone.red, _ => Tone.amber },
             ),
             title: _slotLabels[key] ?? key,
-            subtitle: s.status == 'rejected' && (s.notes ?? '').isNotEmpty ? s.notes! : 'No. ${s.documentNumber}',
+            subtitle: s.status == 'rejected' && (s.notes ?? '').isNotEmpty ? s.notes! : tr('No. {0}', [s.documentNumber]),
             trailing: StatusBadge(s.status ?? 'pending'),
             onTap: () async {
               final providers = context.providers;

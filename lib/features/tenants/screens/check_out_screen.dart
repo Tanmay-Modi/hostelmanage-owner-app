@@ -9,6 +9,7 @@ import '../../beds/widgets/fill_bed.dart';
 import '../../payments/widgets/money_sheets.dart';
 import '../open_money.dart';
 import 'tenant_detail_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Checks a tenant out, or confirms the move-out they asked for, and settles
 /// the unpaid bills and the deposit on the way. Returns whether it was saved.
@@ -49,7 +50,7 @@ class _CheckOutScreenState extends ConsumerState<CheckOutScreen> {
   bool _saving = false;
   String? _error;
 
-  String get _name => widget.tenantName.isNotEmpty ? widget.tenantName : (_money?.tenantName ?? 'Tenant');
+  String get _name => widget.tenantName.isNotEmpty ? widget.tenantName : (_money?.tenantName ?? tr('Tenant'));
   String get _room => widget.roomNumber.isNotEmpty ? widget.roomNumber : (_money?.roomNumber ?? '…');
   String get _first => _name.split(' ').first;
 
@@ -92,7 +93,7 @@ class _CheckOutScreenState extends ConsumerState<CheckOutScreen> {
   Future<void> _save() async {
     final money = _money!;
     if (_decides && _choice == null) {
-      setState(() => _error = 'Choose what to do with the open money.');
+      setState(() => _error = tr('Choose what to do with the open money.'));
       return;
     }
     setState(() {
@@ -149,32 +150,32 @@ class _CheckOutScreenState extends ConsumerState<CheckOutScreen> {
     final failed = _failed;
     final old = failed is ApiException && failed.statusCode == 404 && failed.code == null;
     return HmScreen(
-      title: money != null && !money.livesHere ? 'Settle money' : (widget.moveOutRequest ? 'Confirm move-out' : 'Check out'),
+      title: money != null && !money.livesHere ? tr('Settle money') : (widget.moveOutRequest ? tr('Confirm move-out') : tr('Check out')),
       large: false,
       modal: true,
       hideTabBar: true,
-      backLabel: 'Cancel',
+      backLabel: tr('Cancel'),
       sticky: money == null && !old
           ? null
           : _onlyWaits
-          ? HmButton(label: 'Open $_first’s bills', block: true, onTap: _openTenant)
+          ? HmButton(label: tr('Open {0}’s bills', [_first]), block: true, onTap: _openTenant)
           : HmButton(
               label: old
-                  ? 'Check out $_first'
+                  ? tr('Check out {0}', [_first])
                   : _later
-                      ? 'Confirm move-out on ${dstr(money!.leavesOn)}'
+                      ? tr('Confirm move-out on {0}', [dstr(money!.leavesOn)])
                       : money!.livesHere
-                          ? 'Check out $_first'
-                          : 'Settle now',
+                          ? tr('Check out {0}', [_first])
+                          : tr('Settle now'),
               block: true,
               loading: _saving,
-              loadingLabel: 'Saving…',
+              loadingLabel: tr('Saving…'),
               onTap: _saving ? null : (old ? _saveWithoutMoney : _save),
             ),
       children: [
-        Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 12), child: Text('$_name · Room $_room', style: hmText(15, w: 700, color: context.c.text))),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 12), child: Text(tr('{0} · Room {1}', [_name, _room]), style: hmText(15, w: 700, color: context.c.text))),
         if (old)
-          HmCard(child: Text('$_first leaves room $_room today and the bed becomes free.', style: T.small(context)))
+          HmCard(child: Text(tr('{0} leaves room {1} today and the bed becomes free.', [_first, _room]), style: T.small(context)))
         else if (failed != null && money == null)
           ErrorCard(what: 'the open money', message: friendlyError(failed), onRetry: _load)
         else if (money == null)
@@ -188,17 +189,17 @@ class _CheckOutScreenState extends ConsumerState<CheckOutScreen> {
   List<Widget> _body(BuildContext context, StaySettlement m) {
     final c = context.c;
     final missing = [
-      if (m.monthWithoutBill != null) 'There is no bill for ${_month(m.monthWithoutBill!)} yet, so rent for that month is not counted here. Record it first if it is owed.',
-      if (m.acNotBilled > 0) 'Some AC units are not on a bill yet.',
-      if (m.paymentsToCheck > 0) '$_first sent ${plural(m.paymentsToCheck, 'payment')} that you still have to check under Payment verification.',
-      if (m.noDepositRecorded) 'No deposit is written down for $_first. If you received one, add it under Deposits first.',
+      if (m.monthWithoutBill != null) tr('There is no bill for {0} yet, so rent for that month is not counted here. Record it first if it is owed.', [_month(m.monthWithoutBill!)]),
+      if (m.acNotBilled > 0) tr('Some AC units are not on a bill yet.'),
+      if (m.paymentsToCheck > 0) tr('{0} sent {1} that you still have to check under Payment verification.', [_first, plural(m.paymentsToCheck, 'payment')]),
+      if (m.noDepositRecorded) tr('No deposit is written down for {0}. If you received one, add it under Deposits first.', [_first]),
     ];
     return [
       if (missing.isNotEmpty) ...[
         HmCard(
           border: Border.all(color: c.warning, width: 1.2),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Please check this first', style: hmText(15, w: 700, color: c.text)),
+            Text(tr('Please check this first'), style: hmText(15, w: 700, color: c.text)),
             for (final s in missing) Padding(padding: const EdgeInsets.only(top: 6), child: Text('•  $s', style: T.small(context, color: c.text2))),
           ]),
         ),
@@ -206,34 +207,34 @@ class _CheckOutScreenState extends ConsumerState<CheckOutScreen> {
       ],
       HmCard(
         child: KvList([
-          (m.livesHere ? 'Leaves on' : 'Left on', dstr(m.leavesOn, year: true)),
-          for (final b in m.bills) ('${b.period != null ? _month(b.period!) : 'Bill'} · due ${dstr(b.dueDate)}', inr(b.balance)),
-          ('Unpaid bills', inr(m.owed)),
-          ('Deposit held', inr(m.held)),
-          if (m.stillOwed > 0) ('$_first owes you', inr(m.stillOwed)) else if (m.toReturn > 0) ('You give back', inr(m.toReturn)) else ('Open money', 'Nothing'),
+          (m.livesHere ? tr('Leaves on') : tr('Left on'), dstr(m.leavesOn, year: true)),
+          for (final b in m.bills) (tr('{0} · due {1}', [b.period != null ? _month(b.period!) : tr('Bill'), dstr(b.dueDate)]), inr(b.balance)),
+          (tr('Unpaid bills'), inr(m.owed)),
+          (tr('Deposit held'), inr(m.held)),
+          if (m.stillOwed > 0) (tr('{0} owes you', [_first]), inr(m.stillOwed)) else if (m.toReturn > 0) (tr('You give back'), inr(m.toReturn)) else (tr('Open money'), tr('Nothing')),
         ]),
       ),
       if (_later && m.isOpen)
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-          child: Text('$_first still lives here until ${dstr(m.leavesOn)}. You settle this money on that day; you get a reminder.', style: T.small(context, color: c.text2)),
+          child: Text(tr('{0} still lives here until {1}. You settle this money on that day; you get a reminder.', [_first, dstr(m.leavesOn)]), style: T.small(context, color: c.text2)),
         ),
       if (_onlyWaits)
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-          child: Text('No deposit is left to pay this from. When $_first pays, record the money on the bill.', style: T.small(context, color: c.text2)),
+          child: Text(tr('No deposit is left to pay this from. When {0} pays, record the money on the bill.', [_first]), style: T.small(context, color: c.text2)),
         )
       else if (_decides) ...[
-        GroupLabel('What do you want to do with this money?', margin: const EdgeInsets.fromLTRB(4, 20, 4, 8)),
+        GroupLabel(tr('What do you want to do with this money?'), margin: const EdgeInsets.fromLTRB(4, 20, 4, 8)),
         HmList(inset: 14, children: [
           if (m.held > 0)
-            _option('now', 'Settle now', [
-              if (m.fromDeposit > 0) '${inr(m.fromDeposit)} of the deposit pays the unpaid bills.',
-              if (m.toReturn > 0) 'You give ${inr(m.toReturn)} back to $_first.',
-              if (m.stillOwed > 0) '${inr(m.stillOwed)} stays unpaid.',
+            _option('now', tr('Settle now'), [
+              if (m.fromDeposit > 0) tr('{0} of the deposit pays the unpaid bills.', [inr(m.fromDeposit)]),
+              if (m.toReturn > 0) tr('You give {0} back to {1}.', [inr(m.toReturn), _first]),
+              if (m.stillOwed > 0) tr('{0} stays unpaid.', [inr(m.stillOwed)]),
             ].join(' ')),
           if (m.livesHere)
-            _option('later', m.held > 0 ? 'Settle later' : 'Check out with this money unpaid', '$_first leaves and the money stays open. You get a reminder.'),
+            _option('later', m.held > 0 ? tr('Settle later') : tr('Check out with this money unpaid'), tr('{0} leaves and the money stays open. You get a reminder.', [_first])),
         ]),
         if (_choice == 'now' && m.toReturn > 0) ...[
           const SizedBox(height: 16),
@@ -250,7 +251,7 @@ class _CheckOutScreenState extends ConsumerState<CheckOutScreen> {
       if (m.livesHere && !_later)
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-          child: Text('This ends the stay and frees the bed.', style: T.xs(context, color: c.text2)),
+          child: Text(tr('This ends the stay and frees the bed.'), style: T.xs(context, color: c.text2)),
         ),
     ];
   }
