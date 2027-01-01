@@ -5,6 +5,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/complaint.dart';
 import '../../../shared/ui/ui.dart';
 import '../screens/complaint_detail_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// `CAT_IC` — icon by complaint category.
 String complaintIcon(String category) {
@@ -48,7 +49,7 @@ class ComplaintRow extends ConsumerWidget {
       titleWidget: Row(children: [
         Expanded(child: Text(c.subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.liTitle(context))),
         const SizedBox(width: 8),
-        StatusBadge(c.status, label: c.statusLabel.isEmpty ? null : c.statusLabel),
+        StatusBadge(c.status, label: c.statusLabel.isEmpty ? null : tr(c.statusLabel)),
       ]),
       subtitle: [c.tenantName, c.category, if (created != null) ago(created)].where((s) => s.isNotEmpty).join(' · '),
       onTap: () => openComplaint(context, ref, c),

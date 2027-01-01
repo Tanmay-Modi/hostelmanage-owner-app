@@ -10,6 +10,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'notice_form_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class NoticesScreen extends ConsumerWidget {
   const NoticesScreen({super.key});
@@ -19,7 +20,7 @@ class NoticesScreen extends ConsumerWidget {
     final noticesAsync = ref.watch(noticesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notices')),
+      appBar: AppBar(title: Text(tr('Notices'))),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
           final providers = context.providers;
@@ -34,12 +35,12 @@ class NoticesScreen extends ConsumerWidget {
           asyncValue: noticesAsync,
           onLoadMore: () => ref.read(noticesProvider.notifier).loadMore(),
           emptyIcon: Icons.campaign_outlined,
-          emptyMessage: 'No notices posted yet. Tap + to post one.',
+          emptyMessage: tr('No notices posted yet. Tap + to post one.'),
           separator: false,
           itemBuilder: (context, notice) => AppListCard(
             leading: const AppListIcon(icon: Icons.campaign_outlined),
             title: notice.title,
-            subtitle: '${noticeTypes[notice.type] ?? notice.type} · ${noticePriorities[notice.priority] ?? notice.priority} priority',
+            subtitle: tr('{0} · {1} priority', [noticeTypes[notice.type] ?? notice.type, noticePriorities[notice.priority] ?? notice.priority]),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -48,7 +49,7 @@ class NoticesScreen extends ConsumerWidget {
                   icon: const HmIcon('trash', size: 20),
                   onPressed: () async {
                     final providers = context.providers;
-                    final confirmed = await confirmDelete(context, title: 'Delete this notice?');
+                    final confirmed = await confirmDelete(context, title: tr('Delete this notice?'));
                     if (!confirmed) return;
                     await ref.read(noticeRepositoryProvider).delete(notice.id);
                     providers.invalidate(noticesProvider);

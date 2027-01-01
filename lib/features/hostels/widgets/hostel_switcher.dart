@@ -5,6 +5,7 @@ import '../../../core/providers/auth_providers.dart';
 import '../../../data/models/property.dart';
 import '../../../shared/ui/ui.dart';
 import '../screens/add_hostel_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Opens [hostel] unless it is the one already on screen.
 void switchHostel(WidgetRef ref, Property hostel) {
@@ -14,7 +15,7 @@ void switchHostel(WidgetRef ref, Property hostel) {
 
 /// Bottom sheet from the hostel name on Home: pick a hostel, or add one.
 void showHostelSwitcher(BuildContext context) {
-  showHmSheet<void>(context, title: 'Your hostels', builder: (ctx) => _HostelSwitcher(page: context));
+  showHmSheet<void>(context, title: tr('Your hostels'), builder: (ctx) => _HostelSwitcher(page: context));
 }
 
 class _HostelSwitcher extends ConsumerWidget {
@@ -37,7 +38,7 @@ class _HostelSwitcher extends ConsumerWidget {
             subtitle: [
               p.city,
               if (p.blockedReason != null)
-                'Plan not active'
+                tr('Plan not active')
               else
                 p.filledText ?? '',
             ].where((s) => s.isNotEmpty).join(' · '),
@@ -51,7 +52,7 @@ class _HostelSwitcher extends ConsumerWidget {
       if (ref.watch(canAddHostelProvider)) ...[
         const SizedBox(height: 12),
         HmButton(
-          label: 'Add hostel',
+          label: tr('Add hostel'),
           icon: 'plus',
           kind: BtnKind.soft,
           block: true,

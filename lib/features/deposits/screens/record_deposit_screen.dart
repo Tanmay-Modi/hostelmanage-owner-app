@@ -5,16 +5,17 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/tenant.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
-const _paymentMethods = {
-  'cash': 'Cash',
-  'bank_transfer': 'Bank Transfer',
-  'upi': 'UPI',
-  'cheque': 'Cheque',
-  'online': 'Online Payment',
-  'net_banking': 'Net Banking',
-  'card': 'Card',
-  'wallet': 'Wallet',
+Map<String, String> get _paymentMethods => {
+  'cash': tr('Cash'),
+  'bank_transfer': tr('Bank Transfer'),
+  'upi': tr('UPI'),
+  'cheque': tr('Cheque'),
+  'online': tr('Online Payment'),
+  'net_banking': tr('Net Banking'),
+  'card': tr('Card'),
+  'wallet': tr('Wallet'),
 };
 
 class RecordDepositScreen extends ConsumerStatefulWidget {
@@ -73,7 +74,7 @@ class _RecordDepositScreenState extends ConsumerState<RecordDepositScreen> {
     final tenantsAsync = ref.watch(tenantsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Record Deposit')),
+      appBar: AppBar(title: Text(tr('Record Deposit'))),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -82,49 +83,49 @@ class _RecordDepositScreenState extends ConsumerState<RecordDepositScreen> {
             tenantsAsync.when(
               data: (tenants) => DropdownButtonFormField<Tenant>(
                 initialValue: _selectedTenant,
-                decoration: const InputDecoration(labelText: 'Tenant'),
+                decoration: InputDecoration(labelText: tr('Tenant')),
                 items: tenants.where((t) => t.hasBooking).map((t) => DropdownMenuItem(value: t, child: Text(t.name))).toList(),
                 onChanged: (t) => setState(() => _selectedTenant = t),
-                validator: (v) => v == null ? 'Select a tenant' : null,
+                validator: (v) => v == null ? tr('Select a tenant') : null,
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (e, _) => Text(friendlyErrorMessage(e, 'Could not load tenants.')),
+              error: (e, _) => Text(friendlyErrorMessage(e, tr('Could not load tenants.'))),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Amount (₹)'),
+              decoration: InputDecoration(labelText: tr('Amount (₹)')),
               validator: (v) {
                 final value = double.tryParse(v ?? '');
-                return (value == null || value <= 0) ? 'Enter a valid amount' : null;
+                return (value == null || value <= 0) ? tr('Enter a valid amount') : null;
               },
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _collectedOn,
               readOnly: true,
-              decoration: const InputDecoration(labelText: 'Collected on'),
+              decoration: InputDecoration(labelText: tr('Collected on')),
               onTap: _pickDate,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _paymentMethod,
-              decoration: const InputDecoration(labelText: 'Payment method'),
+              decoration: InputDecoration(labelText: tr('Payment method')),
               items: _paymentMethods.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
               onChanged: (v) => setState(() => _paymentMethod = v ?? _paymentMethod),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _transactionId,
-              decoration: const InputDecoration(labelText: 'Transaction ID (optional)'),
+              decoration: InputDecoration(labelText: tr('Transaction ID (optional)')),
             ),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: _saving ? null : _submit,
               child: _saving
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Record Deposit'),
+                  : Text(tr('Record Deposit')),
             ),
           ],
         ),

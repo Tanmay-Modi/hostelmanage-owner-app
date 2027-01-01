@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'hm_inputs.dart';
+import '../../core/l10n/l10n.dart';
 
 /// Indian mobile numbers: the one place that knows the `+91` default, the
 /// 10-digit rule and how numbers are stored (E.164, e.g. `+919825041873`).
@@ -35,9 +36,9 @@ abstract final class IndianPhone {
   /// [required]).
   static String? validate(String? value, {bool required = true}) {
     final d = (value ?? '').replaceAll(RegExp(r'\D'), '');
-    if (d.isEmpty) return required ? 'Enter your 10-digit mobile number' : null;
-    if (d.length != length) return 'Mobile number must be exactly 10 digits';
-    if (!RegExp(r'^[6-9]').hasMatch(d)) return 'Enter a valid mobile number starting with 6, 7, 8 or 9';
+    if (d.isEmpty) return required ? tr('Enter your 10-digit mobile number') : null;
+    if (d.length != length) return tr('Mobile number must be exactly 10 digits');
+    if (!RegExp(r'^[6-9]').hasMatch(d)) return tr('Enter a valid mobile number starting with 6, 7, 8 or 9');
     return null;
   }
 }
@@ -49,7 +50,7 @@ class HmPhoneField extends StatelessWidget {
   const HmPhoneField({
     super.key,
     required this.controller,
-    this.label = 'Mobile number',
+    this.label,
     this.hint = '98250 41873',
     this.errorText,
     this.error = false,
@@ -59,7 +60,7 @@ class HmPhoneField extends StatelessWidget {
   });
 
   final TextEditingController controller;
-  final String label;
+  final String? label;
   final String hint;
   final String? errorText;
 
@@ -74,7 +75,7 @@ class HmPhoneField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       HmField(
-        label: label,
+        label: label ?? tr('Mobile number'),
         hint: hint,
         controller: controller,
         prefixText: IndianPhone.countryCode,

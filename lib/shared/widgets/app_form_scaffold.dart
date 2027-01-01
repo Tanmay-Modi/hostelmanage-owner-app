@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ui/ui.dart';
+import '../../core/l10n/l10n.dart';
 
 /// Older full-screen form API, now the prototype's form screen: compact
 /// top bar with back, scrolling fields and a sticky footer button.
@@ -10,7 +11,7 @@ class AppFormScaffold extends StatelessWidget {
     required this.title,
     required this.children,
     required this.onSave,
-    this.saveLabel = 'Save',
+    this.saveLabel,
     this.secondaryLabel,
     this.onSecondary,
     this.isSaving = false,
@@ -20,7 +21,7 @@ class AppFormScaffold extends StatelessWidget {
   final String title;
   final List<Widget> children;
   final Future<void> Function()? onSave;
-  final String saveLabel;
+  final String? saveLabel;
   final String? secondaryLabel;
   final Future<void> Function()? onSecondary;
   final bool isSaving;
@@ -31,10 +32,10 @@ class AppFormScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final save = HmButton(
-      label: saveLabel,
+      label: saveLabel ?? tr('Save'),
       block: true,
       loading: isSaving,
-      loadingLabel: 'Saving…',
+      loadingLabel: tr('Saving…'),
       onTap: isSaving || onSave == null ? null : () => onSave!(),
     );
     final buttons = secondaryLabel == null

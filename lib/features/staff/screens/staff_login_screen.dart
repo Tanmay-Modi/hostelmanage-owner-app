@@ -5,6 +5,7 @@ import '../../../app/routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/staff_providers.dart';
 import '../../../shared/ui/hm_phone.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Phone-entry step of Staff-mode login — any signed-in Staff member
 /// (caretaker/cook/security/etc.), not the hostel owner. See
@@ -55,7 +56,7 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Staff Sign In')),
+      appBar: AppBar(title: Text(tr('Staff Sign In'))),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -65,10 +66,10 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
             children: [
               const Icon(Icons.qr_code_scanner, size: 56, color: Colors.indigo),
               const SizedBox(height: 16),
-              const Text('Staff Sign In', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              Text(tr('Staff Sign In'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              const Text(
-                'Sign in with your registered staff mobile number to scan gate passes.',
+              Text(
+                tr('Sign in with your registered staff mobile number to scan gate passes.'),
                 style: TextStyle(color: Colors.grey),
               ),
               const SizedBox(height: 24),
@@ -78,10 +79,10 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
                 // Digits only, at most 10 (the same rule as every other
                 // mobile field — see IndianPhone in hm_phone.dart).
                 inputFormatters: IndianPhone.formatters,
-                decoration: const InputDecoration(labelText: 'Mobile number', hintText: '9876543210', prefixText: '+91 '),
+                decoration: InputDecoration(labelText: tr('Mobile number'), hintText: '9876543210', prefixText: '+91 '),
                 validator: (v) {
                   final digits = (v ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-                  if (digits.length != 10) return 'Enter a valid 10-digit mobile number';
+                  if (digits.length != 10) return tr('Enter a valid 10-digit mobile number');
                   return null;
                 },
               ),
@@ -92,14 +93,14 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
                   onPressed: _loading ? null : _submit,
                   child: _loading
                       ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Send OTP'),
+                      : Text(tr('Send OTP')),
                 ),
               ),
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Hostel owner? Sign in here'),
+                  child: Text(tr('Hostel owner? Sign in here')),
                 ),
               ),
             ],

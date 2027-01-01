@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import 'hm_core.dart';
 import 'hm_overlays.dart';
 import 'hm_widgets.dart';
+import '../../core/l10n/l10n.dart';
 
 // ─── Page route ────────────────────────────────────────────────────────────
 /// Prototype navigation transition:
@@ -235,7 +236,7 @@ class HmScreen extends StatefulWidget {
     this.sticky,
     this.onRefresh,
     this.modal = false,
-    this.backLabel = 'Back',
+    this.backLabel,
     this.showBack,
     this.controller,
     this.hideTabBar = false,
@@ -255,7 +256,7 @@ class HmScreen extends StatefulWidget {
   final Widget? sticky;
   final Future<void> Function()? onRefresh;
   final bool modal;
-  final String backLabel;
+  final String? backLabel;
   final bool? showBack;
   final ScrollController? controller;
   final bool hideTabBar;
@@ -352,7 +353,7 @@ class _HmScreenState extends State<HmScreen> {
         _refreshing = false;
         _dy = 0;
       });
-      showToast(context, ok ? 'Updated just now' : 'Couldn’t refresh — try again', kind: ok ? ToastKind.info : ToastKind.error);
+      showToast(context, ok ? tr('Updated just now') : tr('Couldn’t refresh — try again'), kind: ok ? ToastKind.info : ToastKind.error);
     } else {
       setState(() => _dy = 0);
     }
@@ -781,8 +782,8 @@ String friendlyError(Object e) {
   // Never show a raw exception (type names, stack details) to the user: log it
   // for developers and show a plain message instead.
   if (kDebugMode) debugPrint('HM error: $e');
-  if (e is TimeoutException) return 'This is taking longer than expected. Please try again.';
-  return 'Something went wrong. Please try again.';
+  if (e is TimeoutException) return tr('This is taking longer than expected. Please try again.');
+  return tr('Something went wrong. Please try again.');
 }
 
 /// Wraps a future so `unawaited` lint is satisfied where fire-and-forget is intended.

@@ -9,6 +9,7 @@ import '../../../shared/ui/ui.dart';
 import '../widgets/bed_icon.dart';
 import 'room_detail_screen.dart';
 import 'room_form_dialog.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Add-room flow shared by the Rooms screen and the dashboard quick action.
 ///
@@ -21,12 +22,12 @@ Future<void> createRoomFlow(BuildContext context) async {
   String? added;
   final saved = await showRoomFormDialog(context, onSubmit: (result) async {
     final propertyId = await container.read(myFirstPropertyIdProvider.future);
-    if (propertyId == null) throw const ApiException(message: 'Add a hostel before adding rooms.');
+    if (propertyId == null) throw ApiException(message: tr('Add a hostel before adding rooms.'));
     if (result.floor != null) {
       final floors = await container.read(floorRepositoryProvider).list();
       final exists = floors.any((f) => f.floorNumber == result.floor);
       if (!exists) {
-        final label = result.floor == 0 ? 'Ground Floor' : 'Floor ${result.floor}';
+        final label = result.floor == 0 ? tr('Ground Floor') : tr('Floor {0}', [result.floor]);
         await container.read(floorRepositoryProvider).create(floorNumber: result.floor!, label: label);
       }
     }
@@ -51,11 +52,11 @@ Future<void> createRoomFlow(BuildContext context) async {
     container.invalidate(bedsProvider);
     container.invalidate(floorsProvider);
   });
-  if (saved && context.mounted) showToast(context, 'Room $added added with beds');
+  if (saved && context.mounted) showToast(context, tr('Room {0} added with beds', [added]));
 }
 
-String floorLabel(int? f) => f == null ? 'No floor set' : (f == 0 ? 'Ground floor' : 'Floor $f');
-String floorShort(int? f) => f == null ? 'Other' : switch (f) { 0 => 'Ground', 1 => '1st', 2 => '2nd', 3 => '3rd', _ => '${f}th' };
+String floorLabel(int? f) => f == null ? tr('No floor set') : (f == 0 ? tr('Ground floor') : tr('Floor {0}', [f]));
+String floorShort(int? f) => f == null ? tr('Other') : switch (f) { 0 => tr('Ground'), 1 => tr('1st'), 2 => tr('2nd'), 3 => tr('3rd'), _ => tr('{0}th', [f]) };
 
 List<Bed> bedsOf(Room r, List<Bed> beds) => beds.where((b) => b.roomId == r.id || (b.roomId == null && b.roomNumber == r.roomNumber)).toList()..sort((a, b) => a.bedCode.compareTo(b.bedCode));
 
@@ -122,9 +123,9 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
         const SizedBox(height: 8),
         EmptyCard(
           kind: 'room',
-          title: 'No rooms yet',
-          message: 'Add rooms and beds to start assigning tenants.',
-          action: HmButton(label: 'Add a room', icon: 'plus', size: BtnSize.md, onTap: () => createRoomFlow(context)),
+          title: tr('No rooms yet'),
+          message: tr('Add rooms and beds to start assigning tenants.'),
+          action: HmButton(label: tr('Add a room'), icon: 'plus', size: BtnSize.md, onTap: () => createRoomFlow(context)),
         ),
       ];
     } else {
@@ -136,16 +137,16 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(20), boxShadow: c.sh1),
           child: Row(children: [
-            _Stat(label: 'Rooms', value: '${all.length}', color: c.text),
+            _Stat(label: tr('Rooms'), value: '${all.length}', color: c.text),
             _StatDivider(color: c.border),
-            _Stat(label: 'Beds', value: '$totalBeds', color: c.text),
+            _Stat(label: tr('Beds'), value: '$totalBeds', color: c.text),
             _StatDivider(color: c.border),
-            _Stat(label: 'Occupied', value: '$occBeds', color: c.success),
+            _Stat(label: tr('Occupied'), value: '$occBeds', color: c.success),
             _StatDivider(color: c.border),
-            _Stat(label: 'Available', value: '$vac', color: c.primary),
+            _Stat(label: tr('Available'), value: '$vac', color: c.primary),
             if (mntBeds > 0) ...[
               _StatDivider(color: c.border),
-              _Stat(label: 'Maint.', value: '$mntBeds', color: c.warning),
+              _Stat(label: tr('Maint.'), value: '$mntBeds', color: c.warning),
             ],
           ]),
         ),
@@ -153,12 +154,12 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
         HmChips<String>(
           value: _view,
           onChanged: (v) => setState(() => _view = v),
-          options: [('all', 'All rooms', null), ('vacant', 'Has vacancy', all.where(hasVac).length), ('full', 'Full', null), ('mnt', 'Maintenance', null)],
+          options: [('all', tr('All rooms'), null), ('vacant', tr('Has vacancy'), all.where(hasVac).length), ('full', tr('Full'), null), ('mnt', tr('Maintenance'), null)],
         ),
         if (floors.length > 1) ...[
           const SizedBox(height: 12),
           HmSegmented<String>(
-            options: [('all', 'All'), for (final f in floors) ('$f', floorShort(f))],
+            options: [('all', tr('All')), for (final f in floors) ('$f', floorShort(f))],
             value: _allFloors ? 'all' : '$_floor',
             onChanged: (v) => setState(() {
               _allFloors = v == 'all';
@@ -169,12 +170,12 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
         Padding(
           padding: const EdgeInsets.only(left: 4, top: 12),
           child: Wrap(spacing: 14, runSpacing: 6, children: [
-            for (final s in const [('occupied', 'Occupied'), ('available', 'Available'), ('maintenance', 'Maintenance')])
+            for (final s in [('occupied', tr('Occupied')), ('available', tr('Available')), ('maintenance', tr('Maintenance'))])
               Row(mainAxisSize: MainAxisSize.min, children: [BedDot(status: s.$1), const SizedBox(width: 6), Text(s.$2, style: hmText(12.5, color: c.text2))]),
           ]),
         ),
         if (rooms.isEmpty)
-          const Padding(padding: EdgeInsets.only(top: 16), child: EmptyCard(kind: 'room', title: 'No rooms match', message: 'Try a different floor or filter.'))
+          Padding(padding: EdgeInsets.only(top: 16), child: EmptyCard(kind: 'room', title: tr('No rooms match'), message: tr('Try a different floor or filter.')))
         else
           for (final f in shownFloors) ...[
             Builder(builder: (context) {
@@ -183,8 +184,8 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
               return Padding(
                 padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
                 child: Row(children: [
-                  Expanded(child: Text(f == null && floors.length == 1 ? 'All rooms' : floorLabel(f), style: hmText(15, w: 700, color: c.text))),
-                  Text('${fb.where((b) => b.status == 'available').length} free · ${fb.where((b) => b.status == 'occupied').length}/${fb.length} occupied', style: T.small(context, color: c.text2)),
+                  Expanded(child: Text(f == null && floors.length == 1 ? tr('All rooms') : floorLabel(f), style: hmText(15, w: 700, color: c.text))),
+                  Text(tr('{0} free · {1}/{2} occupied', [fb.where((b) => b.status == 'available').length, fb.where((b) => b.status == 'occupied').length, fb.length]), style: T.small(context, color: c.text2)),
                 ]),
               );
             }),
@@ -194,9 +195,9 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
     }
 
     return HmScreen(
-      title: 'Rooms & beds',
-      subtitle: roomsA.hasValue ? Text('${plural(all.length, 'room')} · ${plural(beds.length, 'bed')} · $vac available') : null,
-      right: [HmIconButton(icon: 'plus', iconSize: 24, sw: 2, semanticLabel: 'Add room', onTap: () => createRoomFlow(context))],
+      title: tr('Rooms & beds'),
+      subtitle: roomsA.hasValue ? Text(tr('{0} · {1} · {2} available', [plural(all.length, 'room'), plural(beds.length, 'bed'), vac])) : null,
+      right: [HmIconButton(icon: 'plus', iconSize: 24, sw: 2, semanticLabel: tr('Add room'), onTap: () => createRoomFlow(context))],
       onRefresh: () async {
         ref.invalidate(bedsProvider);
         ref.invalidate(roomsProvider);
@@ -218,7 +219,7 @@ class _RoomCard extends ConsumerWidget {
     final cap = beds.isNotEmpty ? beds.length : room.capacity;
     return Semantics(
       button: true,
-      label: 'Room ${room.roomNumber}, $occ of $cap occupied',
+      label: tr('Room {0}, {1} of {2} occupied', [room.roomNumber, occ, cap]),
       child: Pressable(
         onTap: () async {
           final providers = context.providers;
@@ -232,7 +233,7 @@ class _RoomCard extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: Text(room.roomNumber, maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(19, w: 750, ls: -.02, color: c.text))),
-              if (room.isAc) const HmBadge('AC', tone: Tone.blue, icon: 'snow', height: 20),
+              if (room.isAc) HmBadge(tr('AC'), tone: Tone.blue, icon: 'snow', height: 20),
             ]),
             const SizedBox(height: 10),
             Wrap(spacing: 5, runSpacing: 5, children: [
@@ -243,14 +244,14 @@ class _RoomCard extends ConsumerWidget {
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: Text('$occ/$cap occupied · ${room.typeLabel}', maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(12, w: 600, color: c.text2))),
+              Expanded(child: Text('${tr('{0}/{1} occupied', [occ, cap])} · ${tr(room.typeLabel)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(12, w: 600, color: c.text2))),
             ]),
             const SizedBox(height: 4),
             Row(children: [
               if (cap - occ > 0)
-                Text('${cap - occ} bed${cap - occ > 1 ? 's' : ''} free', style: hmText(12, w: 700, color: c.primary))
+                Text(tr('{0} bed{1} free', [cap - occ, cap - occ > 1 ? 's' : '']), style: hmText(12, w: 700, color: c.primary))
               else
-                Text('Full', style: hmText(12, w: 700, color: c.success)),
+                Text(tr('Full'), style: hmText(12, w: 700, color: c.success)),
               const Spacer(),
               Text(inrS(room.monthlyRent), style: hmText(12, w: 700, color: c.text, tabular: true)),
             ]),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/routes.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../shared/ui/ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Prototype `.splash` — fixed light background, logo `splashIn` (.7s
 /// spring, scale .6→1), name fades up after .25s, held ~1s, then the app
@@ -98,14 +99,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
               ),
               if (_slow && state.status == AuthStatus.checking) ...[
                 const SizedBox(height: 28),
-                Text('Still connecting. This can take a moment on a slow network.', textAlign: TextAlign.center, style: hmText(14, color: const Color(0xFF6B5A4E))),
+                Text(tr('Still connecting. This can take a moment on a slow network.'), textAlign: TextAlign.center, style: hmText(14, color: const Color(0xFF6B5A4E))),
               ],
               if (state.status == AuthStatus.offline) ...[
                 const SizedBox(height: 28),
-                Text('Couldn’t reach the server.', style: hmText(14, color: const Color(0xFF6B5A4E))),
+                Text(tr('Couldn’t reach the server.'), style: hmText(14, color: const Color(0xFF6B5A4E))),
                 const SizedBox(height: 14),
                 HmButton(
-                  label: 'Try again',
+                  label: tr('Try again'),
                   icon: 'refresh',
                   size: BtnSize.md,
                   onTap: () => ref.read(sessionControllerProvider.notifier).retryBootstrap(),

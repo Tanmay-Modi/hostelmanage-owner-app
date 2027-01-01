@@ -7,9 +7,10 @@ import '../../../data/models/attendance_summary.dart';
 import '../../../data/models/staff.dart';
 import '../../../shared/ui/ui.dart';
 import '../../payments/widgets/money_sheets.dart' show isoDay;
+import '../../../core/l10n/l10n.dart';
 
 /// How the owner can mark a day. Leave comes from approved leave requests.
-const attendanceStatuses = {'present': 'Present', 'absent': 'Absent', 'late': 'Late', 'half_day': 'Half day'};
+Map<String, String> get attendanceStatuses => {'present': tr('Present'), 'absent': tr('Absent'), 'late': tr('Late'), 'half_day': tr('Half day')};
 
 Tone _tone(String status) => switch (status) {
       'present' => Tone.green,
@@ -94,7 +95,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     } else if (!staff.hasValue || !day.hasValue) {
       body = const SkeletonList(rows: 4, header: false);
     } else if (list.isEmpty) {
-      body = const EmptyCard(kind: 'users', title: 'No staff added', message: 'Add your staff first, then mark their attendance here.');
+      body = EmptyCard(kind: 'users', title: tr('No staff added'), message: tr('Add your staff first, then mark their attendance here.'));
     } else {
       body = HmList(children: [
         for (final s in list)
@@ -105,7 +106,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             trailing: _busyStaffId == s.id
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : records[s.id] == null
-                    ? Text('Mark', style: hmText(14, w: 600, color: c.primary))
+                    ? Text(tr('Mark'), style: hmText(14, w: 600, color: c.primary))
                     : HmBadge(_label(records[s.id]!.status), tone: _tone(records[s.id]!.status)),
             onTap: _busyStaffId != null ? null : () => _mark(s, records[s.id]),
           ),
@@ -113,7 +114,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     }
 
     return HmScreen(
-      title: 'Attendance',
+      title: tr('Attendance'),
       hideTabBar: true,
       onRefresh: () async {
         ref.invalidate(staffProvider);
@@ -123,7 +124,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
       },
       children: [
         Row(children: [
-          HmIconButton(icon: 'left', filled: true, semanticLabel: 'Previous day', onTap: () => _shift(-1)),
+          HmIconButton(icon: 'left', filled: true, semanticLabel: tr('Previous day'), onTap: () => _shift(-1)),
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -131,26 +132,26 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44),
                 alignment: Alignment.center,
-                child: Text(_isToday ? 'Today · ${dfmt(_day)}' : dfmt(_day), style: hmText(15, w: 700, color: c.text)),
+                child: Text(_isToday ? tr('Today · {0}', [dfmt(_day)]) : dfmt(_day), style: hmText(15, w: 700, color: c.text)),
               ),
             ),
           ),
           Opacity(
             opacity: _isToday ? .35 : 1,
-            child: HmIconButton(icon: 'right', filled: true, semanticLabel: 'Next day', onTap: _isToday ? null : () => _shift(1)),
+            child: HmIconButton(icon: 'right', filled: true, semanticLabel: tr('Next day'), onTap: _isToday ? null : () => _shift(1)),
           ),
         ]),
         const SizedBox(height: 12),
         body,
-        if (list.isNotEmpty) const FieldHint('Tap a name to mark or correct the day.'),
+        if (list.isNotEmpty) FieldHint(tr('Tap a name to mark or correct the day.')),
         if (summary.isNotEmpty) ...[
-          const GroupLabel('This month'),
+          GroupLabel(tr('This month')),
           HmList(children: [
             for (final row in summary)
               HmListItem(
                 compact: true,
                 title: row.staffName,
-                subtitle: 'Present ${row.present} · Absent ${row.absent} · Late ${row.late} · Leave ${row.leave}',
+                subtitle: tr('Present {0} · Absent {1} · Late {2} · Leave {3}', [row.present, row.absent, row.late, row.leave]),
               ),
           ]),
         ],

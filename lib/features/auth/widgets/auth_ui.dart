@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../shared/ui/ui.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../settings/widgets/language_picker.dart';
 
 /// `authBg()` — two blurred orbs (fade/scale in 1.2s) and a faint grid.
 class AuthBackground extends StatefulWidget {
@@ -121,10 +123,14 @@ class BrandRow extends StatelessWidget {
     return Row(children: [
       const HmLogoTile(),
       const SizedBox(width: 12),
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Hostel Manage', style: hmText(19, w: 750, ls: -.02, height: 1.1, color: c.primary)),
-        Text('HOSTEL MANAGEMENT CLOUD', style: hmText(11.5, w: 600, ls: .06, color: c.text2)),
-      ]),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Hostel Manage', style: hmText(19, w: 750, ls: -.02, height: 1.1, color: c.primary)),
+          Text(tr('HOSTEL MANAGEMENT CLOUD'), maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(11.5, w: 600, ls: .06, color: c.text2)),
+        ]),
+      ),
+      const SizedBox(width: 8),
+      const LanguageButton(),
     ]);
   }
 }

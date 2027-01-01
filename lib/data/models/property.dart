@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 class Property {
   const Property({
     required this.id,
@@ -49,8 +51,8 @@ class Property {
   /// `7/12 beds filled`; by rooms when the server does not count beds. Null
   /// while the hostel has none.
   String? get filledText => totalBeds != null
-      ? (totalBeds! > 0 ? '$occupiedBeds/$totalBeds beds filled' : null)
-      : (totalRooms > 0 ? '${totalRooms - availableRooms}/$totalRooms rooms filled' : null);
+      ? (totalBeds! > 0 ? tr('{0}/{1} beds filled', [occupiedBeds, totalBeds]) : null)
+      : (totalRooms > 0 ? tr('{0}/{1} rooms filled', [totalRooms - availableRooms, totalRooms]) : null);
   final DateTime? createdAt;
 
   /// The hostel the owner last used on the website.

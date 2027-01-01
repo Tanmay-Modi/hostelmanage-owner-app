@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api_config.dart';
 import 'api_exception.dart';
+import '../l10n/l10n.dart';
 
 /// Thin wrapper around Dio that knows the PG Management API's response
 /// envelope — every success body is `{success, message?, data, pagination?}`,
@@ -123,7 +124,7 @@ class ApiClient {
       final body = response.data;
       if (body == null) return const {};
       if (body is Map<String, dynamic>) return body;
-      throw const ApiException(message: 'Unexpected response from server.');
+      throw ApiException(message: tr('Unexpected response from server.'));
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -134,7 +135,7 @@ class ApiClient {
       final response = await request();
       final body = response.data;
       if (body is Map<String, dynamic>) return body;
-      throw const ApiException(message: 'Unexpected response from server.');
+      throw ApiException(message: tr('Unexpected response from server.'));
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -146,7 +147,7 @@ class ApiClient {
 
     if (data is Map<String, dynamic>) {
       final raw = data['message'];
-      final message = raw is String && raw.trim().isNotEmpty ? raw.trim() : ApiException.fallbackFor(status);
+      final message = raw is String && raw.trim().isNotEmpty ? tr(raw.trim()) : ApiException.fallbackFor(status);
       final code = data['code'] is String ? data['code'] as String : null;
 
       Map<String, List<String>>? fieldErrors;
@@ -155,7 +156,7 @@ class ApiClient {
         fieldErrors = errors.map(
           (key, value) => MapEntry(
             key.toString(),
-            value is List ? value.map((v) => v.toString()).toList() : [value.toString()],
+            value is List ? value.map((v) => tr(v.toString())).toList() : [tr(value.toString())],
           ),
         );
       }
@@ -167,13 +168,13 @@ class ApiClient {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return const ApiException(message: 'The server is taking too long to respond. Please check your connection and try again.');
+        return ApiException(message: tr('The server is taking too long to respond. Please check your connection and try again.'));
       case DioExceptionType.connectionError:
-        return const ApiException(message: 'Could not reach the server. Check your internet connection and try again.');
+        return ApiException(message: tr('Could not reach the server. Check your internet connection and try again.'));
       case DioExceptionType.badCertificate:
-        return const ApiException(message: 'A secure connection to the server could not be made. Please try again later.');
+        return ApiException(message: tr('A secure connection to the server could not be made. Please try again later.'));
       case DioExceptionType.cancel:
-        return const ApiException(message: 'The request was cancelled.');
+        return ApiException(message: tr('The request was cancelled.'));
       default:
         break;
     }

@@ -7,6 +7,7 @@ import '../../../data/models/tenant.dart';
 import '../../../shared/ui/ui.dart';
 import '../../tenants/screens/add_edit_tenant_screen.dart';
 import '../screens/bed_detail_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Reloads everything that shows who lives where, after a bed changed hands.
 void refreshOccupancy(ProviderContainer container) {
@@ -23,25 +24,25 @@ enum _Fill { existing, add, details }
 Future<void> showFreeBedSheet(BuildContext context, Bed bed, {required VoidCallback onChanged}) async {
   final choice = await showHmSheet<_Fill>(
     context,
-    title: 'Room ${bed.roomNumber} · Bed ${bed.bedCode}',
+    title: tr('Room {0} · Bed {1}', [bed.roomNumber, bed.bedCode]),
     builder: (ctx) => HmList(inSheet: true, children: [
       HmListItem(
         leading: const HmTile(icon: 'users', tone: Tone.blue),
-        title: 'Assign existing tenant',
-        subtitle: 'Someone already on your list, without a bed',
+        title: tr('Assign existing tenant'),
+        subtitle: tr('Someone already on your list, without a bed'),
         chevron: true,
         onTap: () => Navigator.of(ctx).pop(_Fill.existing),
       ),
       HmListItem(
         leading: const HmTile(icon: 'userPlus', tone: Tone.green),
-        title: 'Add new tenant',
-        subtitle: 'They get this bed as soon as you save',
+        title: tr('Add new tenant'),
+        subtitle: tr('They get this bed as soon as you save'),
         chevron: true,
         onTap: () => Navigator.of(ctx).pop(_Fill.add),
       ),
       HmListItem(
         leading: const HmTile(icon: 'bed', tone: Tone.slate),
-        title: 'Bed details',
+        title: tr('Bed details'),
         chevron: true,
         onTap: () => Navigator.of(ctx).pop(_Fill.details),
       ),
@@ -75,13 +76,13 @@ Future<bool> assignExistingTenant(BuildContext context, Bed bed) async {
   }
   if (!context.mounted) return false;
   if (tenants.isEmpty) {
-    showToast(context, 'Every tenant already has a bed. Choose “Add new tenant” instead.', kind: ToastKind.warn);
+    showToast(context, tr('Every tenant already has a bed. Choose “Add new tenant” instead.'), kind: ToastKind.warn);
     return false;
   }
 
   final tenant = await showHmSheet<Tenant>(
     context,
-    title: 'Who gets bed ${bed.bedCode}?',
+    title: tr('Who gets bed {0}?', [bed.bedCode]),
     builder: (ctx) => HmList(inSheet: true, children: [
       for (final t in tenants)
         HmListItem(
@@ -98,7 +99,7 @@ Future<bool> assignExistingTenant(BuildContext context, Bed bed) async {
   final ok = await runGuarded(
     context,
     () => container.read(bedRepositoryProvider).assign(bed.id, tenant.id),
-    success: '${tenant.name} now has bed ${bed.bedCode}',
+    success: tr('{0} now has bed {1}', [tenant.name, bed.bedCode]),
   );
   // Also on failure: the usual reason is that someone else took the bed.
   refreshOccupancy(container);

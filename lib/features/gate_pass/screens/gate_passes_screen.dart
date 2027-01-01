@@ -5,6 +5,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/gate_pass.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/gate_pass_ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Prototype `SCREENS.gatepass`.
 class GatePassesScreen extends ConsumerStatefulWidget {
@@ -33,11 +34,11 @@ class _GatePassesScreenState extends ConsumerState<GatePassesScreen> {
       body = ErrorCard(what: 'gate passes', onRetry: () => ref.invalidate(gatePassesProvider));
     } else if (list.isEmpty) {
       body = _f == 'history'
-          ? const EmptyCard(kind: 'box', title: 'No entry or exit records', message: 'Scans at the gate will be logged here.')
+          ? EmptyCard(kind: 'box', title: tr('No entry or exit records'), message: tr('Scans at the gate will be logged here.'))
           : EmptyCard(
               kind: 'ok',
-              title: _f == 'pending' ? 'No pending requests' : 'Nothing here',
-              message: _f == 'pending' ? 'You’ve reviewed every gate pass request.' : 'Gate passes in this state will appear here.',
+              title: _f == 'pending' ? tr('No pending requests') : tr('Nothing here'),
+              message: _f == 'pending' ? tr('You’ve reviewed every gate pass request.') : tr('Gate passes in this state will appear here.'),
             );
     } else if (_f == 'pending') {
       body = Column(children: [
@@ -50,19 +51,19 @@ class _GatePassesScreenState extends ConsumerState<GatePassesScreen> {
     }
 
     return HmScreen(
-      title: 'Gate pass',
-      subtitle: async.hasValue ? Text('${n('pending')} awaiting approval · ${n('checked_out')} tenants out now') : null,
+      title: tr('Gate pass'),
+      subtitle: async.hasValue ? Text(tr('{0} awaiting approval · {1} tenants out now', [n('pending'), n('checked_out')])) : null,
       onRefresh: () => ref.refresh(gatePassesProvider.future),
       children: [
         HmChips<String>(
           value: _f,
           onChanged: (v) => setState(() => _f = v),
           options: [
-            ('pending', 'Pending', n('pending')),
-            ('approved', 'Approved', n('approved')),
-            ('rejected', 'Rejected', n('rejected')),
-            ('history', 'Entry & exit log', null),
-            ('all', 'All', all.length),
+            ('pending', tr('Pending'), n('pending')),
+            ('approved', tr('Approved'), n('approved')),
+            ('rejected', tr('Rejected'), n('rejected')),
+            ('history', tr('Entry & exit log'), null),
+            ('all', tr('All'), all.length),
           ],
         ),
         const SizedBox(height: 12),
@@ -96,14 +97,14 @@ class _HistoryRow extends ConsumerWidget {
         Row(children: [
           HmIcon('exit', size: 14, sw: 2, color: c.danger),
           const SizedBox(width: 6),
-          Text(out != null ? 'Out ${dtfmt(out)}' : 'Out ${gpWindow(gp)}', style: T.liSub(context)),
+          Text(out != null ? tr('Out {0}', [dtfmt(out)]) : tr('Out {0}', [gpWindow(gp)]), style: T.liSub(context)),
         ]),
         Row(children: [
           HmIcon('enter', size: 14, sw: 2, color: c.success),
           const SizedBox(width: 6),
-          back != null ? Text('In ${dtfmt(back)}', style: T.liSub(context)) : Text('Not back yet', style: hmText(13, w: 700, color: c.warning)),
+          back != null ? Text(tr('In {0}', [dtfmt(back)]), style: T.liSub(context)) : Text(tr('Not back yet'), style: hmText(13, w: 700, color: c.warning)),
         ]),
-        if (gp.isLate) Text('Late return', style: hmText(12, w: 600, color: c.danger)),
+        if (gp.isLate) Text(tr('Late return'), style: hmText(12, w: 600, color: c.danger)),
       ]),
       onTap: () => openGatePass(context, ref, gp),
     );

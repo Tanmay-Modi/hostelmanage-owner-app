@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/app_notification.dart';
 import '../../../shared/ui/ui.dart';
 import '../../dashboard/screens/dashboard_screen.dart' show notificationIcon;
+import '../../../core/l10n/l10n.dart';
 
 /// Prototype `SCREENS.notifications`.
 class NotificationsScreen extends ConsumerWidget {
@@ -58,30 +59,30 @@ class NotificationsScreen extends ConsumerWidget {
           onTap: () => _open(context, ref, n),
         ),
         if (!n.isRead)
-          Positioned(left: 5, top: 26, child: Semantics(label: 'Unread', child: Container(width: 8, height: 8, decoration: BoxDecoration(color: c.primaryBtn, shape: BoxShape.circle)))),
+          Positioned(left: 5, top: 26, child: Semantics(label: tr('Unread'), child: Container(width: 8, height: 8, decoration: BoxDecoration(color: c.primaryBtn, shape: BoxShape.circle)))),
       ]);
       if (n.isRead) return item;
       return SwipeRow(actions: [
-        SwipeAction(icon: 'check', label: 'Read', color: SwipeAction.blue, onTap: () => _markRead(context, ref, n)),
+        SwipeAction(icon: 'check', label: tr('Read'), color: SwipeAction.blue, onTap: () => _markRead(context, ref, n)),
       ], child: item);
     }
 
     return HmScreen(
-      title: 'Notifications',
-      subtitle: async.hasValue ? Text(un > 0 ? '$un unread' : 'You’re all caught up') : null,
+      title: tr('Notifications'),
+      subtitle: async.hasValue ? Text(un > 0 ? tr('{0} unread', [un]) : tr('You’re all caught up')) : null,
       right: [
         if (un > 0)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () async {
-              final ok = await runGuarded(context, () => ref.read(notificationRepositoryProvider).markAllRead(), success: 'All notifications marked as read');
+              final ok = await runGuarded(context, () => ref.read(notificationRepositoryProvider).markAllRead(), success: tr('All notifications marked as read'));
               if (ok) _invalidate(ref);
             },
             child: Container(
               constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
-              child: Text('Mark all read', style: hmText(13, w: 600, color: c.primary)),
+              child: Text(tr('Mark all read'), style: hmText(13, w: 600, color: c.primary)),
             ),
           ),
       ],
@@ -95,20 +96,20 @@ class NotificationsScreen extends ConsumerWidget {
         else if (async.hasError && !async.hasValue)
           ErrorCard(what: 'notifications', onRetry: () => _invalidate(ref))
         else if (ns.isEmpty)
-          const EmptyCard(kind: 'bell', title: 'No notifications', message: 'Rent payments, gate pass requests and complaints will show up here.')
+          EmptyCard(kind: 'bell', title: tr('No notifications'), message: tr('Rent payments, gate pass requests and complaints will show up here.'))
         else ...[
           if (today.isNotEmpty) ...[
-            const GroupLabel('Today', margin: EdgeInsets.fromLTRB(4, 4, 4, 8)),
+            GroupLabel(tr('Today'), margin: EdgeInsets.fromLTRB(4, 4, 4, 8)),
             HmList(children: [for (final n in today) row(n)]),
           ],
           if (earlier.isNotEmpty) ...[
-            GroupLabel('Earlier', margin: EdgeInsets.fromLTRB(4, today.isEmpty ? 4 : 20, 4, 8)),
+            GroupLabel(tr('Earlier'), margin: EdgeInsets.fromLTRB(4, today.isEmpty ? 4 : 20, 4, 8)),
             HmList(children: [for (final n in earlier) row(n)]),
           ],
           if (un > 0)
             Padding(
               padding: const EdgeInsets.only(top: 14),
-              child: Text('Swipe left on a notification to mark it read', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
+              child: Text(tr('Swipe left on a notification to mark it read'), textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
             ),
         ],
       ],

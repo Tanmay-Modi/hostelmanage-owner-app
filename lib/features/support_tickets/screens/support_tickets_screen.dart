@@ -10,6 +10,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import 'support_ticket_detail_screen.dart';
 import 'support_ticket_form_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class SupportTicketsScreen extends ConsumerWidget {
   const SupportTicketsScreen({super.key});
@@ -19,7 +20,7 @@ class SupportTicketsScreen extends ConsumerWidget {
     final ticketsAsync = ref.watch(supportTicketsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Support Tickets')),
+      appBar: AppBar(title: Text(tr('Support Tickets'))),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
           final providers = context.providers;
@@ -34,12 +35,12 @@ class SupportTicketsScreen extends ConsumerWidget {
           asyncValue: ticketsAsync,
           onLoadMore: () => ref.read(supportTicketsProvider.notifier).loadMore(),
           emptyIcon: Icons.support_agent_outlined,
-          emptyMessage: 'No support tickets yet. Tap + to raise one.',
+          emptyMessage: tr('No support tickets yet. Tap + to raise one.'),
           separator: false,
           itemBuilder: (context, ticket) => AppListCard(
             leading: const AppListIcon(icon: Icons.support_agent_outlined),
             title: ticket.title,
-            subtitle: 'Priority: ${supportTicketPriorities[ticket.priority] ?? ticket.priority}',
+            subtitle: tr('Priority: {0}', [supportTicketPriorities[ticket.priority] ?? ticket.priority]),
             trailing: StatusChip(label: ticket.status, color: statusColor(ticket.status)),
             onTap: () => Navigator.of(context)
                 .push(HmPageRoute(hideTabBar: true, builder: (_) => SupportTicketDetailScreen(ticketId: ticket.id)))

@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/kyc_document.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/kyc_ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 final _kycDetailProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref.watch(kycRepositoryProvider).get(id);
@@ -47,7 +48,7 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
       providers.invalidate(_kycDetailProvider(widget.documentId));
       providers.invalidate(kycDocumentsProvider);
       if (!mounted) return;
-      showToast(context, status == 'verified' ? '${slotLabel(slotKey)} verified' : 'Document rejected', kind: status == 'verified' ? ToastKind.success : ToastKind.info);
+      showToast(context, status == 'verified' ? tr('{0} verified', [slotLabel(slotKey)]) : tr('Document rejected'), kind: status == 'verified' ? ToastKind.success : ToastKind.info);
       if (widget.slot != null && status == 'verified') Navigator.of(context).maybePop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -58,7 +59,7 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
   }
 
   Future<void> _reject(String slotKey, KycSlot s) async {
-    final reason = await showHmSheet<String>(context, title: 'Reject document', builder: (ctx) => const _RejectSheet());
+    final reason = await showHmSheet<String>(context, title: tr('Reject document'), builder: (ctx) => const _RejectSheet());
     if (reason == null || !mounted) return;
     await _review(slotKey, s.documentNumber ?? '', 'rejected', notes: reason);
   }
@@ -69,10 +70,10 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
     final doc = async.valueOrNull;
     final slot = widget.slot;
     return HmScreen(
-      title: slot != null ? slotLabel(slot) : (doc?.tenantName ?? 'KYC'),
+      title: slot != null ? slotLabel(slot) : (doc?.tenantName ?? tr('KYC')),
       large: false,
       hideTabBar: true,
-      backLabel: 'KYC',
+      backLabel: tr('KYC'),
       onRefresh: () async {
         ref.invalidate(_kycDetailProvider(widget.documentId));
         await ref.read(_kycDetailProvider(widget.documentId).future);
@@ -105,7 +106,7 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
         header,
         const SizedBox(height: 16),
         if (entries.isEmpty)
-          const EmptyCard(kind: 'upload', title: 'Nothing uploaded yet', message: 'Documents the tenant uploads from their app appear here for you to verify.')
+          EmptyCard(kind: 'upload', title: tr('Nothing uploaded yet'), message: tr('Documents the tenant uploads from their app appear here for you to verify.'))
         else
           HmList(children: [
             for (final e in entries)
@@ -115,7 +116,7 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
                   tone: switch (slotState(e.value)) { 'verified' => Tone.green, 'pending' => Tone.amber, _ => Tone.red },
                 ),
                 title: slotLabel(e.key),
-                subtitle: slotState(e.value) == 'rejected' && (e.value.notes ?? '').isNotEmpty ? e.value.notes! : 'No. ${e.value.documentNumber}',
+                subtitle: slotState(e.value) == 'rejected' && (e.value.notes ?? '').isNotEmpty ? e.value.notes! : tr('No. {0}', [e.value.documentNumber]),
                 trailing: StatusBadge(slotState(e.value)),
                 onTap: () => hmPush(context, KycDetailScreen(documentId: doc.id, slot: e.key)),
               ),
@@ -136,8 +137,8 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               HmIcon('upload', size: 30, color: c.text2),
               const SizedBox(height: 8),
-              Text('Not uploaded', style: hmText(15, w: 600, color: c.text)),
-              Text('Ask ${doc.tenantName.split(' ').first} to upload it from the tenant app.', textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
+              Text(tr('Not uploaded'), style: hmText(15, w: 600, color: c.text)),
+              Text(tr('Ask {0} to upload it from the tenant app.', [doc.tenantName.split(' ').first]), textAlign: TextAlign.center, style: T.small(context, color: c.text2)),
             ]),
           ),
         )
@@ -166,7 +167,7 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(doc.tenantName, style: hmText(13, w: 700, color: const Color(0xFF3B2A1E), height: 1.6)),
-                    Text('No. ${s.documentNumber}', style: hmText(13, color: const Color(0xFF3B2A1E), height: 1.6, tabular: true)),
+                    Text(tr('No. {0}', [s.documentNumber]), style: hmText(13, color: const Color(0xFF3B2A1E), height: 1.6, tabular: true)),
                     if ((s.issuedBy ?? '').isNotEmpty) Text(s.issuedBy!, style: hmText(13, color: const Color(0xFF3B2A1E), height: 1.6)),
                   ]),
                 ),
@@ -188,19 +189,19 @@ class _KycDetailScreenState extends ConsumerState<KycDetailScreen> {
       const SizedBox(height: 16),
       HmCard(
         child: KvList([
-          ('Document', slotLabel(slot)),
-          ('Status', StatusBadge(st)),
-          ('Number', s.documentNumber ?? '—'),
-          if ((s.issuedBy ?? '').isNotEmpty) ('Issued by', s.issuedBy),
-          if (st != 'rejected' && (s.notes ?? '').isNotEmpty) ('Notes', s.notes),
+          (tr('Document'), slotLabel(slot)),
+          (tr('Status'), StatusBadge(st)),
+          (tr('Number'), s.documentNumber ?? '—'),
+          if ((s.issuedBy ?? '').isNotEmpty) (tr('Issued by'), s.issuedBy),
+          if (st != 'rejected' && (s.notes ?? '').isNotEmpty) (tr('Notes'), s.notes),
         ]),
       ),
       if (st == 'pending' || st == 'rejected') ...[
         const SizedBox(height: 20),
         BtnRow(children: [
-          if (st == 'pending') HmButton(label: 'Reject', kind: BtnKind.danger, block: true, disabled: _busy, onTap: () => _reject(slot, s)),
+          if (st == 'pending') HmButton(label: tr('Reject'), kind: BtnKind.danger, block: true, disabled: _busy, onTap: () => _reject(slot, s)),
           HmButton(
-            label: st == 'rejected' ? 'Verify anyway' : 'Approve',
+            label: st == 'rejected' ? tr('Verify anyway') : tr('Approve'),
             icon: 'check',
             iconSw: 2.4,
             kind: BtnKind.success,
@@ -228,10 +229,10 @@ class _RejectSheetState extends State<_RejectSheet> {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       HmList(inSheet: true, inset: 14, children: [
         for (var j = 0; j < _rejectReasons.length; j++)
-          HmCheckRow(radio: true, checked: _i == j, onTap: () => setState(() => _i = j), child: Text(_rejectReasons[j], style: hmText(15, color: c.text))),
+          HmCheckRow(radio: true, checked: _i == j, onTap: () => setState(() => _i = j), child: Text(tr(_rejectReasons[j]), style: hmText(15, color: c.text))),
       ]),
       const SizedBox(height: 20),
-      HmButton(label: 'Reject document', kind: BtnKind.dangerSolid, block: true, onTap: () => Navigator.of(context).pop(_rejectReasons[_i])),
+      HmButton(label: tr('Reject document'), kind: BtnKind.dangerSolid, block: true, onTap: () => Navigator.of(context).pop(_rejectReasons[_i])),
     ]);
   }
 }

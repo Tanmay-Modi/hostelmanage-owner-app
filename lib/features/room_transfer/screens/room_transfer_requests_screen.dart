@@ -12,6 +12,7 @@ import '../../../shared/widgets/confirm_delete.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
 class RoomTransferRequestsScreen extends ConsumerStatefulWidget {
   const RoomTransferRequestsScreen({super.key});
@@ -28,18 +29,18 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
     final beds = await ref.read(availableBedsProvider.future);
     if (!mounted) return;
     if (beds.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No available beds to transfer into.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('No available beds to transfer into.'))));
       return;
     }
 
     final bedId = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Select destination bed'),
+        title: Text(tr('Select destination bed')),
         children: beds
             .map((bed) => SimpleDialogOption(
                   onPressed: () => Navigator.pop(ctx, bed.id),
-                  child: Text('Room ${bed.roomNumber} — Bed ${bed.bedCode} (₹${bed.monthlyRent.toStringAsFixed(0)}/mo)'),
+                  child: Text(tr('Room {0} — Bed {1} (₹{2}/mo)', [bed.roomNumber, bed.bedCode, bed.monthlyRent.toStringAsFixed(0)])),
                 ))
             .toList(),
       ),
@@ -81,20 +82,20 @@ class _RoomTransferRequestsScreenState extends ConsumerState<RoomTransferRequest
     final requestsAsync = ref.watch(roomTransferRequestsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Room Transfer Requests')),
+      appBar: AppBar(title: Text(tr('Room Transfer Requests'))),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(roomTransferRequestsProvider.future),
         child: AsyncListView<RoomTransferRequest>(
           asyncValue: requestsAsync,
           emptyIcon: Icons.swap_horiz,
-          emptyMessage: 'No room transfer requests.',
+          emptyMessage: tr('No room transfer requests.'),
           separator: false,
           itemBuilder: (context, request) {
             final isBusy = _busyId == request.id;
             return AppListCard(
               leading: const AppListIcon(icon: Icons.swap_horiz),
               title: request.tenantName,
-              subtitle: 'From Room ${request.currentRoomNumber}${request.requestedRoomType != null ? ' → ${request.requestedRoomType}' : ''}',
+              subtitle: tr('From Room {0}{1}', [request.currentRoomNumber, request.requestedRoomType != null ? ' → ${request.requestedRoomType}' : '']),
               trailing: isBusy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : request.status == 'pending'

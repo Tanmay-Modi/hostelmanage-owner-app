@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import 'hm_core.dart';
+import '../../core/l10n/l10n.dart';
 
 /// Colour tones used by `.t-*` tiles, `.b-*` badges.
 enum Tone { indigo, blue, green, amber, red, violet, teal, slate }
@@ -258,40 +259,40 @@ class StatusBadge extends StatelessWidget {
   final String? label;
   final double height;
 
-  static const Map<String, (String, Tone, String)> map = {
-    'paid': ('Paid', Tone.green, 'check'),
-    'due': ('Due', Tone.amber, 'clock'),
-    'review': ('To check', Tone.blue, 'clock'),
-    'overdue': ('Overdue', Tone.red, 'alert'),
-    'left': ('Checked out', Tone.slate, 'logout'),
-    'unassigned': ('No bed', Tone.amber, 'bed'),
-    'verified': ('Verified', Tone.green, 'check'),
-    'pending': ('Pending', Tone.amber, 'clock'),
-    'missing': ('Missing', Tone.red, 'alert'),
-    'rejected': ('Rejected', Tone.red, 'x'),
-    'open': ('Open', Tone.amber, 'clock'),
-    'progress': ('In progress', Tone.blue, 'wrench'),
-    'in_progress': ('In progress', Tone.blue, 'wrench'),
-    'checked_out': ('Out now', Tone.violet, 'exit'),
-    'checked_in': ('Returned', Tone.green, 'enter'),
-    'completed': ('Completed', Tone.green, 'check'),
-    'cancelled': ('Cancelled', Tone.slate, 'x'),
-    'active': ('Active', Tone.green, 'check'),
-    'inactive': ('Inactive', Tone.slate, 'info'),
-    'not_submitted': ('Not submitted', Tone.red, 'alert'),
-    'submitted': ('Submitted', Tone.amber, 'clock'),
-    'resolved': ('Resolved', Tone.green, 'check'),
-    'approved': ('Approved', Tone.green, 'check'),
-    'gp_pending': ('Awaiting approval', Tone.amber, 'clock'),
-    'high': ('High', Tone.red, 'alert'),
-    'medium': ('Medium', Tone.amber, 'info'),
-    'low': ('Low', Tone.slate, 'info'),
-    'notice': ('On notice', Tone.violet, 'logout'),
+  static Map<String, (String, Tone, String)> get map => {
+    'paid': (tr('Paid'), Tone.green, 'check'),
+    'due': (tr('Due'), Tone.amber, 'clock'),
+    'review': (tr('To check'), Tone.blue, 'clock'),
+    'overdue': (tr('Overdue'), Tone.red, 'alert'),
+    'left': (tr('Checked out'), Tone.slate, 'logout'),
+    'unassigned': (tr('No bed'), Tone.amber, 'bed'),
+    'verified': (tr('Verified'), Tone.green, 'check'),
+    'pending': (tr('Pending'), Tone.amber, 'clock'),
+    'missing': (tr('Missing'), Tone.red, 'alert'),
+    'rejected': (tr('Rejected'), Tone.red, 'x'),
+    'open': (tr('Open'), Tone.amber, 'clock'),
+    'progress': (tr('In progress'), Tone.blue, 'wrench'),
+    'in_progress': (tr('In progress'), Tone.blue, 'wrench'),
+    'checked_out': (tr('Out now'), Tone.violet, 'exit'),
+    'checked_in': (tr('Returned'), Tone.green, 'enter'),
+    'completed': (tr('Completed'), Tone.green, 'check'),
+    'cancelled': (tr('Cancelled'), Tone.slate, 'x'),
+    'active': (tr('Active'), Tone.green, 'check'),
+    'inactive': (tr('Inactive'), Tone.slate, 'info'),
+    'not_submitted': (tr('Not submitted'), Tone.red, 'alert'),
+    'submitted': (tr('Submitted'), Tone.amber, 'clock'),
+    'resolved': (tr('Resolved'), Tone.green, 'check'),
+    'approved': (tr('Approved'), Tone.green, 'check'),
+    'gp_pending': (tr('Awaiting approval'), Tone.amber, 'clock'),
+    'high': (tr('High'), Tone.red, 'alert'),
+    'medium': (tr('Medium'), Tone.amber, 'info'),
+    'low': (tr('Low'), Tone.slate, 'info'),
+    'notice': (tr('On notice'), Tone.violet, 'logout'),
   };
 
   @override
   Widget build(BuildContext context) {
-    final s = map[status] ?? (status, Tone.slate, 'info');
+    final s = map[status] ?? (tr(status), Tone.slate, 'info');
     return HmBadge(label ?? s.$1, tone: s.$2, icon: s.$3, height: height);
   }
 }
@@ -304,7 +305,7 @@ class ConceptTag extends StatelessWidget {
     final c = context.c;
     return CustomPaint(
       painter: _DashedRRect(color: c.text3, radius: 999),
-      child: SizedBox(height: 20, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Center(child: Text('Concept', style: hmText(10.5, w: 650, color: c.text2))))),
+      child: SizedBox(height: 20, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Center(child: Text(tr('Concept'), style: hmText(10.5, w: 650, color: c.text2))))),
     );
   }
 }
@@ -550,8 +551,8 @@ class _HmIconButtonState extends State<HmIconButton> {
 
 /// `.back-btn` — chevron + "Back" label in primary (or × for modals).
 class HmBackButton extends StatefulWidget {
-  const HmBackButton({super.key, this.label = 'Back', this.modal = false, this.onTap});
-  final String label;
+  const HmBackButton({super.key, this.label, this.modal = false, this.onTap});
+  final String? label;
   final bool modal;
   final VoidCallback? onTap;
   @override
@@ -576,7 +577,7 @@ class _HmBackButtonState extends State<HmBackButton> {
           padding: const EdgeInsets.fromLTRB(4, 0, 10, 0),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             HmIcon(widget.modal ? 'x' : 'left', size: 26, sw: 2, color: c.primary),
-            if (!widget.modal) Text(widget.label, style: hmText(16, w: 500, color: c.primary)),
+            if (!widget.modal) Text(widget.label ?? tr('Back'), style: hmText(16, w: 500, color: c.primary)),
           ]),
         ),
       ),

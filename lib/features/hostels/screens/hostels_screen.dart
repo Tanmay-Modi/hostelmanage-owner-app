@@ -6,6 +6,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/hostel_switcher.dart';
 import 'add_hostel_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Prototype `SCREENS.hostels` — one card per property the owner has.
 class HostelsScreen extends ConsumerWidget {
@@ -18,7 +19,7 @@ class HostelsScreen extends ConsumerWidget {
     final props = async.valueOrNull;
     final selectedId = ref.watch(selectedPropertyProvider).valueOrNull?.id;
     return HmScreen(
-      title: 'Hostels',
+      title: tr('Hostels'),
       onRefresh: () => ref.refresh(myPropertiesProvider.future),
       children: [
         if (props == null && async.hasError)
@@ -26,7 +27,7 @@ class HostelsScreen extends ConsumerWidget {
         else if (props == null)
           const SkeletonList(rows: 2, header: false)
         else if (props.isEmpty)
-          const EmptyCard(kind: 'box', title: 'No hostels yet', message: 'Your registered hostels will appear here.')
+          EmptyCard(kind: 'box', title: tr('No hostels yet'), message: tr('Your registered hostels will appear here.'))
         else
           Column(children: [
             for (var i = 0; i < props.length; i++) ...[
@@ -50,18 +51,18 @@ class HostelsScreen extends ConsumerWidget {
                           Text([p.city, p.state].where((s) => s.isNotEmpty).join(', '), style: T.small(context, color: c.text2)),
                         ]),
                       ),
-                      if (p.id == selectedId) const HmBadge('Current', tone: Tone.indigo) else HmIcon('right', size: 18, color: c.text3),
+                      if (p.id == selectedId) HmBadge(tr('Current'), tone: Tone.indigo) else HmIcon('right', size: 18, color: c.text3),
                     ]),
                     if (p.blockedReason != null)
-                      Padding(padding: const EdgeInsets.only(top: 12), child: Text('Its plan is not active. Open it to see what to do.', style: T.small(context, color: c.danger)))
+                      Padding(padding: const EdgeInsets.only(top: 12), child: Text(tr('Its plan is not active. Open it to see what to do.'), style: T.small(context, color: c.danger)))
                     else if (total == 0)
-                      Padding(padding: const EdgeInsets.only(top: 12), child: Text('Setup in progress — no rooms yet.', style: T.small(context, color: c.text2)))
+                      Padding(padding: const EdgeInsets.only(top: 12), child: Text(tr('Setup in progress — no rooms yet.'), style: T.small(context, color: c.text2)))
                     else ...[
                       const SizedBox(height: 12),
                       Grid(columns: 3, gap: 8, children: [
-                        _Stat('Occupancy', '${pct.toStringAsFixed(0)}%'),
-                        _Stat(beds != null ? 'Beds filled' : 'Rooms', beds != null ? '${p.occupiedBeds}/$beds' : '$occ/$total'),
-                        beds != null ? _Stat('Free beds', '${p.freeBeds}') : _Stat('Available', '${p.availableRooms}'),
+                        _Stat(tr('Occupancy'), '${pct.toStringAsFixed(0)}%'),
+                        _Stat(beds != null ? tr('Beds filled') : tr('Rooms'), beds != null ? '${p.occupiedBeds}/$beds' : '$occ/$total'),
+                        beds != null ? _Stat(tr('Free beds'), '${p.freeBeds}') : _Stat(tr('Available'), '${p.availableRooms}'),
                       ]),
                       const SizedBox(height: 8),
                       ProgressBar(value: pct / 100),
@@ -71,11 +72,11 @@ class HostelsScreen extends ConsumerWidget {
               }),
             ],
             if (props.length > 1)
-              const FieldHint('Tap a hostel to open it. Rooms, tenants and payments are kept separate for each one.'),
+              FieldHint(tr('Tap a hostel to open it. Rooms, tenants and payments are kept separate for each one.')),
           ]),
         if (props != null && ref.watch(canAddHostelProvider)) ...[
           const SizedBox(height: 16),
-          HmButton(label: 'Add hostel', icon: 'plus', kind: BtnKind.soft, block: true, onTap: () => hmPush(context, const AddHostelScreen(), form: true)),
+          HmButton(label: tr('Add hostel'), icon: 'plus', kind: BtnKind.soft, block: true, onTap: () => hmPush(context, const AddHostelScreen(), form: true)),
         ],
       ],
     );

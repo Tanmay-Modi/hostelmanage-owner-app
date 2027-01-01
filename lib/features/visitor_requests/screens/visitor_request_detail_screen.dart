@@ -5,6 +5,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/visitor_request.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../core/l10n/l10n.dart';
 
 class VisitorRequestDetailScreen extends ConsumerStatefulWidget {
   const VisitorRequestDetailScreen({super.key, required this.requestId});
@@ -53,11 +54,11 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
     final remark = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reject visitor request'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Reason')),
+        title: Text(tr('Reject visitor request')),
+        content: TextField(controller: controller, decoration: InputDecoration(labelText: tr('Reason'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Reject')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: Text(tr('Reject'))),
         ],
       ),
     );
@@ -68,16 +69,16 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(appBar: AppBar(title: const Text('Visitor Request')), body: const Center(child: CircularProgressIndicator()));
+      return Scaffold(appBar: AppBar(title: Text(tr('Visitor Request'))), body: const Center(child: CircularProgressIndicator()));
     }
 
     final request = _request;
     if (request == null) {
-      return Scaffold(appBar: AppBar(title: const Text('Visitor Request')), body: const Center(child: Text('Not found.')));
+      return Scaffold(appBar: AppBar(title: Text(tr('Visitor Request'))), body: Center(child: Text(tr('Not found.'))));
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Visitor Request')),
+      appBar: AppBar(title: Text(tr('Visitor Request'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -89,16 +90,16 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
             ],
           ),
           const SizedBox(height: 4),
-          Text('Visiting ${request.tenantName}${request.roomNumber != null ? ' · Room ${request.roomNumber}' : ''}',
+          Text(tr('Visiting {0}{1}', [request.tenantName, request.roomNumber != null ? tr(' · Room {0}', [request.roomNumber]) : '']),
               style: const TextStyle(color: Colors.grey)),
           const SizedBox(height: 16),
-          _infoRow('Phone', request.visitorPhone),
-          _infoRow('Relationship', request.relationship),
-          _infoRow('Visitors', '${request.visitorCount}'),
-          _infoRow('Purpose', request.purpose),
-          _infoRow('Visit', '${request.visitDate}, ${request.arrivalTime} - ${request.departureTime}'),
-          if (request.passNumber != null) _infoRow('Pass number', request.passNumber!),
-          if (request.remarks != null) _infoRow('Remark', request.remarks!),
+          _infoRow(tr('Phone'), request.visitorPhone),
+          _infoRow(tr('Relationship'), request.relationship),
+          _infoRow(tr('Visitors'), '${request.visitorCount}'),
+          _infoRow(tr('Purpose'), request.purpose),
+          _infoRow(tr('Visit'), '${request.visitDate}, ${request.arrivalTime} - ${request.departureTime}'),
+          if (request.passNumber != null) _infoRow(tr('Pass number'), request.passNumber!),
+          if (request.remarks != null) _infoRow(tr('Remark'), request.remarks!),
           const SizedBox(height: 24),
           if (_busy) const Center(child: CircularProgressIndicator()) else _buildActions(request),
         ],
@@ -114,11 +115,11 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
             Expanded(
               child: ElevatedButton(
                 onPressed: () => _runAction(() => ref.read(visitorRequestRepositoryProvider).approve(widget.requestId)),
-                child: const Text('Approve'),
+                child: Text(tr('Approve')),
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(child: OutlinedButton(onPressed: _promptAndReject, child: const Text('Reject'))),
+            Expanded(child: OutlinedButton(onPressed: _promptAndReject, child: Text(tr('Reject')))),
           ],
         );
       case 'approved':
@@ -126,19 +127,19 @@ class _VisitorRequestDetailScreenState extends ConsumerState<VisitorRequestDetai
           Expanded(
             child: ElevatedButton(
               onPressed: () => _runAction(() => ref.read(visitorRequestRepositoryProvider).checkin(widget.requestId)),
-              child: const Text('Check In'),
+              child: Text(tr('Check In')),
             ),
           ),
           const SizedBox(width: 12),
           // Approved by the tenant or by mistake: the owner can still refuse.
-          Expanded(child: OutlinedButton(onPressed: _promptAndReject, child: const Text('Reject'))),
+          Expanded(child: OutlinedButton(onPressed: _promptAndReject, child: Text(tr('Reject')))),
         ]);
       case 'checked_in':
         return SizedBox(
           width: double.infinity,
           child: ElevatedButton(
             onPressed: () => _runAction(() => ref.read(visitorRequestRepositoryProvider).checkout(widget.requestId)),
-            child: const Text('Check Out'),
+            child: Text(tr('Check Out')),
           ),
         );
       default:

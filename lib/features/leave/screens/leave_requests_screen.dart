@@ -9,6 +9,7 @@ import '../../../data/models/leave_request.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../core/l10n/l10n.dart';
 
 class LeaveRequestsScreen extends StatelessWidget {
   const LeaveRequestsScreen({super.key});
@@ -19,8 +20,8 @@ class LeaveRequestsScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Leave Requests'),
-          bottom: const TabBar(tabs: [Tab(text: 'Tenant'), Tab(text: 'Staff')]),
+          title: Text(tr('Leave Requests')),
+          bottom: TabBar(tabs: [Tab(text: tr('Tenant')), Tab(text: tr('Staff'))]),
         ),
         body: const TabBarView(children: [_TenantLeaveTab(), _StaffLeaveTab()]),
       ),
@@ -75,7 +76,7 @@ class _TenantLeaveTabState extends ConsumerState<_TenantLeaveTab> {
       child: AsyncListView<LeaveRequest>(
         asyncValue: leavesAsync,
         emptyIcon: Icons.event_busy_outlined,
-        emptyMessage: 'No tenant leave requests.',
+        emptyMessage: tr('No tenant leave requests.'),
         separator: false,
         itemBuilder: (context, request) {
           final isBusy = _busyId == request.id;
@@ -131,11 +132,11 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
     final comment = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reject leave request'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Comment')),
+        title: Text(tr('Reject leave request')),
+        content: TextField(controller: controller, decoration: InputDecoration(labelText: tr('Comment'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Reject')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: Text(tr('Reject'))),
         ],
       ),
     );
@@ -162,7 +163,7 @@ class _StaffLeaveTabState extends ConsumerState<_StaffLeaveTab> {
       child: AsyncListView<LeaveRequest>(
         asyncValue: leavesAsync,
         emptyIcon: Icons.event_busy_outlined,
-        emptyMessage: 'No staff leave requests.',
+        emptyMessage: tr('No staff leave requests.'),
         separator: false,
         itemBuilder: (context, request) {
           final isBusy = _busyId == request.id;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../ui/ui.dart' show HmBadge, StatusBadge, Tone;
+import '../../core/l10n/l10n.dart';
 
 /// Older status pill API, now the prototype's `.badge`.
 class StatusChip extends StatelessWidget {
@@ -16,7 +17,7 @@ class StatusChip extends StatelessWidget {
     final known = StatusBadge.map[key];
     if (known != null) return StatusBadge(key);
     final pretty = label.isEmpty ? label : (label[0].toUpperCase() + label.substring(1)).replaceAll('_', ' ');
-    return HmBadge(pretty, tone: _toneOf(color));
+    return HmBadge(tr(pretty), tone: _toneOf(color));
   }
 
   static Tone _toneOf(Color c) {

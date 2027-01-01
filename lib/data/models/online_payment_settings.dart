@@ -1,3 +1,5 @@
+import '../../core/l10n/l10n.dart';
+
 /// What tenants of the hostel paid online this month.
 class OnlinePaymentsMonth {
   const OnlinePaymentsMonth({required this.testMode, required this.count, required this.paid, required this.deductions, required this.ownerShare, required this.waiting});
@@ -58,7 +60,7 @@ class OnlinePaymentSettings {
         connected: json['connected'] == true,
         canCheckStatus: json['can_check_status'] == true,
         bankLastDigits: json['bank_last_digits'] as String?,
-        platformName: json['platform_name'] as String? ?? 'The platform',
+        platformName: json['platform_name'] as String? ?? tr('The platform'),
         commissionPercent: (json['commission_percent'] as num?)?.toDouble() ?? 0,
         hostelCount: (json['hostel_count'] as num?)?.toInt() ?? 1,
         onlyThisHostel: json['only_this_hostel'] == true,

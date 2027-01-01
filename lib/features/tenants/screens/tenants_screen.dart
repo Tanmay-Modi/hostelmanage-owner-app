@@ -9,6 +9,7 @@ import '../../payments/payment_math.dart';
 import '../../payments/widgets/payment_flows.dart';
 import 'add_edit_tenant_screen.dart';
 import 'tenant_detail_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Opens the add-tenant form and refreshes the list afterwards.
 ///
@@ -32,12 +33,12 @@ bool tenantIsActive(Tenant t) => t.hasBooking || t.activeBooking != null;
 String tenantStay(Tenant t) => tenantIsActive(t) ? 'active' : (t.stayStatus == 'unassigned' ? 'unassigned' : 'left');
 bool tenantKycPending(Tenant t) => t.kycStatus != 'verified' && t.kycStatus != 'approved';
 
-const _sorts = {
-  'name': 'Name A–Z',
-  'room': 'Room number',
-  'rent': 'Rent: high to low',
-  'dues': 'Dues: high to low',
-  'recent': 'Recently joined',
+Map<String, String> get _sorts => {
+  'name': tr('Name A–Z'),
+  'room': tr('Room number'),
+  'rent': tr('Rent: high to low'),
+  'dues': tr('Dues: high to low'),
+  'recent': tr('Recently joined'),
 };
 
 class TenantsScreen extends ConsumerStatefulWidget {
@@ -74,7 +75,7 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
   Future<void> _sortSheet() async {
     final v = await showHmSheet<String>(
       context,
-      title: 'Sort tenants',
+      title: tr('Sort tenants'),
       builder: (ctx) => HmList(inSheet: true, inset: 14, children: [
         for (final e in _sorts.entries)
           HmCheckRow(
@@ -143,18 +144,18 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
       body = q.isNotEmpty
           ? EmptyCard(
               kind: 'search',
-              title: 'No tenants found',
-              message: 'Nothing matches “$_q”. Try a name, phone number or room.',
-              action: HmButton(label: 'Clear search', kind: BtnKind.soft, size: BtnSize.sm, onTap: () {
+              title: tr('No tenants found'),
+              message: tr('Nothing matches “{0}”. Try a name, phone number or room.', [_q]),
+              action: HmButton(label: tr('Clear search'), kind: BtnKind.soft, size: BtnSize.sm, onTap: () {
                 _search.clear();
                 setState(() => _q = '');
               }),
             )
           : EmptyCard(
               kind: 'users',
-              title: 'No tenants here',
-              message: 'There are no tenants in this view right now.',
-              action: HmButton(label: 'Add tenant', icon: 'userPlus', size: BtnSize.sm, onTap: () => addTenantFlow(context)),
+              title: tr('No tenants here'),
+              message: tr('There are no tenants in this view right now.'),
+              action: HmButton(label: tr('Add tenant'), icon: 'userPlus', size: BtnSize.sm, onTap: () => addTenantFlow(context)),
             );
     } else {
       final shown = list.take(_page * _per).toList();
@@ -163,7 +164,7 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Text('${plural(list.length, 'tenant')}${anySwipe ? ' · swipe left on a row for quick actions' : ''}', style: T.xs(context, color: c.text2)),
+          child: Text('${plural(list.length, 'tenant')}${anySwipe ? tr(' · swipe left on a row for quick actions') : ''}', style: T.xs(context, color: c.text2)),
         ),
         HmList(children: [for (final t in shown) TenantRow(tenant: t, state: st(t), rent: rents[t.id]!)]),
         if (left > 0) ...[
@@ -171,10 +172,10 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
           HmButton(
             kind: BtnKind.ghost,
             block: true,
-            label: 'Show ${left < _per ? left : _per} more',
+            label: tr('Show {0} more', [left < _per ? left : _per]),
             labelWidget: Text.rich(TextSpan(children: [
-              TextSpan(text: 'Show ${left < _per ? left : _per} more '),
-              TextSpan(text: '($left left)', style: TextStyle(color: c.text2)),
+              TextSpan(text: tr('Show {0} more ', [left < _per ? left : _per])),
+              TextSpan(text: tr('({0} left)', [left]), style: TextStyle(color: c.text2)),
             ])),
             onTap: () => setState(() => _page++),
           ),
@@ -183,21 +184,21 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
     }
 
     return HmScreen(
-      title: 'Tenants',
-      subtitle: async.hasValue && !isEmptyHostel ? Text('${everyone.length} total${vacant != null ? ' · ${plural(vacant, 'bed')} available' : ''}') : null,
+      title: tr('Tenants'),
+      subtitle: async.hasValue && !isEmptyHostel ? Text(tr('{0} total{1}', [everyone.length, vacant != null ? tr(' · {0} available', [plural(vacant, 'bed')]) : ''])) : null,
       onRefresh: _refresh,
       right: [
-        if (!isEmptyHostel) HmIconButton(icon: 'sort', iconSize: 21, onTap: _sortSheet, semanticLabel: 'Sort'),
-        HmIconButton(icon: 'plus', iconSize: 24, sw: 2, onTap: () => addTenantFlow(context), semanticLabel: 'Add tenant'),
+        if (!isEmptyHostel) HmIconButton(icon: 'sort', iconSize: 21, onTap: _sortSheet, semanticLabel: tr('Sort')),
+        HmIconButton(icon: 'plus', iconSize: 24, sw: 2, onTap: () => addTenantFlow(context), semanticLabel: tr('Add tenant')),
       ],
       children: isEmptyHostel
           ? [
               const SizedBox(height: 8),
               EmptyCard(
                 kind: 'users',
-                title: 'No tenants yet',
-                message: 'Add your first tenant to start tracking rent, documents and check-ins.',
-                action: HmButton(label: 'Add first tenant', icon: 'userPlus', size: BtnSize.md, onTap: () => addTenantFlow(context)),
+                title: tr('No tenants yet'),
+                message: tr('Add your first tenant to start tracking rent, documents and check-ins.'),
+                action: HmButton(label: tr('Add first tenant'), icon: 'userPlus', size: BtnSize.md, onTap: () => addTenantFlow(context)),
               ),
             ]
           : [
@@ -213,7 +214,7 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
               ),
               const SizedBox(height: 14),
               HmSearchField(
-                hint: 'Search name, phone or room',
+                hint: tr('Search name, phone or room'),
                 controller: _search,
                 onChanged: (v) => setState(() {
                   _q = v;
@@ -228,14 +229,14 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                   _page = 1;
                 }),
                 options: [
-                  ('all', 'All', everyone.length),
-                  ('active', 'Staying', active.length),
-                  ('unassigned', 'No bed', unassigned.length),
-                  ('paid', 'Paid', n('paid')),
-                  ('due', 'Due', n('due')),
-                  ('overdue', 'Overdue', n('overdue')),
-                  ('kyc', 'KYC pending', current.where(tenantKycPending).length),
-                  ('left', 'Checked out', gone.length),
+                  ('all', tr('All'), everyone.length),
+                  ('active', tr('Staying'), active.length),
+                  ('unassigned', tr('No bed'), unassigned.length),
+                  ('paid', tr('Paid'), n('paid')),
+                  ('due', tr('Due'), n('due')),
+                  ('overdue', tr('Overdue'), n('overdue')),
+                  ('kyc', tr('KYC pending'), current.where(tenantKycPending).length),
+                  ('left', tr('Checked out'), gone.length),
                 ],
               ),
               Padding(
@@ -282,15 +283,15 @@ class _TenantTotals extends StatelessWidget {
         Pressable(
           onTap: () => onPick('all'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Total tenants', style: hmText(12.5, w: 600, color: c.text2)),
+            Text(tr('Total tenants'), style: hmText(12.5, w: 600, color: c.text2)),
             CountUp(value: total.toDouble(), format: (v) => '${v.round()}', style: hmText(36, w: 900, ls: -.02, height: 1.1, color: c.text, tabular: true)),
           ]),
         ),
         const SizedBox(height: 12),
         Grid(columns: 3, gap: 8, children: [
-          stat('active', 'Staying', staying),
-          stat('unassigned', 'No bed', noBed),
-          stat('left', 'Checked out', left),
+          stat('active', tr('Staying'), staying),
+          stat('unassigned', tr('No bed'), noBed),
+          stat('left', tr('Checked out'), left),
         ]),
       ]),
     );
@@ -316,7 +317,7 @@ class TenantRow extends ConsumerWidget {
       right = Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
         Text(inr(rent.balance), style: hmText(15, w: 700, tabular: true, color: od ? c.danger : c.warning)),
         Text(
-          [if (rent.partPaid.isNotEmpty) 'Part paid', od ? '${rent.daysLate}d late' : (due != null ? 'Due ${dfmt(due)}' : 'Due')].join(' · '),
+          [if (rent.partPaid.isNotEmpty) tr('Part paid'), od ? tr('{0}d late', [rent.daysLate]) : (due != null ? tr('Due {0}', [dfmt(due)]) : tr('Due'))].join(' · '),
           style: T.xs(context, color: c.text2),
         ),
       ]);
@@ -329,16 +330,16 @@ class TenantRow extends ConsumerWidget {
         Flexible(child: Text(t.name, style: T.liTitle(context), maxLines: 1, overflow: TextOverflow.ellipsis)),
         if (state != 'left' && tenantKycPending(t)) ...[
           const SizedBox(width: 6),
-          const HmBadge('KYC', tone: Tone.amber, height: 18, fontSize: 10.5),
+          HmBadge(tr('KYC'), tone: Tone.amber, height: 18, fontSize: 10.5),
         ],
       ]),
-      subtitle: b != null ? 'Room ${b.roomNumber} · ${inr(b.monthlyRent)}/mo' : ((t.phone ?? '').isNotEmpty ? fmtPhone(t.phone!) : t.email),
+      subtitle: b != null ? tr('Room {0} · {1}/mo', [b.roomNumber, inr(b.monthlyRent)]) : ((t.phone ?? '').isNotEmpty ? fmtPhone(t.phone!) : t.email),
       trailing: right,
       onTap: () => hmPush(context, TenantDetailScreen(tenantId: t.id)),
     );
     if (b == null || !(state == 'due' || state == 'overdue')) return front;
     return SwipeRow(actions: [
-      SwipeAction(icon: 'rupee', label: 'Paid', color: SwipeAction.green, onTap: () {
+      SwipeAction(icon: 'rupee', label: tr('Paid'), color: SwipeAction.green, onTap: () {
         closeSwipes();
         recordPaymentFlow(context, tenant: t);
       }),

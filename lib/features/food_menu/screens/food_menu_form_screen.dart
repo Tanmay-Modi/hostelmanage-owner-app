@@ -5,8 +5,9 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/food_menu_item.dart';
 import '../../../shared/widgets/app_form_scaffold.dart';
+import '../../../core/l10n/l10n.dart';
 
-const mealTypes = {'breakfast': 'Breakfast', 'lunch': 'Lunch', 'dinner': 'Dinner', 'snacks': 'Snacks'};
+Map<String, String> get mealTypes => {'breakfast': tr('Breakfast'), 'lunch': tr('Lunch'), 'dinner': tr('Dinner'), 'snacks': tr('Snacks')};
 const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 class FoodMenuFormScreen extends ConsumerStatefulWidget {
@@ -61,15 +62,15 @@ class _FoodMenuFormScreenState extends ConsumerState<FoodMenuFormScreen> {
   @override
   Widget build(BuildContext context) {
     return AppFormScaffold(
-      title: widget.existing == null ? 'Add Menu Item' : 'Edit Menu Item',
+      title: widget.existing == null ? tr('Add Menu Item') : tr('Edit Menu Item'),
       isSaving: _saving,
       onSave: _save,
       children: [
-        TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'Item name')),
+        TextField(controller: _nameController, decoration: InputDecoration(labelText: tr('Item name'))),
         formFieldGap,
         DropdownButtonFormField<String>(
           initialValue: _mealType,
-          decoration: const InputDecoration(labelText: 'Meal'),
+          decoration: InputDecoration(labelText: tr('Meal')),
           items: mealTypes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
           onChanged: (v) => setState(() => _mealType = v ?? _mealType),
         ),
@@ -77,10 +78,10 @@ class _FoodMenuFormScreenState extends ConsumerState<FoodMenuFormScreen> {
           formFieldGap,
           DropdownButtonFormField<String>(
             initialValue: _status,
-            decoration: const InputDecoration(labelText: 'Status'),
-            items: const [
-              DropdownMenuItem(value: 'active', child: Text('Active')),
-              DropdownMenuItem(value: 'inactive', child: Text('Inactive')),
+            decoration: InputDecoration(labelText: tr('Status')),
+            items: [
+              DropdownMenuItem(value: 'active', child: Text(tr('Active'))),
+              DropdownMenuItem(value: 'inactive', child: Text(tr('Inactive'))),
             ],
             onChanged: (v) => setState(() => _status = v ?? _status),
           ),
@@ -88,16 +89,16 @@ class _FoodMenuFormScreenState extends ConsumerState<FoodMenuFormScreen> {
         formFieldGap,
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Vegetarian'),
+          title: Text(tr('Vegetarian')),
           value: _isVeg,
           onChanged: (v) => setState(() => _isVeg = v),
         ),
-        const FormSectionLabel('Days served'),
+        FormSectionLabel(tr('Days served')),
         Wrap(
           spacing: 6,
           children: weekDays
               .map((d) => FilterChip(
-                    label: Text(d),
+                    label: Text(tr(d)),
                     selected: _selectedDays.contains(d),
                     onSelected: (sel) => setState(() => sel ? _selectedDays.add(d) : _selectedDays.remove(d)),
                   ))

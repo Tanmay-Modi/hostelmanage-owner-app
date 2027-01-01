@@ -5,6 +5,7 @@ import '../../../core/providers/data_providers.dart';
 import '../../../data/models/gate_pass.dart';
 import '../../../shared/ui/ui.dart';
 import '../screens/gate_pass_detail_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 DateTime? gpOut(GatePass g) => parseDateTime(g.exitDate, g.exitTime);
 DateTime? gpIn(GatePass g) => parseDateTime(g.expectedReturnDate, g.expectedReturnTime);
@@ -31,17 +32,17 @@ String gpIcon(GatePass g) {
 void _refreshGatePasses(WidgetRef ref) => ref.invalidate(gatePassesProvider);
 
 Future<void> approveGatePass(BuildContext context, WidgetRef ref, GatePass g) async {
-  final ok = await runGuarded(context, () => ref.read(gatePassRepositoryProvider).approve(g.id, notifyWhatsapp: true), success: 'Gate pass approved');
+  final ok = await runGuarded(context, () => ref.read(gatePassRepositoryProvider).approve(g.id, notifyWhatsapp: true), success: tr('Gate pass approved'));
   if (ok) _refreshGatePasses(ref);
 }
 
 Future<bool> rejectGatePass(BuildContext context, WidgetRef ref, GatePass g) async {
-  final remark = await showHmSheet<String>(context, title: 'Reject gate pass', builder: (_) => const _RejectSheet());
+  final remark = await showHmSheet<String>(context, title: tr('Reject gate pass'), builder: (_) => const _RejectSheet());
   if (remark == null || !context.mounted) return false;
   final ok = await runGuarded(context, () => ref.read(gatePassRepositoryProvider).reject(g.id, remark, notifyWhatsapp: true));
   if (ok) {
     _refreshGatePasses(ref);
-    if (context.mounted) showToast(context, 'Gate pass rejected', kind: ToastKind.info);
+    if (context.mounted) showToast(context, tr('Gate pass rejected'), kind: ToastKind.info);
   }
   return ok;
 }
@@ -67,16 +68,16 @@ class _RejectSheetState extends State<_RejectSheet> {
   Widget build(BuildContext context) {
     final c = context.c;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('The tenant will see this reason.', style: T.small(context, color: c.text2))),
+      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(tr('The tenant will see this reason.'), style: T.small(context, color: c.text2))),
       HmList(inSheet: true, inset: 14, children: [
         for (var i = 0; i < reasons.length; i++)
-          HmCheckRow(radio: true, checked: _sel == i, onTap: () => setState(() => _sel = i), child: Text(reasons[i], style: T.body(context))),
+          HmCheckRow(radio: true, checked: _sel == i, onTap: () => setState(() => _sel = i), child: Text(tr(reasons[i]), style: T.body(context))),
       ]),
       const SizedBox(height: 12),
-      HmField(label: 'Note (optional)', hint: 'Add a short note', controller: _note, inSheet: true),
+      HmField(label: tr('Note (optional)'), hint: tr('Add a short note'), controller: _note, inSheet: true),
       const SizedBox(height: 20),
       HmButton(
-        label: 'Reject request',
+        label: tr('Reject request'),
         kind: BtnKind.dangerSolid,
         block: true,
         onTap: () {
@@ -122,7 +123,7 @@ class _GatePassCardState extends ConsumerState<GatePassCard> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(g.tenantName, style: hmText(15, w: 600, height: 1.3, color: c.text)),
-                Text('Room ${g.roomNumber} · ${g.typeLabel}', style: T.small(context, color: c.text2)),
+                Text(tr('Room {0} · {1}', [g.roomNumber, tr(g.typeLabel)]), style: T.small(context, color: c.text2)),
               ]),
             ),
             if (created != null) Text(ago(created), style: T.xs(context, color: c.text2)),
@@ -146,8 +147,8 @@ class _GatePassCardState extends ConsumerState<GatePassCard> {
         else
           const SizedBox(height: 12),
         BtnRow(children: [
-          HmButton(label: 'Reject', icon: 'x', iconSw: 2.2, kind: BtnKind.danger, size: BtnSize.sm, disabled: _busy, onTap: () => _do(() => rejectGatePass(context, ref, g))),
-          HmButton(label: 'Approve', icon: 'check', iconSw: 2.4, kind: BtnKind.success, size: BtnSize.sm, loading: _busy, onTap: () => _do(() => approveGatePass(context, ref, g))),
+          HmButton(label: tr('Reject'), icon: 'x', iconSw: 2.2, kind: BtnKind.danger, size: BtnSize.sm, disabled: _busy, onTap: () => _do(() => rejectGatePass(context, ref, g))),
+          HmButton(label: tr('Approve'), icon: 'check', iconSw: 2.4, kind: BtnKind.success, size: BtnSize.sm, loading: _busy, onTap: () => _do(() => approveGatePass(context, ref, g))),
         ]),
       ]),
     );
@@ -170,12 +171,12 @@ class GatePassRow extends ConsumerWidget {
     return HmListItem(
       leading: HmAvatar(name: gp.tenantName, size: 34, fontSize: 12.5),
       title: gp.tenantName,
-      subtitle: '${gp.typeLabel} · ${gpWindow(gp)}',
+      subtitle: '${tr(gp.typeLabel)} · ${gpWindow(gp)}',
       trailing: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-        StatusBadge(gp.status == 'pending' ? 'gp_pending' : gp.status, label: gp.status == 'pending' ? 'Pending' : (gp.statusLabel.isEmpty ? null : gp.statusLabel)),
+        StatusBadge(gp.status == 'pending' ? 'gp_pending' : gp.status, label: gp.status == 'pending' ? tr('Pending') : (gp.statusLabel.isEmpty ? null : tr(gp.statusLabel))),
         if (gp.isLate) ...[
           const SizedBox(height: 4),
-          Text('Late return', style: hmText(12, w: 600, color: c.danger)),
+          Text(tr('Late return'), style: hmText(12, w: 600, color: c.danger)),
         ],
       ]),
       onTap: () => openGatePass(context, ref, gp),

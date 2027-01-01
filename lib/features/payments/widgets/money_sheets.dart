@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../shared/ui/ui.dart';
 import 'payment_ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Money given back to a tenant, as the owner filled it in.
 typedef MoneyBack = ({double amount, String method, String date, String? reference});
@@ -40,7 +41,7 @@ class _MoneyBackFormState extends State<_MoneyBackForm> {
   void _save() {
     final value = widget.fixed ? widget.amount : double.tryParse(_amount.text.trim()) ?? 0;
     if (value <= 0 || value > widget.amount + .005) {
-      setState(() => _error = 'Enter an amount up to ${inr(widget.amount)}');
+      setState(() => _error = tr('Enter an amount up to {0}', [inr(widget.amount)]));
       return;
     }
     final reference = _reference.text.trim();
@@ -53,7 +54,7 @@ class _MoneyBackFormState extends State<_MoneyBackForm> {
         const SizedBox(height: 12),
         if (!widget.fixed) ...[
           HmField(
-            label: 'Amount',
+            label: tr('Amount'),
             controller: _amount,
             inSheet: true,
             prefixText: '₹',
@@ -74,7 +75,7 @@ class _MoneyBackFormState extends State<_MoneyBackForm> {
           onDate: (v) => setState(() => _date = v),
         ),
         const SizedBox(height: 16),
-        HmButton(label: 'Save refund', block: true, onTap: _save),
+        HmButton(label: tr('Save refund'), block: true, onTap: _save),
       ]);
 }
 
@@ -92,7 +93,7 @@ class PaidBackFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         HmSelectField(
-          label: 'Paid back by',
+          label: tr('Paid back by'),
           value: methodLabel(method),
           inSheet: inSheet,
           onTap: () async {
@@ -103,7 +104,7 @@ class PaidBackFields extends StatelessWidget {
         if (date != null) ...[
           const SizedBox(height: 10),
           HmSelectField(
-            label: 'Refund date',
+            label: tr('Refund date'),
             value: dstr(date, year: true),
             inSheet: inSheet,
             onTap: () async {
@@ -114,13 +115,13 @@ class PaidBackFields extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 10),
-        HmField(label: 'Reference (optional)', controller: reference, hint: 'UTR or cheque number', inSheet: inSheet, maxLength: 100),
+        HmField(label: tr('Reference (optional)'), controller: reference, hint: tr('UTR or cheque number'), inSheet: inSheet, maxLength: 100),
       ]);
 }
 
 Future<String?> pickPaymentMethod(BuildContext context, String current) => showHmSheet<String>(
       context,
-      title: 'Payment method',
+      title: tr('Payment method'),
       builder: (ctx) => HmList(inSheet: true, inset: 14, children: [
         for (final e in kPaymentMethods.entries)
           HmCheckRow(
@@ -133,8 +134,8 @@ Future<String?> pickPaymentMethod(BuildContext context, String current) => showH
     );
 
 /// Asks for a reason; null when the owner closes the sheet.
-Future<String?> askReason(BuildContext context, {required String title, required String message, required String ok, String label = 'Reason', bool required = true}) =>
-    showHmSheet<String>(context, title: title, builder: (_) => _ReasonForm(message: message, ok: ok, label: label, required: required));
+Future<String?> askReason(BuildContext context, {required String title, required String message, required String ok, String? label, bool required = true}) =>
+    showHmSheet<String>(context, title: title, builder: (_) => _ReasonForm(message: message, ok: ok, label: label ?? tr('Reason'), required: required));
 
 class _ReasonForm extends StatefulWidget {
   const _ReasonForm({required this.message, required this.ok, required this.label, required this.required});
@@ -168,7 +169,7 @@ class _ReasonFormState extends State<_ReasonForm> {
           error: _missing,
           onChanged: (_) => setState(() => _missing = false),
         ),
-        if (_missing) const FieldError('Please write a reason'),
+        if (_missing) FieldError(tr('Please write a reason')),
         const SizedBox(height: 16),
         HmButton(
           label: widget.ok,

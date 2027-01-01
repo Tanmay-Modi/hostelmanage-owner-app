@@ -12,14 +12,15 @@ import '../../gate_pass/screens/gate_passes_screen.dart';
 import '../../gate_pass/widgets/gate_pass_ui.dart';
 import '../../kyc/screens/kyc_screen.dart';
 import '../../staff/screens/staff_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Meal rows of the prototype's `MEALS` table (name, icon, tone). Serving
 /// times are not stored by the backend, so they are not shown.
-const kMeals = <(String, String, String, Tone)>[
-  ('breakfast', 'Breakfast', 'coffee', Tone.amber),
-  ('lunch', 'Lunch', 'sun', Tone.green),
-  ('snacks', 'Evening snacks', 'food', Tone.violet),
-  ('dinner', 'Dinner', 'moon', Tone.indigo),
+List<(String, String, String, Tone)> get kMeals => <(String, String, String, Tone)>[
+  ('breakfast', tr('Breakfast'), 'coffee', Tone.amber),
+  ('lunch', tr('Lunch'), 'sun', Tone.green),
+  ('snacks', tr('Evening snacks'), 'food', Tone.violet),
+  ('dinner', tr('Dinner'), 'moon', Tone.indigo),
 ];
 
 const _shortDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -72,8 +73,8 @@ class OperationsScreen extends ConsumerWidget {
     void go(Widget w) => hmPush(context, w);
 
     return HmScreen(
-      title: 'Operations',
-      subtitle: Text('Today · ${kDays[now.weekday - 1]}, ${dfmt(now)}'),
+      title: tr('Operations'),
+      subtitle: Text(tr('Today · {0}, {1}', [kDays[now.weekday - 1], dfmt(now)])),
       onRefresh: () async {
         ref.invalidate(gatePassesProvider);
         ref.invalidate(complaintsProvider);
@@ -83,30 +84,30 @@ class OperationsScreen extends ConsumerWidget {
       },
       children: [
         Grid(columns: 2, children: [
-          tile('qr', Tone.violet, gpAsync.hasValue ? '${gp.length}' : '–', 'Gate passes waiting', () => go(const GatePassesScreen())),
-          tile('wrench', Tone.blue, csAsync.hasValue ? '${cs.length}' : '–', 'Open complaints', () => go(const ComplaintsScreen())),
-          tile('food', Tone.amber, nextCount == null ? '–' : '$nextCount', 'Dishes for ${next.$2.toLowerCase()}', () => go(const FoodMenuScreen())),
-          tile('briefcase', Tone.teal, staff == null ? '–' : '$activeStaff/${staff.length}', 'Staff active', () => go(const StaffScreen())),
+          tile('qr', Tone.violet, gpAsync.hasValue ? '${gp.length}' : '–', tr('Gate passes waiting'), () => go(const GatePassesScreen())),
+          tile('wrench', Tone.blue, csAsync.hasValue ? '${cs.length}' : '–', tr('Open complaints'), () => go(const ComplaintsScreen())),
+          tile('food', Tone.amber, nextCount == null ? '–' : '$nextCount', tr('Dishes for {0}', [next.$2.toLowerCase()]), () => go(const FoodMenuScreen())),
+          tile('briefcase', Tone.teal, staff == null ? '–' : '$activeStaff/${staff.length}', tr('Staff active'), () => go(const StaffScreen())),
         ]),
-        SectionHeader('Gate pass requests', action: 'See all', onAction: () => go(const GatePassesScreen())),
+        SectionHeader(tr('Gate pass requests'), action: tr('See all'), onAction: () => go(const GatePassesScreen())),
         if (!gpAsync.hasValue && gpAsync.isLoading)
           const SkeletonList(rows: 2, header: false)
         else if (gpAsync.hasError && !gpAsync.hasValue)
           ErrorCard(what: 'gate passes', onRetry: () => ref.invalidate(gatePassesProvider))
         else if (gp.isEmpty)
-          const EmptyCard(kind: 'ok', title: 'No pending requests', message: 'New gate pass requests from tenants show up here.')
+          EmptyCard(kind: 'ok', title: tr('No pending requests'), message: tr('New gate pass requests from tenants show up here.'))
         else
           Column(children: [
             for (var i = 0; i < gp.length; i++) ...[if (i > 0) const SizedBox(height: 10), GatePassCard(gp: gp[i])],
           ]),
-        SectionHeader('Complaints', action: 'See all', onAction: () => go(const ComplaintsScreen())),
+        SectionHeader(tr('Complaints'), action: tr('See all'), onAction: () => go(const ComplaintsScreen())),
         if (!csAsync.hasValue && csAsync.isLoading)
           const SkeletonList(rows: 3, header: false)
         else if (cs.isEmpty)
-          const EmptyCard(kind: 'ok', title: 'No complaints', message: 'Nothing to fix right now — nice!')
+          EmptyCard(kind: 'ok', title: tr('No complaints'), message: tr('Nothing to fix right now — nice!'))
         else
           HmList(children: [for (final x in cs.take(3)) ComplaintRow(complaint: x)]),
-        SectionHeader('Today’s menu', action: 'Weekly menu', onAction: () => go(const FoodMenuScreen())),
+        SectionHeader(tr('Today’s menu'), action: tr('Weekly menu'), onAction: () => go(const FoodMenuScreen())),
         HmList(children: [
           for (final m in kMeals)
             HmListItem(
@@ -114,7 +115,7 @@ class OperationsScreen extends ConsumerWidget {
               leading: HmTile(icon: m.$3, tone: m.$4, size: 36, iconSize: 17),
               title: m.$2,
               subtitleWidget: Text(
-                menu == null ? '…' : (todaysItems(menu, m.$1).map((x) => x.itemName).join(', ').ifEmpty('Not set')),
+                menu == null ? '…' : (todaysItems(menu, m.$1).map((x) => x.itemName).join(', ').ifEmpty(tr('Not set'))),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: T.liSub(context),
@@ -122,25 +123,25 @@ class OperationsScreen extends ConsumerWidget {
               onTap: () => go(const FoodMenuScreen()),
             ),
         ]),
-        const SectionHeader('More tools'),
+        SectionHeader(tr('More tools')),
         HmList(children: [
           HmListItem(
             leading: const HmTile(icon: 'idcard', tone: Tone.amber, iconSize: 19),
-            title: 'KYC documents',
-            subtitle: kyc == null ? null : '${kyc.where((k) => k.overallStatus == 'pending' || k.overallStatus == 'submitted').length} pending verification',
+            title: tr('KYC documents'),
+            subtitle: kyc == null ? null : tr('{0} pending verification', [kyc.where((k) => k.overallStatus == 'pending' || k.overallStatus == 'submitted').length]),
             chevron: true,
             onTap: () => go(const KycScreen()),
           ),
           HmListItem(
             leading: const HmTile(icon: 'door', tone: Tone.blue, iconSize: 19),
-            title: 'Rooms & beds',
-            subtitle: beds == null ? null : '${beds.where((b) => b.status == 'available').length} beds available',
+            title: tr('Rooms & beds'),
+            subtitle: beds == null ? null : tr('{0} beds available', [beds.where((b) => b.status == 'available').length]),
             chevron: true,
             onTap: () => go(const BedsScreen()),
           ),
           HmListItem(
             leading: const HmTile(icon: 'briefcase', tone: Tone.teal, iconSize: 19),
-            title: 'Staff',
+            title: tr('Staff'),
             subtitle: staff == null ? null : plural(staff.length, 'member'),
             chevron: true,
             onTap: () => go(const StaffScreen()),

@@ -5,6 +5,7 @@ import '../../../shared/ui/ui.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../shared/utils/error_message.dart';
+import '../../../core/l10n/l10n.dart';
 
 class BankSettingsScreen extends ConsumerStatefulWidget {
   const BankSettingsScreen({super.key});
@@ -47,7 +48,7 @@ class _BankSettingsScreenState extends ConsumerState<BankSettingsScreen> {
           );
       if (!mounted) return;
       ref.invalidate(hostelSettingsProvider);
-      showToast(context, 'Saved');
+      showToast(context, tr('Saved'));
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -62,7 +63,7 @@ class _BankSettingsScreenState extends ConsumerState<BankSettingsScreen> {
     final settingsAsync = ref.watch(hostelSettingsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Bank Details')),
+      appBar: AppBar(title: Text(tr('Bank Details'))),
       body: settingsAsync.when(
         data: (settings) {
           if (!_initialized) {
@@ -79,60 +80,60 @@ class _BankSettingsScreenState extends ConsumerState<BankSettingsScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text(
-                  'Used for payouts, and shown to tenants when Bank Transfer is enabled as a payment method.',
+                Text(
+                  tr('Used for payouts, and shown to tenants when Bank Transfer is enabled as a payment method.'),
                   style: TextStyle(color: Colors.grey),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _holderName,
-                  decoration: const InputDecoration(labelText: 'Account holder name'),
+                  decoration: InputDecoration(labelText: tr('Account holder name')),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _accountNumber,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Account number'),
+                  decoration: InputDecoration(labelText: tr('Account number')),
                   validator: (v) {
                     final value = (v ?? '').trim();
                     if (value.isEmpty) return null;
-                    return RegExp(r'^[0-9]{9,18}$').hasMatch(value) ? null : 'Account number must be 9-18 digits';
+                    return RegExp(r'^[0-9]{9,18}$').hasMatch(value) ? null : tr('Account number must be 9-18 digits');
                   },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _ifsc,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(labelText: 'IFSC code', hintText: 'e.g. HDFC0001234'),
+                  decoration: InputDecoration(labelText: tr('IFSC code'), hintText: 'e.g. HDFC0001234'),
                   validator: (v) {
                     final value = (v ?? '').trim();
                     if (value.isEmpty) return null;
-                    return RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$').hasMatch(value.toUpperCase()) ? null : 'Enter a valid 11-character IFSC code';
+                    return RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$').hasMatch(value.toUpperCase()) ? null : tr('Enter a valid 11-character IFSC code');
                   },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _bankName,
-                  decoration: const InputDecoration(labelText: 'Bank name'),
+                  decoration: InputDecoration(labelText: tr('Bank name')),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _branch,
-                  decoration: const InputDecoration(labelText: 'Branch'),
+                  decoration: InputDecoration(labelText: tr('Branch')),
                 ),
                 const SizedBox(height: 24),
                 ElevatedButton(
                   onPressed: _saving ? null : _submit,
                   child: _saving
                       ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Save Changes'),
+                      : Text(tr('Save Changes')),
                 ),
               ],
             ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, 'Could not load settings.'))),
+        error: (error, _) => Center(child: Text(friendlyErrorMessage(error, tr('Could not load settings.')))),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/routes.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/staff_providers.dart';
+import '../../../core/l10n/l10n.dart';
 
 class StaffOtpVerifyScreen extends ConsumerStatefulWidget {
   const StaffOtpVerifyScreen({super.key, required this.phone});
@@ -49,7 +50,7 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
     try {
       await ref.read(staffAuthRepositoryProvider).requestOtp(widget.phone);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTP resent.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('OTP resent.'))));
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -61,7 +62,7 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Verify your number')),
+      appBar: AppBar(title: Text(tr('Verify your number'))),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -69,7 +70,7 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Enter the 6-digit code sent to', style: TextStyle(color: Colors.grey[700])),
+              Text(tr('Enter the 6-digit code sent to'), style: TextStyle(color: Colors.grey[700])),
               const SizedBox(height: 2),
               Text(widget.phone, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 24),
@@ -79,8 +80,8 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
                 maxLength: 6,
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 8),
-                decoration: const InputDecoration(labelText: 'OTP code', counterText: ''),
-                validator: (value) => (value ?? '').trim().length < 4 ? 'Enter the OTP code' : null,
+                decoration: InputDecoration(labelText: tr('OTP code'), counterText: ''),
+                validator: (value) => (value ?? '').trim().length < 4 ? tr('Enter the OTP code') : null,
               ),
               const SizedBox(height: 16),
               SizedBox(
@@ -89,18 +90,18 @@ class _StaffOtpVerifyScreenState extends ConsumerState<StaffOtpVerifyScreen> {
                   onPressed: _loading ? null : _verify,
                   child: _loading
                       ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Verify & Continue'),
+                      : Text(tr('Verify & Continue')),
                 ),
               ),
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
                   onPressed: _resending ? null : _resend,
-                  child: Text(_resending ? 'Resending...' : 'Resend OTP'),
+                  child: Text(_resending ? tr('Resending...') : tr('Resend OTP')),
                 ),
               ),
               const SizedBox(height: 8),
-              Text('No code? Ask your hostel owner to check your number and turn on staff app access for you.', style: TextStyle(color: Colors.grey[700])),
+              Text(tr('No code? Ask your hostel owner to check your number and turn on staff app access for you.'), style: TextStyle(color: Colors.grey[700])),
             ],
           ),
         ),

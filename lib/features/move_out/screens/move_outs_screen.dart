@@ -9,6 +9,7 @@ import '../../../data/models/move_out_request.dart';
 import '../../../shared/widgets/app_list_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../tenants/screens/check_out_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 class MoveOutsScreen extends ConsumerStatefulWidget {
   const MoveOutsScreen({super.key});
@@ -29,11 +30,11 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Decline move-out'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Reason')),
+        title: Text(tr('Decline move-out')),
+        content: TextField(controller: controller, decoration: InputDecoration(labelText: tr('Reason'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Decline')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: Text(tr('Decline'))),
         ],
       ),
     );
@@ -56,20 +57,20 @@ class _MoveOutsScreenState extends ConsumerState<MoveOutsScreen> {
     final requestsAsync = ref.watch(moveOutRequestsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Move-Out Requests')),
+      appBar: AppBar(title: Text(tr('Move-Out Requests'))),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(moveOutRequestsProvider.future),
         child: AsyncListView<MoveOutRequest>(
           asyncValue: requestsAsync,
           emptyIcon: Icons.logout_outlined,
-          emptyMessage: 'No pending move-out requests.',
+          emptyMessage: tr('No pending move-out requests.'),
           separator: false,
           itemBuilder: (context, request) {
             final isBusy = _busyId == request.id;
             return AppListCard(
               leading: const AppListIcon(icon: Icons.logout_outlined),
               title: request.tenantName,
-              subtitle: 'Room ${request.roomNumber} · Requested for ${request.requestedDate ?? '-'}',
+              subtitle: tr('Room {0} · Requested for {1}', [request.roomNumber, request.requestedDate ?? '-']),
               trailing: isBusy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : Row(

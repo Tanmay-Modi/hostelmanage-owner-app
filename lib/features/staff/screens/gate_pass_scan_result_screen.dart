@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/repositories/gate_pass_scan_source.dart';
 import '../../../data/models/gate_pass_scan_result.dart';
+import '../../../core/l10n/l10n.dart';
 
 class GatePassScanResultScreen extends ConsumerStatefulWidget {
   const GatePassScanResultScreen({super.key, required this.qrToken, required this.source});
@@ -31,7 +32,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
       final updated = await widget.source.checkOut(pass.id);
       if (!mounted) return;
       setState(() => _future = Future.value(updated));
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checked out successfully.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Checked out successfully.'))));
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -46,7 +47,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
       final updated = await widget.source.checkIn(pass.id);
       if (!mounted) return;
       setState(() => _future = Future.value(updated));
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checked in successfully.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Checked in successfully.'))));
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -58,7 +59,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Gate Pass')),
+      appBar: AppBar(title: Text(tr('Gate Pass'))),
       body: FutureBuilder<GatePassScanResult>(
         future: _future,
         builder: (context, snapshot) {
@@ -67,7 +68,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
           }
 
           if (snapshot.hasError) {
-            final message = snapshot.error is ApiException ? (snapshot.error as ApiException).displayMessage : 'Something went wrong.';
+            final message = snapshot.error is ApiException ? (snapshot.error as ApiException).displayMessage : tr('Something went wrong.');
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -76,11 +77,11 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                   children: [
                     const Icon(Icons.cancel_outlined, size: 72, color: Colors.red),
                     const SizedBox(height: 16),
-                    const Text('Invalid QR Code', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                    Text(tr('Invalid QR Code'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
                     Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
                     const SizedBox(height: 24),
-                    ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Scan Another')),
+                    ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Scan Another'))),
                   ],
                 ),
               ),
@@ -113,7 +114,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(pass.statusLabel, style: TextStyle(fontWeight: FontWeight.w700, color: statusColor)),
+                          Text(tr(pass.statusLabel), style: TextStyle(fontWeight: FontWeight.w700, color: statusColor)),
                           Text(pass.statusMessage, style: const TextStyle(fontSize: 12)),
                         ],
                       ),
@@ -123,15 +124,15 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
               ),
               const SizedBox(height: 20),
               Text(pass.tenantName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-              Text('Room ${pass.roomNumber}', style: TextStyle(color: Colors.grey[700])),
+              Text(tr('Room {0}', [pass.roomNumber]), style: TextStyle(color: Colors.grey[700])),
               const SizedBox(height: 16),
-              _row('Type', pass.typeLabel),
-              if (pass.reason != null && pass.reason!.isNotEmpty) _row('Reason', pass.reason!),
-              if (pass.phoneNumber != null) _row('Phone', pass.phoneNumber!),
-              _row('Exit', '${pass.exitDate} ${pass.exitTime}'),
-              _row('Expected return', '${pass.expectedReturnDate} ${pass.expectedReturnTime}'),
-              if (pass.actualExitAt != null) _row('Actual exit', pass.actualExitAt!),
-              if (pass.actualReturnAt != null) _row('Actual return', pass.actualReturnAt!),
+              _row(tr('Type'), tr(pass.typeLabel)),
+              if (pass.reason != null && pass.reason!.isNotEmpty) _row(tr('Reason'), pass.reason!),
+              if (pass.phoneNumber != null) _row(tr('Phone'), pass.phoneNumber!),
+              _row(tr('Exit'), '${pass.exitDate} ${pass.exitTime}'),
+              _row(tr('Expected return'), '${pass.expectedReturnDate} ${pass.expectedReturnTime}'),
+              if (pass.actualExitAt != null) _row(tr('Actual exit'), pass.actualExitAt!),
+              if (pass.actualReturnAt != null) _row(tr('Actual return'), pass.actualReturnAt!),
               const SizedBox(height: 28),
               if (pass.canCheckOut)
                 SizedBox(
@@ -140,7 +141,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                     icon: const Icon(Icons.logout),
                     label: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: _acting ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Check Out'),
+                      child: _acting ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(tr('Check Out')),
                     ),
                     onPressed: _acting ? null : () => _checkOut(pass),
                   ),
@@ -152,7 +153,7 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
                     icon: const Icon(Icons.login),
                     label: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: _acting ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Check In'),
+                      child: _acting ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(tr('Check In')),
                     ),
                     onPressed: _acting ? null : () => _checkIn(pass),
                   ),
@@ -160,14 +161,14 @@ class _GatePassScanResultScreenState extends ConsumerState<GatePassScanResultScr
               else
                 Center(
                   child: Text(
-                    'No action available for this pass right now.',
+                    tr('No action available for this pass right now.'),
                     style: TextStyle(color: Colors.grey[600]),
                   ),
                 ),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Scan Another')),
+                child: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Scan Another'))),
               ),
             ],
           );

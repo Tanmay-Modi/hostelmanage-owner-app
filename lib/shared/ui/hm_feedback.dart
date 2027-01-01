@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import 'hm_core.dart';
 import 'hm_icon_paths.dart';
 import 'hm_widgets.dart';
+import '../../core/l10n/l10n.dart';
 
 /// `emptyArt(kind)` — 120×96 illustration: shadow ellipse, soft square,
 /// inner card, two dots, and an icon on top.
@@ -94,9 +95,9 @@ class ErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyCard(
         kind: 'net',
-        title: 'Couldn’t load $what',
-        message: message ?? 'Check your internet connection and try again. Your saved data is safe.',
-        action: onRetry == null ? null : HmButton(label: 'Try again', icon: 'refresh', size: BtnSize.md, onTap: onRetry),
+        title: tr('Couldn’t load {0}', [tr(what)]),
+        message: message ?? tr('Check your internet connection and try again. Your saved data is safe.'),
+        action: onRetry == null ? null : HmButton(label: tr('Try again'), icon: 'refresh', size: BtnSize.md, onTap: onRetry),
       );
 }
 
@@ -371,7 +372,7 @@ class _HmBarChartState extends State<HmBarChart> with SingleTickerProviderStateM
               animation: _c,
               builder: (_, __) => CustomPaint(size: Size(w, h), painter: _BarPainter(widget.data, widget.height, widget.highlight, sel, _c.value * _c.duration!.inMilliseconds, c, widget.fmt)),
             ),
-            if (sel != null) _ChartTip(left: ((26 + (sel + .5) * (320 - 26) / widget.data.length) * scale).clamp(60, w - 60), text: '${widget.data[sel].label}: ${widget.fmt(widget.data[sel].value)}${widget.data[sel].secondary != null && widget.data[sel].secondary! > 0 ? ' of ${widget.fmt(widget.data[sel].secondary!)}' : ''}'),
+            if (sel != null) _ChartTip(left: ((26 + (sel + .5) * (320 - 26) / widget.data.length) * scale).clamp(60, w - 60), text: '${widget.data[sel].label}: ${widget.fmt(widget.data[sel].value)}${widget.data[sel].secondary != null && widget.data[sel].secondary! > 0 ? tr(' of {0}', [widget.fmt(widget.data[sel].secondary!)]) : ''}'),
           ]),
         ),
       );

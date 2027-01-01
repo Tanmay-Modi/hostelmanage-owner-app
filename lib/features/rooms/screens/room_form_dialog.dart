@@ -5,8 +5,9 @@ import '../../../core/network/api_exception.dart';
 import '../../../data/models/room.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/bed_icon.dart';
+import '../../../core/l10n/l10n.dart';
 
-const roomTypes = {'single': 'Single', 'double': 'Double', 'triple': 'Triple', 'dormitory': 'Dormitory'};
+Map<String, String> get roomTypes => {'single': tr('Single'), 'double': tr('Double'), 'triple': tr('Triple'), 'dormitory': tr('Dormitory')};
 
 class RoomFormResult {
   const RoomFormResult({
@@ -83,10 +84,10 @@ class _RoomFormScreenState extends State<_RoomFormScreen> {
     String? err;
     String? bad;
     if (num.isEmpty) {
-      err = 'Enter a room number';
+      err = tr('Enter a room number');
       bad = 'num';
     } else if (!(rent > 0)) {
-      err = 'Enter the rent per bed';
+      err = tr('Enter the rent per bed');
       bad = 'rent';
     }
     if (err != null) {
@@ -141,32 +142,32 @@ class _RoomFormScreenState extends State<_RoomFormScreen> {
     final r = widget.existing;
     final digits = [FilteringTextInputFormatter.digitsOnly];
     return HmScreen(
-      title: r == null ? 'Add room' : 'Edit room ${r.roomNumber}',
+      title: r == null ? tr('Add room') : tr('Edit room {0}', [r.roomNumber]),
       modal: r == null,
-      sticky: HmButton(label: r == null ? 'Add room' : 'Save room', block: true, loading: _saving, loadingLabel: 'Saving…', onTap: _saving ? null : _save),
+      sticky: HmButton(label: r == null ? tr('Add room') : tr('Save room'), block: true, loading: _saving, loadingLabel: tr('Saving…'), onTap: _saving ? null : _save),
       children: [
-        FormSection(label: 'Basics', top: 4, children: [
+        FormSection(label: tr('Basics'), top: 4, children: [
           FieldGrid(
-            left: HmField(label: 'Room number *', hint: 'e.g. 109', controller: _numberController, error: _bad == 'num', onChanged: (_) => setState(() => _bad = _err = null)),
-            right: HmField(label: 'Floor', hint: 'e.g. 1', controller: _floorController, keyboardType: TextInputType.number, inputFormatters: digits, error: _bad == 'floor', onChanged: (_) => setState(() => _bad = _err = null)),
+            left: HmField(label: tr('Room number *'), hint: 'e.g. 109', controller: _numberController, error: _bad == 'num', onChanged: (_) => setState(() => _bad = _err = null)),
+            right: HmField(label: tr('Floor'), hint: 'e.g. 1', controller: _floorController, keyboardType: TextInputType.number, inputFormatters: digits, error: _bad == 'floor', onChanged: (_) => setState(() => _bad = _err = null)),
           ),
         ]),
-        FormSection(label: 'Sharing', children: [
+        FormSection(label: tr('Sharing'), children: [
           HmSegmented<String>(options: [for (final e in roomTypes.entries) (e.key, e.value)], value: _type, onChanged: (v) => setState(() => _type = v)),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (var i = 0; i < _beds; i++) ...[if (i > 0) const SizedBox(width: 6), const BedDot(status: 'available', size: 40, radius: 12)],
           ]),
         ]),
-        FormSection(label: 'Pricing', children: [
-          HmField(label: 'Rent per bed / month *', hint: '6500', icon: 'rupee', controller: _rentController, keyboardType: TextInputType.number, inputFormatters: digits, error: _bad == 'rent', onChanged: (_) => setState(() => _bad = _err = null)),
-          HmField(label: 'Security deposit', hint: '0', icon: 'rupee', controller: _depositController, keyboardType: TextInputType.number, inputFormatters: digits),
-          if (r != null) const FieldHint('Existing tenants keep their current rent.'),
+        FormSection(label: tr('Pricing'), children: [
+          HmField(label: tr('Rent per bed / month *'), hint: '6500', icon: 'rupee', controller: _rentController, keyboardType: TextInputType.number, inputFormatters: digits, error: _bad == 'rent', onChanged: (_) => setState(() => _bad = _err = null)),
+          HmField(label: tr('Security deposit'), hint: '0', icon: 'rupee', controller: _depositController, keyboardType: TextInputType.number, inputFormatters: digits),
+          if (r != null) FieldHint(tr('Existing tenants keep their current rent.')),
         ]),
-        FormSection(label: 'Features', children: [
+        FormSection(label: tr('Features'), children: [
           HmList(children: [
-            ToggleRow(icon: 'snow', tone: Tone.blue, title: 'Air-conditioned', value: _isAc, onChanged: (v) => setState(() => _isAc = v)),
+            ToggleRow(icon: 'snow', tone: Tone.blue, title: tr('Air-conditioned'), value: _isAc, onChanged: (v) => setState(() => _isAc = v)),
           ]),
-          HmField(label: 'Description (optional)', hint: 'e.g. Corner room, balcony', controller: _descriptionController, maxLines: 3, minLines: 2),
+          HmField(label: tr('Description (optional)'), hint: tr('e.g. Corner room, balcony'), controller: _descriptionController, maxLines: 3, minLines: 2),
         ]),
         if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: FieldError(_err!)),
       ],

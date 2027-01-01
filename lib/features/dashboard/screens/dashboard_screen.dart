@@ -24,10 +24,11 @@ import '../../settings/screens/online_payments_screen.dart';
 import '../../staff/screens/staff_screen.dart';
 import '../../tenants/screens/add_edit_tenant_screen.dart';
 import '../../tenants/screens/tenants_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 String greeting([DateTime? now]) {
   final h = (now ?? DateTime.now()).hour;
-  return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+  return h < 12 ? tr('Good morning') : (h < 17 ? tr('Good afternoon') : tr('Good evening'));
 }
 
 /// Notification type → (icon, tone) — the prototype's `ACT_IC`.
@@ -91,7 +92,7 @@ class DashboardScreen extends ConsumerWidget {
       body = [const _Header(), const _Body()];
     }
     return HmScreen(
-      title: 'Home',
+      title: tr('Home'),
       large: false,
       flush: true,
       onRefresh: () => _refresh(ref),
@@ -117,24 +118,24 @@ class _Header extends ConsumerWidget {
         child: Row(children: [
           Pressable(
             onTap: () => hmPush(context, const ProfileScreen()),
-            child: Semantics(label: 'Open profile', button: true, child: HmAvatar(name: name.isEmpty ? '?' : name, index: 0, size: 46)),
+            child: Semantics(label: tr('Open profile'), button: true, child: HmAvatar(name: name.isEmpty ? '?' : name, index: 0, size: 46)),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${greeting(now)},', style: hmText(15, w: 600, color: c.text2)),
-              Text(first.isEmpty ? 'Owner' : first, maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(narrow ? 23 : 28, w: 900, ls: -.02, height: 1.1, color: c.text)),
+              Text(first.isEmpty ? tr('Owner') : first, maxLines: 1, overflow: TextOverflow.ellipsis, style: hmText(narrow ? 23 : 28, w: 900, ls: -.02, height: 1.1, color: c.text)),
             ]),
           ),
           const SizedBox(width: 12),
-          HmIconButton(icon: 'search', filled: true, semanticLabel: 'Search', onTap: () => hmPush(context, const SearchScreen())),
+          HmIconButton(icon: 'search', filled: true, semanticLabel: tr('Search'), onTap: () => hmPush(context, const SearchScreen())),
           const SizedBox(width: 12),
           HmIconButton(
             icon: 'bell',
             filled: true,
             badge: unread > 0 ? unread : null,
             badgeBorder: c.card,
-            semanticLabel: 'Notifications, $unread unread',
+            semanticLabel: tr('Notifications, {0} unread', [unread]),
             onTap: () async {
               final providers = context.providers;
               await hmPush(context, const NotificationsScreen());
@@ -169,7 +170,7 @@ class _Header extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text('${kDays[now.weekday - 1].substring(0, 3)}, ${now.day} ${kMonths[now.month - 1]}', style: hmText(12, w: 600, color: c.text2)),
+        Text('${kShortDays[now.weekday - 1]}, ${now.day} ${kMonths[now.month - 1]}', style: hmText(12, w: 600, color: c.text2)),
       ])),
     ]);
   }
@@ -196,8 +197,8 @@ class _TenantsTile extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Total tenants', style: hmText(13, w: 700, color: c.info)),
-            Text('$staying staying · $noBed without a bed', style: T.small(context, color: c.text2)),
+            Text(tr('Total tenants'), style: hmText(13, w: 700, color: c.info)),
+            Text(tr('{0} staying · {1} without a bed', [staying, noBed]), style: T.small(context, color: c.text2)),
           ]),
         ),
         const SizedBox(width: 8),
@@ -231,14 +232,14 @@ class _OnlinePaymentsTile extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(m == null ? 'Let tenants pay online' : 'Paid online this month', style: hmText(13, w: 700, color: c.violet)),
+            Text(m == null ? tr('Let tenants pay online') : tr('Paid online this month'), style: hmText(13, w: 700, color: c.violet)),
             if (m == null)
-              Text('Add your payout details once, for all your hostels.', style: T.small(context, color: c.text2))
+              Text(tr('Add your payout details once, for all your hostels.'), style: T.small(context, color: c.text2))
             else ...[
-              Text('${plural(m.count, 'payment')} · ${inr(m.deductions)} fees', style: T.small(context, color: c.text2)),
-              Text('You get ${inr(m.ownerShare)}', style: T.small(context, color: c.text2)),
-              if (m.waiting > 0) Text('${inr(m.waiting)} not sent yet', style: T.small(context, color: c.text2)),
-              if (m.testMode) Text('Test mode, no real money', style: T.xs(context, color: c.text2)),
+              Text(tr('{0} · {1} fees', [plural(m.count, 'payment'), inr(m.deductions)]), style: T.small(context, color: c.text2)),
+              Text(tr('You get {0}', [inr(m.ownerShare)]), style: T.small(context, color: c.text2)),
+              if (m.waiting > 0) Text(tr('{0} not sent yet', [inr(m.waiting)]), style: T.small(context, color: c.text2)),
+              if (m.testMode) Text(tr('Test mode, no real money'), style: T.xs(context, color: c.text2)),
             ],
           ]),
         ),
@@ -281,20 +282,20 @@ class _Body extends ConsumerWidget {
     void go(Widget w, {bool form = false}) => hmPush(context, w, form: form);
 
     final att = <(String, Color, Color, String, String, int, VoidCallback)>[
-      ('alert', c.blush, c.danger, 'Overdue rent', '${inrS(f.overdue)} to collect', f.odN, () => HmShell.go(HmShell.payments)),
-      ('idcard', c.butter, c.warning, 'KYC to verify', 'New uploads', kycN, () => go(const KycScreen())),
-      ('wrench', c.sky, c.info, 'Complaints', '${cmpOpen.where((x) => x.status == 'in_progress').length} in progress', cmpOpen.length, () => go(const ComplaintsScreen())),
-      ('qr', c.lilac, c.violet, 'Gate passes', 'Waiting for you', gpN, () => go(const GatePassesScreen())),
-      ('logout', c.peach, c.primary, 'Check-outs', 'Awaiting review', mo.length, () => go(const MoveOutsScreen())),
+      ('alert', c.blush, c.danger, tr('Overdue rent'), tr('{0} to collect', [inrS(f.overdue)]), f.odN, () => HmShell.go(HmShell.payments)),
+      ('idcard', c.butter, c.warning, tr('KYC to verify'), tr('New uploads'), kycN, () => go(const KycScreen())),
+      ('wrench', c.sky, c.info, tr('Complaints'), tr('{0} in progress', [cmpOpen.where((x) => x.status == 'in_progress').length]), cmpOpen.length, () => go(const ComplaintsScreen())),
+      ('qr', c.lilac, c.violet, tr('Gate passes'), tr('Waiting for you'), gpN, () => go(const GatePassesScreen())),
+      ('logout', c.peach, c.primary, tr('Check-outs'), tr('Awaiting review'), mo.length, () => go(const MoveOutsScreen())),
     ].where((a) => a.$6 > 0).toList();
 
     final qa = <(String, String, Color, Color, VoidCallback)>[
-      ('userPlus', 'Add tenant', c.peach, c.primary, () => go(const AddEditTenantScreen(), form: true)),
-      ('rupee', 'Record payment', c.mint, c.success, () => recordPaymentFlow(context)),
-      ('qr', 'Gate pass', c.lilac, c.violet, () => go(const GatePassesScreen())),
-      ('door', 'Add room', c.sky, c.info, () => createRoomFlow(context)),
-      ('chart', 'Reports', c.tealSoft, c.teal, () => go(const ReportsScreen())),
-      ('briefcase', 'Staff', c.butter, c.warning, () => go(const StaffScreen())),
+      ('userPlus', tr('Add tenant'), c.peach, c.primary, () => go(const AddEditTenantScreen(), form: true)),
+      ('rupee', tr('Record payment'), c.mint, c.success, () => recordPaymentFlow(context)),
+      ('qr', tr('Gate pass'), c.lilac, c.violet, () => go(const GatePassesScreen())),
+      ('door', tr('Add room'), c.sky, c.info, () => createRoomFlow(context)),
+      ('chart', tr('Reports'), c.tealSoft, c.teal, () => go(const ReportsScreen())),
+      ('briefcase', tr('Staff'), c.butter, c.warning, () => go(const StaffScreen())),
     ];
 
     final monthName = kFullMonths[now.month - 1];
@@ -306,25 +307,25 @@ class _Body extends ConsumerWidget {
         child: HeroCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Expanded(child: Text('$monthName rent', style: hmText(15, w: 800, color: c.text))),
-              HmBadge('Day ${now.day} of $daysInMonth', icon: 'calendar', height: 26, padding: 10, bg: c.glass, fg: c.primaryInk),
+              Expanded(child: Text(tr('{0} rent', [monthName]), style: hmText(15, w: 800, color: c.text))),
+              HmBadge(tr('Day {0} of {1}', [now.day, daysInMonth]), icon: 'calendar', height: 26, padding: 10, bg: c.glass, fg: c.primaryInk),
             ]),
             const SizedBox(height: 14),
-            Text('Collected so far', style: hmText(12.5, w: 600, color: c.text2)),
+            Text(tr('Collected so far'), style: hmText(12.5, w: 600, color: c.text2)),
             CountUp(value: f.collected, format: (v) => inr(v), style: hmText(36, w: 900, ls: -.02, height: 1.1, color: c.text, tabular: true)),
             const SizedBox(height: 2),
             Text.rich(
               TextSpan(children: [
                 TextSpan(text: inr(f.expected), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
-                const TextSpan(text: ' expected · '),
-                TextSpan(text: '${f.pct.round()}% paid', style: TextStyle(color: c.primaryInk, fontWeight: FontWeight.w700)),
+                TextSpan(text: tr(' expected · ')),
+                TextSpan(text: tr('{0}% paid', [f.pct.round()]), style: TextStyle(color: c.primaryInk, fontWeight: FontWeight.w700)),
               ]),
               style: T.small(context, color: c.text2),
             ),
-            if (f.forOtherMonths > 0) Text('Includes ${inr(f.forOtherMonths)} for other months', style: T.xs(context, color: c.text2)),
+            if (f.forOtherMonths > 0) Text(tr('Includes {0} for other months', [inr(f.forOtherMonths)]), style: T.xs(context, color: c.text2)),
             if (f.partPaid.isNotEmpty)
               Text(
-                '${plural(f.partPaid.length, 'bill')} part paid · ${inr(f.partPaid.fold(0.0, (s, p) => s + receivedAmount(p)))} received, ${inr(leftTotal(f.partPaid))} left',
+                tr('{0} part paid · {1} received, {2} left', [plural(f.partPaid.length, 'bill'), inr(f.partPaid.fold(0.0, (s, p) => s + receivedAmount(p))), inr(leftTotal(f.partPaid))]),
                 style: T.xs(context, color: c.text2),
               ),
             const SizedBox(height: 14),
@@ -344,20 +345,20 @@ class _Body extends ConsumerWidget {
               HeroStat(
                 onTap: () => HmShell.go(HmShell.payments),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _Dot(color: const Color(0xFFEFA43A), label: 'Due soon · ${f.dueN}'),
+                  _Dot(color: const Color(0xFFEFA43A), label: tr('Due soon · {0}', [f.dueN])),
                   CountUp(value: f.due, format: (v) => inr(v), style: hmText(20, w: 800, ls: -.01, color: c.text, tabular: true)),
                 ]),
               ),
               HeroStat(
                 onTap: () => HmShell.go(HmShell.payments),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _Dot(color: const Color(0xFFE0574D), label: 'Overdue · ${f.odN}'),
+                  _Dot(color: const Color(0xFFE0574D), label: tr('Overdue · {0}', [f.odN])),
                   CountUp(value: f.overdue, format: (v) => inr(v), style: hmText(20, w: 800, ls: -.01, color: c.danger, tabular: true)),
                 ]),
               ),
             ]),
             const SizedBox(height: 12),
-            HmButton(label: 'Record payment', icon: 'rupee', size: BtnSize.md, block: true, onTap: () => recordPaymentFlow(context)),
+            HmButton(label: tr('Record payment'), icon: 'rupee', size: BtnSize.md, block: true, onTap: () => recordPaymentFlow(context)),
           ]),
         ),
       ),
@@ -369,7 +370,7 @@ class _Body extends ConsumerWidget {
           onTap: () => go(const RoomsScreen()),
           children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: Text('Occupancy', style: hmText(13, w: 700, color: c.success))),
+              Expanded(child: Text(tr('Occupancy'), style: hmText(13, w: 700, color: c.success))),
               HmIcon('right', size: 16, color: c.text),
             ]),
             ProgressRing(
@@ -383,7 +384,7 @@ class _Body extends ConsumerWidget {
             Text.rich(
               TextSpan(children: [
                 TextSpan(text: '${o.occ}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                TextSpan(text: ' of ${o.total} beds filled', style: TextStyle(color: c.text2)),
+                TextSpan(text: tr(' of {0} beds filled', [o.total]), style: TextStyle(color: c.text2)),
               ]),
               style: T.small(context),
             ),
@@ -395,14 +396,14 @@ class _Body extends ConsumerWidget {
           onTap: () => go(const RoomsScreen()),
           children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: Text('Free beds', style: hmText(13, w: 700, color: c.warning))),
+              Expanded(child: Text(tr('Free beds'), style: hmText(13, w: 700, color: c.warning))),
               HmIcon('right', size: 16, color: c.text),
             ]),
             Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 4),
               child: CountUp(value: o.vac.toDouble(), format: (v) => '${v.round()}', style: hmText(44, w: 900, height: 1, color: c.text, tabular: true)),
             ),
-            Text('${o.mnt} under repair · ${plural(o.vacRooms, 'room')}', style: T.small(context, color: c.text2)),
+            Text(tr('{0} under repair · {1}', [o.mnt, plural(o.vacRooms, 'room')]), style: T.small(context, color: c.text2)),
           ],
         ),
       ]),
@@ -417,7 +418,7 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: 10),
         _OnlinePaymentsTile(month: online.invite && (online.thisMonth?.count ?? 0) == 0 ? null : online.thisMonth, onTap: () => go(const OnlinePaymentsScreen())),
       ],
-      const SectionHeader('Quick actions'),
+      SectionHeader(tr('Quick actions')),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -445,9 +446,9 @@ class _Body extends ConsumerWidget {
           ],
         ]),
       ),
-      SectionHeader('Needs attention', trailing: Text(plural(att.fold<int>(0, (s, a) => s + a.$6), 'item'), style: hmText(13, w: 600, color: c.text2))),
+      SectionHeader(tr('Needs attention'), trailing: Text(plural(att.fold<int>(0, (s, a) => s + a.$6), 'item'), style: hmText(13, w: 600, color: c.text2))),
       if (att.isEmpty)
-        const EmptyCard(kind: 'ok', title: 'All caught up', message: 'Nothing needs your attention right now.')
+        EmptyCard(kind: 'ok', title: tr('All caught up'), message: tr('Nothing needs your attention right now.'))
       else
         Grid(columns: 2, children: [
           for (var i = 0; i < att.length; i++)
@@ -477,7 +478,7 @@ class _Body extends ConsumerWidget {
               ),
             ),
         ]),
-      SectionHeader('Trends', action: 'Reports', onAction: () => go(const ReportsScreen())),
+      SectionHeader(tr('Trends'), action: tr('Reports'), onAction: () => go(const ReportsScreen())),
       HmCard(
         radius: 28,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -485,11 +486,11 @@ class _Body extends ConsumerWidget {
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Last 6 months', style: hmText(12, w: 600, color: c.text2)),
+                Text(tr('Last 6 months'), style: hmText(12, w: 600, color: c.text2)),
                 Text(inrS(mon.fold<double>(0, (s, m) => s + m.collected)), style: T.moneyL(context)),
               ]),
             ),
-            HmBadge('${f.pct.round()}% paid this month', tone: Tone.green, icon: 'trendUp'),
+            HmBadge(tr('{0}% paid this month', [f.pct.round()]), tone: Tone.green, icon: 'trendUp'),
           ]),
           const SizedBox(height: 12),
           HmBarChart(
@@ -497,23 +498,23 @@ class _Body extends ConsumerWidget {
             fmt: (v) => inrS(v),
             data: [for (final m in mon) ChartPoint(kMonths[m.month.month - 1], m.collected, secondary: m.expected)],
           ),
-          ChartLegend(items: [(c.primaryBtn, 'Collected', false), (c.sunken, 'Expected', true)], trailing: 'Tap a bar'),
+          ChartLegend(items: [(c.primaryBtn, tr('Collected'), false), (c.sunken, tr('Expected'), true)], trailing: tr('Tap a bar')),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            HmBadge('${f.paidN} paid', tone: Tone.green, height: 26),
-            HmBadge('${f.dueN} due', tone: Tone.amber, height: 26),
-            HmBadge('${f.odN} overdue', tone: Tone.red, height: 26),
+            HmBadge(tr('{0} paid', [f.paidN]), tone: Tone.green, height: 26),
+            HmBadge(tr('{0} due', [f.dueN]), tone: Tone.amber, height: 26),
+            HmBadge(tr('{0} overdue', [f.odN]), tone: Tone.red, height: 26),
           ]),
         ]),
       ),
-      SectionHeader('Recent activity', action: 'See all', onAction: () => go(const NotificationsScreen())),
+      SectionHeader(tr('Recent activity'), action: tr('See all'), onAction: () => go(const NotificationsScreen())),
       HmCard(
         radius: 28,
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
         child: notes == null
             ? const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Skeleton(height: 40))
             : notes.isEmpty
-                ? Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text('No recent activity yet.', style: T.small(context, color: c.text2)))
+                ? Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(tr('No recent activity yet.'), style: T.small(context, color: c.text2)))
                 : Timeline(items: [
                     for (final n in notes.take(5))
                       TimelineItem(
@@ -527,7 +528,7 @@ class _Body extends ConsumerWidget {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(0, 22, 0, 4),
-        child: Text('Synced today at ${tfmt(now)} · Pull down to refresh', textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
+        child: Text(tr('Synced today at {0} · Pull down to refresh', [tfmt(now)]), textAlign: TextAlign.center, style: T.xs(context, color: c.text2)),
       ),
     ]);
   }
@@ -551,7 +552,7 @@ class _HomeSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Loading dashboard',
+      label: tr('Loading dashboard'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Row(children: [
           Skeleton(width: 46, height: 46, circle: true),
@@ -592,28 +593,28 @@ class _Onboarding extends ConsumerWidget {
     final tenants = ref.watch(tenantsProvider).valueOrNull ?? const [];
     final staff = ref.watch(staffProvider).valueOrNull ?? const [];
     final beds = ref.watch(bedsProvider).valueOrNull ?? const [];
-    final name = ref.watch(selectedPropertyProvider).valueOrNull?.name ?? 'your hostel';
+    final name = ref.watch(selectedPropertyProvider).valueOrNull?.name ?? tr('your hostel');
     final steps = <(String, bool, String, VoidCallback?)>[
-      ('Create your hostel', true, '', null),
-      ('Add rooms & beds', rooms.isNotEmpty, 'Add your first room', () => createRoomFlow(context)),
-      ('Add your first tenant', tenants.isNotEmpty, 'Takes about a minute', () => hmPush(context, const AddEditTenantScreen(), form: true)),
-      ('Add your staff', staff.isNotEmpty, 'Warden, cook, security', () => hmPush(context, const StaffScreen())),
+      (tr('Create your hostel'), true, '', null),
+      (tr('Add rooms & beds'), rooms.isNotEmpty, tr('Add your first room'), () => createRoomFlow(context)),
+      (tr('Add your first tenant'), tenants.isNotEmpty, tr('Takes about a minute'), () => hmPush(context, const AddEditTenantScreen(), form: true)),
+      (tr('Add your staff'), staff.isNotEmpty, tr('Warden, cook, security'), () => hmPush(context, const StaffScreen())),
     ];
     final done = steps.where((s) => s.$2).length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 16),
       HeroCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          HmBadge('New hostel', icon: 'sparkle', bg: c.glass, fg: c.primaryInk),
+          HmBadge(tr('New hostel'), icon: 'sparkle', bg: c.glass, fg: c.primaryInk),
           const SizedBox(height: 12),
-          Text('Let’s get $name running', style: hmText(24, w: 750, ls: -.02, height: 1.15, color: c.text)),
+          Text(tr('Let’s get {0} running', [name]), style: hmText(24, w: 750, ls: -.02, height: 1.15, color: c.text)),
           const SizedBox(height: 6),
-          Text('$done of ${steps.length} steps done', style: T.small(context, color: c.text2)),
+          Text(tr('{0} of {1} steps done', [done, steps.length]), style: T.small(context, color: c.text2)),
           const SizedBox(height: 12),
           ProgressBar(value: done / steps.length, height: 10, track: c.glass),
         ]),
       ),
-      const SectionHeader('Setup checklist'),
+      SectionHeader(tr('Setup checklist')),
       HmList(children: [
         for (var i = 0; i < steps.length; i++)
           HmListItem(
@@ -637,12 +638,12 @@ class _Onboarding extends ConsumerWidget {
         FinTile(children: [
           const HmTile(icon: 'bed', tone: Tone.indigo, size: 36, iconSize: 17),
           Text('${beds.length}', style: T.moneyL(context)),
-          Text(rooms.isNotEmpty ? 'Beds created' : 'Beds — add rooms first', style: T.small(context, color: c.text2)),
+          Text(rooms.isNotEmpty ? tr('Beds created') : tr('Beds — add rooms first'), style: T.small(context, color: c.text2)),
         ]),
         FinTile(children: [
           const HmTile(icon: 'rupee', tone: Tone.green, size: 36, iconSize: 17),
           Text(inr(0), style: T.moneyL(context)),
-          Text('Rent starts with your first tenant', style: T.small(context, color: c.text2)),
+          Text(tr('Rent starts with your first tenant'), style: T.small(context, color: c.text2)),
         ]),
       ]),
     ]);

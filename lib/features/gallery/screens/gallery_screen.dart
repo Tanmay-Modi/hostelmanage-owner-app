@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../data/models/gallery_image.dart';
 import '../../../shared/ui/ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Hostel photo gallery: the cover photo up top, the rest in a grid, a
 /// full-screen viewer (swipe + pinch-zoom), and upload / set cover / delete.
@@ -28,7 +29,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     final ok = await runGuarded(
       context,
       () => providers.read(galleryRepositoryProvider).upload(picked.map((f) => f.path).toList()),
-      success: picked.length == 1 ? 'Photo added' : '${picked.length} photos added',
+      success: picked.length == 1 ? tr('Photo added') : tr('{0} photos added', [picked.length]),
     );
     if (ok) providers.invalidate(galleryImagesProvider);
     if (mounted) setState(() => _uploading = false);
@@ -64,20 +65,20 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       body = [
         EmptyCard(
           kind: 'image',
-          title: 'Show off your hostel',
-          message: 'Add photos of rooms, the mess and common areas. The first photo becomes your cover.',
-          action: HmButton(label: 'Add photos', icon: 'camera', size: BtnSize.md, loading: _uploading, loadingLabel: 'Uploading…', onTap: _pickAndUpload),
+          title: tr('Show off your hostel'),
+          message: tr('Add photos of rooms, the mess and common areas. The first photo becomes your cover.'),
+          action: HmButton(label: tr('Add photos'), icon: 'camera', size: BtnSize.md, loading: _uploading, loadingLabel: tr('Uploading…'), onTap: _pickAndUpload),
         ),
       ];
     } else {
       body = [
         _UploadCard(uploading: _uploading, onTap: _pickAndUpload),
         if (cover != null) ...[
-          const SectionHeader('Cover photo', margin: EdgeInsets.fromLTRB(4, 22, 4, 10)),
+          SectionHeader(tr('Cover photo'), margin: EdgeInsets.fromLTRB(4, 22, 4, 10)),
           _PhotoTile(image: cover, aspect: 16 / 10, radius: 22, heroBadge: true, onTap: () => _open(images, 0), onMore: () => _actions(cover)),
         ],
         if (rest.isNotEmpty) ...[
-          SectionHeader(cover == null ? 'All photos' : 'More photos', trailing: Text('${rest.length}', style: T.small(context, color: context.c.text2, w: 600))),
+          SectionHeader(cover == null ? tr('All photos') : tr('More photos'), trailing: Text('${rest.length}', style: T.small(context, color: context.c.text2, w: 600))),
           LayoutBuilder(builder: (context, box) {
             final cols = box.maxWidth >= 560 ? 4 : (box.maxWidth >= 400 ? 3 : 2);
             return GridView.builder(
@@ -96,20 +97,20 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
         ],
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-          child: Text('Tap a photo to view it. Use ••• to set the cover or delete.', style: T.xs(context, color: context.c.text2)),
+          child: Text(tr('Tap a photo to view it. Use ••• to set the cover or delete.'), style: T.xs(context, color: context.c.text2)),
         ),
       ];
     }
 
     return HmScreen(
-      title: 'Gallery',
+      title: tr('Gallery'),
       hideTabBar: true,
-      subtitle: images.isEmpty ? null : Text('${plural(images.length, 'photo')} · shown to students on your listing'),
+      subtitle: images.isEmpty ? null : Text(tr('{0} · shown to students on your listing', [plural(images.length, 'photo')])),
       right: [
         HmIconButton(
           icon: 'camera',
           onTap: _uploading ? null : _pickAndUpload,
-          semanticLabel: 'Add photos',
+          semanticLabel: tr('Add photos'),
           child: _uploading ? HmSpinner(size: 18, width: 2.2, color: context.c.primary) : null,
         ),
       ],
@@ -124,11 +125,11 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   Future<void> _actions(GalleryImage image) async {
     final action = await showHmSheet<String>(
       context,
-      title: 'Photo',
+      title: tr('Photo'),
       scrollable: false,
       builder: (ctx) => HmList(inSheet: true, children: [
-        if (!image.isCover) HmListItem(leading: const HmTile(icon: 'image', tone: Tone.violet, size: 36), title: 'Set as cover photo', subtitle: 'Shown first on your listing', onTap: () => Navigator.pop(ctx, 'cover')),
-        HmListItem(leading: const HmTile(icon: 'trash', tone: Tone.red, size: 36), title: 'Delete photo', titleColor: ctx.c.danger, onTap: () => Navigator.pop(ctx, 'delete')),
+        if (!image.isCover) HmListItem(leading: const HmTile(icon: 'image', tone: Tone.violet, size: 36), title: tr('Set as cover photo'), subtitle: tr('Shown first on your listing'), onTap: () => Navigator.pop(ctx, 'cover')),
+        HmListItem(leading: const HmTile(icon: 'trash', tone: Tone.red, size: 36), title: tr('Delete photo'), titleColor: ctx.c.danger, onTap: () => Navigator.pop(ctx, 'delete')),
       ]),
     );
     if (action == null || !mounted) return;
@@ -144,13 +145,13 @@ Future<bool> runGalleryAction(BuildContext context, GalleryImage image, String a
   final providers = context.providers;
   final repo = providers.read(galleryRepositoryProvider);
   if (action == 'delete') {
-    final ok = await confirmDialog(context, title: 'Delete this photo?', message: 'It will be removed from your gallery and listing.', ok: 'Delete', icon: 'trash');
+    final ok = await confirmDialog(context, title: tr('Delete this photo?'), message: tr('It will be removed from your gallery and listing.'), ok: tr('Delete'), icon: 'trash');
     if (!ok || !context.mounted) return false;
   }
   final done = await runGuarded(
     context,
     () => action == 'cover' ? repo.setCover(image.id) : repo.delete(image.id),
-    success: action == 'cover' ? 'Cover photo updated' : 'Photo deleted',
+    success: action == 'cover' ? tr('Cover photo updated') : tr('Photo deleted'),
   );
   if (done) providers.invalidate(galleryImagesProvider);
   return done;
@@ -183,8 +184,8 @@ class _UploadCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(uploading ? 'Uploading photos…' : 'Add photos', style: T.liTitle(context)),
-                Text(uploading ? 'This can take a few seconds' : 'Pick one or more from your phone', style: T.liSub(context)),
+                Text(uploading ? tr('Uploading photos…') : tr('Add photos'), style: T.liTitle(context)),
+                Text(uploading ? tr('This can take a few seconds') : tr('Pick one or more from your phone'), style: T.liSub(context)),
               ]),
             ),
             if (!uploading) HmIcon('plus', size: 22, sw: 2, color: c.primary),
@@ -219,8 +220,8 @@ class _PhotoTile extends StatelessWidget {
           height: 56,
           child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x55000000), Color(0x00000000)]))),
         ),
-        if (image.isCover && !heroBadge) const Positioned(left: 8, top: 8, child: HmBadge('Cover', icon: 'check', bg: Color(0xE6FFFFFF), fg: Color(0xFF2B1D14), height: 22)),
-        if (heroBadge) const Positioned(left: 12, top: 12, child: HmBadge('Shown first', icon: 'eye', bg: Color(0xE6FFFFFF), fg: Color(0xFF2B1D14), height: 24)),
+        if (image.isCover && !heroBadge) Positioned(left: 8, top: 8, child: HmBadge(tr('Cover'), icon: 'check', bg: Color(0xE6FFFFFF), fg: Color(0xFF2B1D14), height: 22)),
+        if (heroBadge) Positioned(left: 12, top: 12, child: HmBadge(tr('Shown first'), icon: 'eye', bg: Color(0xE6FFFFFF), fg: Color(0xFF2B1D14), height: 24)),
         if ((image.caption ?? '').isNotEmpty)
           Positioned(
             left: 0,
@@ -237,7 +238,7 @@ class _PhotoTile extends StatelessWidget {
           top: 4,
           child: Semantics(
             button: true,
-            label: 'Photo options',
+            label: tr('Photo options'),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onMore,
@@ -291,7 +292,7 @@ class _NetPhoto extends StatelessWidget {
         child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           HmIcon('image', size: 26, color: c.text3),
           const SizedBox(height: 4),
-          Text('Couldn’t load', style: hmText(11.5, color: c.text3)),
+          Text(tr('Couldn’t load'), style: hmText(11.5, color: c.text3)),
         ])),
       );
 }
@@ -388,7 +389,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Row(children: [
-                _RoundBtn(icon: 'x', label: 'Close', onTap: () => Navigator.pop(context)),
+                _RoundBtn(icon: 'x', label: tr('Close'), onTap: () => Navigator.pop(context)),
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -414,11 +415,11 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                   Row(children: [
                     Expanded(
                       child: image.isCover
-                          ? const _ViewerChip(icon: 'check', label: 'Cover photo')
-                          : _ViewerChip(icon: 'image', label: 'Set as cover', onTap: () => _act('cover')),
+                          ? _ViewerChip(icon: 'check', label: tr('Cover photo'))
+                          : _ViewerChip(icon: 'image', label: tr('Set as cover'), onTap: () => _act('cover')),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(child: _ViewerChip(icon: 'trash', label: 'Delete', danger: true, onTap: () => _act('delete'))),
+                    Expanded(child: _ViewerChip(icon: 'trash', label: tr('Delete'), danger: true, onTap: () => _act('delete'))),
                   ]),
                 ]),
               ),

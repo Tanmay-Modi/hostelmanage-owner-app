@@ -8,6 +8,7 @@ import '../../../app/routes.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/auth_ui.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Prototype `SCREENS.login` (owner sign-in).
 class PhoneLoginScreen extends ConsumerStatefulWidget {
@@ -68,10 +69,10 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
   void _countryPick() {
     showHmSheet<void>(
       context,
-      title: 'Country code',
+      title: tr('Country code'),
       builder: (ctx) {
         final c = ctx.c;
-        const list = [('IN', 'India', '+91'), ('AE', 'United Arab Emirates', '+971'), ('NP', 'Nepal', '+977'), ('BD', 'Bangladesh', '+880')];
+        final list = [(tr('IN'), tr('India'), '+91'), (tr('AE'), tr('United Arab Emirates'), '+971'), (tr('NP'), tr('Nepal'), '+977'), (tr('BD'), tr('Bangladesh'), '+880')];
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,7 +101,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                   ),
               ],
             ),
-            const FieldHint('Hostel Manage currently supports Indian mobile numbers for OTP.'),
+            FieldHint(tr('Hostel Manage currently supports Indian mobile numbers for OTP.')),
           ],
         );
       },
@@ -117,9 +118,9 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
         // Free height is shared above the form and below the footer, so the
         // form sits balanced on tall phones and nothing collapses on short ones.
         const Spacer(flex: 2),
-        const AuthTitle('Welcome back'),
-        const AuthLead(child: Text('Sign in to manage rent, rooms and residents across all your hostels.')),
-        const _SectionLabel('MOBILE NUMBER', top: 0),
+        AuthTitle(tr('Welcome back')),
+        AuthLead(child: Text(tr('Sign in to manage rent, rooms and residents across all your hostels.'))),
+        _SectionLabel(tr('MOBILE NUMBER'), top: 0),
         Shake(
           trigger: _shake,
           child: AnimatedContainer(
@@ -147,12 +148,12 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                       border: Border(right: BorderSide(color: c.border)),
                     ),
                     child: Semantics(
-                      label: 'Country code: India +91',
+                      label: tr('Country code: India +91'),
                       button: true,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('IN', style: hmText(12, w: 700, color: c.text2)),
+                          Text(tr('IN'), style: hmText(12, w: 700, color: c.text2)),
                           const SizedBox(width: 6),
                           Text('+91', style: hmText(16, w: 600, color: c.text)),
                           const SizedBox(width: 6),
@@ -194,7 +195,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
           ),
         ),
         if (_error != null) FieldError(_error!),
-        const _SectionLabel('SEND CODE VIA', top: 24),
+        _SectionLabel(tr('SEND CODE VIA'), top: 24),
         Row(
           children: [
             Expanded(
@@ -202,20 +203,20 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                 on: _channel == 'whatsapp',
                 icon: 'chat',
                 tone: Tone.green,
-                title: 'WhatsApp',
-                sub: 'Recommended',
+                title: tr('WhatsApp'),
+                sub: tr('Recommended'),
                 subColor: c.success,
                 onTap: () => setState(() => _channel = 'whatsapp'),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _ChannelOption(on: _channel == 'sms', icon: 'sms', tone: Tone.blue, title: 'SMS', sub: 'Text message', onTap: () => setState(() => _channel = 'sms')),
+              child: _ChannelOption(on: _channel == 'sms', icon: 'sms', tone: Tone.blue, title: tr('SMS'), sub: tr('Text message'), onTap: () => setState(() => _channel = 'sms')),
             ),
           ],
         ),
         const SizedBox(height: 24),
-        HmButton(label: 'Send OTP', trailingIcon: 'arrowRight', iconSw: 2.2, block: true, loading: _loading, loadingLabel: 'Sending code…', onTap: _submit),
+        HmButton(label: tr('Send OTP'), trailingIcon: 'arrowRight', iconSw: 2.2, block: true, loading: _loading, loadingLabel: tr('Sending code…'), onTap: _submit),
         const SizedBox(height: 16),
         GestureDetector(
           onTap: () => launchUrl(Uri.parse('https://hostelmanage.in/admin/register'), mode: LaunchMode.externalApplication),
@@ -232,9 +233,9 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                     child: Text.rich(
                       TextSpan(
                         children: [
-                          const TextSpan(text: 'New hostel? '),
+                          TextSpan(text: tr('New hostel? ')),
                           TextSpan(
-                            text: 'Register at hostelmanage.in',
+                            text: tr('Register at hostelmanage.in'),
                             style: TextStyle(color: c.primary, decoration: TextDecoration.underline, decorationColor: c.primary),
                           ),
                         ],
@@ -252,15 +253,15 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
         Text.rich(
           TextSpan(
             children: [
-              const TextSpan(text: 'By continuing you agree to the '),
+              TextSpan(text: tr('By continuing you agree to the ')),
               TextSpan(
-                text: 'Terms of Service',
+                text: tr('Terms of Service'),
                 style: TextStyle(color: c.primary, decoration: TextDecoration.underline, decorationColor: c.primary),
                 recognizer: TapGestureRecognizer()..onTap = () => launchUrl(Uri.parse('https://hostelmanage.in/terms'), mode: LaunchMode.externalApplication),
               ),
-              const TextSpan(text: ' and '),
+              TextSpan(text: tr(' and ')),
               TextSpan(
-                text: 'Privacy Policy',
+                text: tr('Privacy Policy'),
                 style: TextStyle(color: c.primary, decoration: TextDecoration.underline, decorationColor: c.primary),
                 recognizer: TapGestureRecognizer()..onTap = () => launchUrl(Uri.parse('https://hostelmanage.in/privacy'), mode: LaunchMode.externalApplication),
               ),

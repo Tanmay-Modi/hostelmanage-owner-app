@@ -9,6 +9,7 @@ import '../../rooms/screens/room_detail_screen.dart';
 import '../../rooms/screens/rooms_screen.dart';
 import '../../tenants/screens/tenant_detail_screen.dart';
 import '../../tenants/screens/tenants_screen.dart' show tenantStay;
+import '../../../core/l10n/l10n.dart';
 
 /// Prototype `SCREENS.search` — searches the data already loaded for the
 /// hostel (tenants, rooms, complaints, payments).
@@ -41,10 +42,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     List<Widget> results = [];
     if (q.isEmpty) {
       results = [
-        Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 10), child: Text('TRY SEARCHING', style: T.label(context))),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 10), child: Text(tr('TRY SEARCHING'), style: T.label(context))),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final s in const ['Overdue', 'Paid', 'UPI', 'Cash'])
-            HmChip(label: s, icon: 'history', onTap: () => setState(() => _q.text = s)),
+          for (final s in ['Overdue', 'Paid', 'UPI', 'Cash'])
+            HmChip(label: tr(s), icon: 'history', onTap: () => setState(() => _q.text = s)),
         ]),
       ];
     } else {
@@ -53,39 +54,39 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       final cps = cs.where((x) => x.subject.toLowerCase().contains(q) || x.category.toLowerCase().contains(q) || x.tenantName.toLowerCase().contains(q)).take(5).toList();
       final ps = pays.where((p) => (p.paymentMethod ?? '').toLowerCase() == q || payState(p) == q || p.tenantName.toLowerCase().contains(q)).take(5).toList();
       if (ts.isEmpty && rs.isEmpty && cps.isEmpty && ps.isEmpty) {
-        results = [EmptyState(kind: 'search', title: 'No results', message: 'We couldn’t find anything for “${_q.text.trim()}”. Check the spelling or try a room number.')];
+        results = [EmptyState(kind: 'search', title: tr('No results'), message: tr('We couldn’t find anything for “{0}”. Check the spelling or try a room number.', [_q.text.trim()]))];
       } else {
         Widget sec(String t, List<Widget> items) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [GroupLabel(t, margin: const EdgeInsets.fromLTRB(4, 16, 4, 8)), HmList(children: items)]);
         results = [
           if (ts.isNotEmpty)
-            sec('Tenants', [
+            sec(tr('Tenants'), [
               for (final t in ts)
                 HmListItem(
                   compact: true,
                   leading: HmAvatar(name: t.name, size: 34, fontSize: 12.5),
                   title: t.name,
-                  subtitle: t.activeBooking != null ? 'Room ${t.activeBooking!.roomNumber}' : (t.phone ?? ''),
+                  subtitle: t.activeBooking != null ? tr('Room {0}', [t.activeBooking!.roomNumber]) : (t.phone ?? ''),
                   trailing: StatusBadge(tenantStay(t)),
                   onTap: () => hmPush(context, TenantDetailScreen(tenantId: t.id)),
                 ),
             ]),
           if (rs.isNotEmpty)
-            sec('Rooms', [
+            sec(tr('Rooms'), [
               for (final r in rs)
                 Builder(builder: (context) {
                   final bs = bedsOf(r, beds);
                   return HmListItem(
                     compact: true,
                     leading: const HmTile(icon: 'door', tone: Tone.blue, size: 36),
-                    title: 'Room ${r.roomNumber}',
-                    subtitle: '${bs.where((b) => b.status == 'occupied').length}/${bs.isEmpty ? r.capacity : bs.length} occupied · ${floorLabel(r.floor)}',
+                    title: tr('Room {0}', [r.roomNumber]),
+                    subtitle: '${tr('{0}/{1} occupied', [bs.where((b) => b.status == 'occupied').length, bs.isEmpty ? r.capacity : bs.length])} · ${floorLabel(r.floor)}',
                     chevron: true,
                     onTap: () => hmPush(context, RoomDetailScreen(roomId: r.id)),
                   );
                 }),
             ]),
           if (cps.isNotEmpty)
-            sec('Complaints', [
+            sec(tr('Complaints'), [
               for (final x in cps)
                 HmListItem(
                   compact: true,
@@ -97,14 +98,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
             ]),
           if (ps.isNotEmpty)
-            sec('Payments', [
+            sec(tr('Payments'), [
               for (final p in ps)
                 HmListItem(
                   compact: true,
                   leading: HmAvatar(name: p.tenantName, size: 34, fontSize: 12.5),
                   title: p.tenantName,
-                  subtitle: 'Room ${p.roomNumber} · ${isPartPaid(p) ? 'Part paid' : p.paymentMethod ?? 'Rent'}',
-                  trailing: Text(isPartPaid(p) ? '${inr(leftToPay(p))} left' : inr(p.amount), style: hmText(15, w: 700, color: c.text, tabular: true)),
+                  subtitle: tr('Room {0} · {1}', [p.roomNumber, isPartPaid(p) ? tr('Part paid') : p.paymentMethod ?? tr('Rent')]),
+                  trailing: Text(isPartPaid(p) ? tr('{0} left', [inr(leftToPay(p))]) : inr(p.amount), style: hmText(15, w: 700, color: c.text, tabular: true)),
                 ),
             ]),
         ];
@@ -112,13 +113,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
 
     return HmScreen(
-      title: 'Search',
+      title: tr('Search'),
       large: false,
       hideTabBar: true,
       children: [
         Transform.translate(
           offset: const Offset(0, -4),
-          child: HmSearchField(hint: 'Tenants, rooms, payments, complaints', controller: _q, autofocus: true, onChanged: (_) => setState(() {})),
+          child: HmSearchField(hint: tr('Tenants, rooms, payments, complaints'), controller: _q, autofocus: true, onChanged: (_) => setState(() {})),
         ),
         const SizedBox(height: 16),
         ...results,
