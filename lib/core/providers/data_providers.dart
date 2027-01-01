@@ -82,6 +82,8 @@ final ownerProfileProvider = FutureProvider.autoDispose((ref) => ref.watch(profi
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(hostelClientProvider)));
 
+final onlinePaymentSettingsProvider = FutureProvider.autoDispose((ref) => ref.watch(settingsRepositoryProvider).onlinePayments());
+
 final hostelSettingsProvider = FutureProvider.autoDispose((ref) => ref.watch(settingsRepositoryProvider).get());
 
 final floorRepositoryProvider = Provider<FloorRepository>((ref) => FloorRepository(ref.watch(hostelClientProvider)));

@@ -20,6 +20,29 @@ class PaymentReceipt {
   double get income => amount - depositAmount;
 }
 
+/// What the hostel gets of money a tenant paid with Razorpay.
+class OnlinePart {
+  const OnlinePart({required this.amount, required this.testMode, this.fees, this.commission, this.ownerShare, required this.statusLabel});
+
+  factory OnlinePart.fromJson(Map<String, dynamic> json) => OnlinePart(
+        amount: (json['amount'] as num?)?.toDouble() ?? 0,
+        testMode: json['test_mode'] == true,
+        fees: (json['fees'] as num?)?.toDouble(),
+        commission: (json['commission'] as num?)?.toDouble(),
+        ownerShare: (json['owner_share'] as num?)?.toDouble(),
+        statusLabel: json['status_label'] as String? ?? '',
+      );
+
+  final double amount;
+
+  /// Paid with Razorpay's test keys: no real money.
+  final bool testMode;
+  final double? fees;
+  final double? commission;
+  final double? ownerShare;
+  final String statusLabel;
+}
+
 class Payment {
   const Payment({
     required this.id,
@@ -41,6 +64,7 @@ class Payment {
     this.canUndo = false,
     this.canBeRefunded = false,
     this.notes,
+    this.onlineParts = const [],
   }) : receivedAmount = receivedAmount ?? (status == 'paid' ? amount : 0);
 
   factory Payment.fromJson(Map<String, dynamic> json) {
@@ -63,6 +87,9 @@ class Payment {
       canUndo: json['can_undo'] as bool? ?? false,
       canBeRefunded: json['can_be_refunded'] as bool? ?? false,
       notes: json['notes'] as String?,
+      onlineParts: [
+        for (final o in json['online_payments'] as List? ?? const []) OnlinePart.fromJson(o as Map<String, dynamic>),
+      ],
       receipts: [
         for (final r in json['receipts'] as List? ?? const []) PaymentReceipt.fromJson(r as Map<String, dynamic>),
       ],
@@ -81,6 +108,9 @@ class Payment {
   /// Money the owner has to give back, because the booking was cancelled.
   final bool canBeRefunded;
   final String? notes;
+
+  /// The money that came in through Razorpay, newest first.
+  final List<OnlinePart> onlineParts;
   final String tenantName;
   final String roomNumber;
 

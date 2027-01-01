@@ -1,4 +1,7 @@
+import 'package:dio/dio.dart';
+
 import '../../data/models/hostel_settings.dart';
+import '../../data/models/online_payment_settings.dart';
 import '../network/api_client.dart';
 
 /// Talks to `/api/pg/settings/*` — the mobile counterpart of the web's
@@ -81,6 +84,28 @@ class SettingsRepository {
     });
     return HostelSettings.fromJson(body['data'] as Map<String, dynamic>);
   }
+
+  Future<OnlinePaymentSettings> onlinePayments() async => _online(await _client.get(_onlinePath));
+
+  Future<OnlinePaymentSettings> switchOnlinePayments({required bool enabled}) async =>
+      _online(await _client.post('$_onlinePath/switch', data: {'enabled': enabled}));
+
+  /// Sends the owner's details to Razorpay. After a problem it can be sent
+  /// again: the server goes on where it stopped.
+  Future<OnlinePaymentSettings> connectBank(Map<String, String> details, {bool onlyThisHostel = false}) async =>
+      _online(await _client.post('$_onlinePath/connect', data: {...details, 'agree': true, if (onlyThisHostel) 'only_this_hostel': true}, options: _razorpayTimeout));
+
+  /// This hostel goes back to the account of all hostels.
+  Future<OnlinePaymentSettings> useMainBank() async => _online(await _client.post('$_onlinePath/use-main'));
+
+  Future<OnlinePaymentSettings> refreshBankStatus() async => _online(await _client.post('$_onlinePath/refresh', options: _razorpayTimeout));
+
+  static const _onlinePath = '/pg/settings/online-payments';
+
+  /// The server asks Razorpay several things before it answers.
+  static Options get _razorpayTimeout => Options(receiveTimeout: const Duration(seconds: 60));
+
+  static OnlinePaymentSettings _online(Map<String, dynamic> body) => OnlinePaymentSettings.fromJson(body['data'] as Map<String, dynamic>);
 
   Future<void> sendTestEmail(String to) async {
     await _client.post('/pg/settings/send-test-email', data: {'to': to});

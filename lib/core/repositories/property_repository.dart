@@ -24,6 +24,7 @@ class PropertyRepository {
     required String city,
     required String state,
     required String pincode,
+    String? idempotencyKey,
   }) async {
     final body = await _client.post('/pg/properties', data: {
       'name': name,
@@ -32,7 +33,7 @@ class PropertyRepository {
       'city': city,
       'state': state,
       'pincode': pincode,
-    });
+    }, idempotencyKey: idempotencyKey);
     return (body['data'] as Map<String, dynamic>)['id'] as String;
   }
 
